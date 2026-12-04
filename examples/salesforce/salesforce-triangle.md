@@ -277,6 +277,21 @@ When the integration touches OmniStudio Integration Procedures (IPs), all three 
 
 ---
 
+## Genba Baseline: Artifacts to Read First
+
+For deployment/release architecture tasks on Salesforce, each agent should read these artifacts before proposing designs:
+
+- the CI orchestration file (e.g. `bitbucket-pipelines.yml`)
+- auth/bootstrap scripts (e.g. `scripts/salesforce_auth`)
+- validation scripts (e.g. `scripts/validate_changes`)
+- deploy scripts (e.g. `scripts/salesforce_deploy`, `scripts/vlocity_deploy`)
+- rollback/recovery scripts (e.g. `scripts/rollback_multi`)
+- postdeploy/reactivation scripts (e.g. `scripts/postdeploy`)
+
+The script names are examples. Use your project's equivalents.
+
+---
+
 ## Experiment Evidence
 
 The Triangle Protocol was validated on the ExampleVision integration (a Salesforce + external API integration). Full results are in the [main protocol](../../triangle-protocol.md#experiment-results). Design outputs are in the `testing/` tree (gitignored — not included in the public repo).

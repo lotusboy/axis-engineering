@@ -840,7 +840,7 @@ The synthesis agent produced a 380-line structured comparison with all 8 require
 
 **Insight:** The handles and two-pass strategy transfer cleanly to TypeScript/Node.js without modification. The handle names activate the same investigation behaviors regardless of language: Genba still means "read the actual code," SOLID still means "check single responsibility and open/closed," Chaos Engineering still means "inject failures." The findings are platform-appropriate (symlink cycles instead of governor limits, command injection instead of DML-before-callout) but the investigation patterns are identical. This confirms that Axis Engineering handles are language-agnostic — they activate cognitive patterns in the model, not platform-specific knowledge.
 
-### Application 9: Two-Pass Code Review — Cross-Language Validation (pkg-connect-product-mover, Python)
+### Application 9: Two-Pass Code Review — Cross-Language Validation (example-product-mover, Python)
 
 **Date:** 2026-03-28
 **Strategy:** Two-pass, fresh sessions (Pass 1: analytical, Pass 2: adversarial)
@@ -848,7 +848,7 @@ The synthesis agent produced a 380-line structured comparison with all 8 require
 **Pass 2 handles:** Chaos Engineering + Pre-mortem + Poka-yoke
 **Domain:** Python CLI (~4,000 LOC, 16 modules) — **first Axis review on Python and first review on someone else's code**
 
-**Target:** `pkg-connect-product-mover` — a Python CLI for migrating complex Salesforce Product2 data hierarchies between orgs (export to CSV, import with smart upsert, schema comparison, purge). Built by a different developer, not the Axis reviewer.
+**Target:** `example-product-mover` — a Python CLI for migrating complex Salesforce Product2 data hierarchies between orgs (export to CSV, import with smart upsert, schema comparison, purge). Built by a different developer, not the Axis reviewer.
 **Outputs:**
 - `testing/corpus/review-product-mover-pass1.md` — Analytical review
 - `testing/corpus/review-product-mover-pass2.md` — Adversarial review
@@ -1473,7 +1473,7 @@ Verdict: **Partially confirms** — protocol mechanism reproduced on a new subst
 ### Application 24: Prism Protocol — example-mgu mga-overlay implementation (load-bearing v0.3 insurance comparability run)
 
 **Date:** 2026-05-09
-**Target:** example-mgu — a Managing General Underwriter implementing an MGA-platform deployment for a Lloyd's-style London-market specialty insurance writer across multiple product lines (Commercial Property, Onshore Energy, Construction, Structured Credit). insurance.mga industry; stack `salesforce + mga-overlay`. Real customer materials sourced from the project's Confluence space (5 pages: company context, project overview, product lifecycle, one product's underwriting parameters, the Discovery Workshop requirements matrix).
+**Target:** example-mgu — a specialty insurance writer. insurance.mga industry; stack `salesforce + mga-overlay`.
 **Method:** Prism Phase 1b. N=2 agents. The mga-overlay substrate was reused **verbatim from the Application 18-19 example-broker corpus** — intentional apples-to-apples comparability with the original 68% broker-rater calibration. Only difference: the new requirement (a different customer's MGA engagement). v0.3 three-way subdivision applied; this was the load-bearing insurance datapoint to answer the question "does the v0.3 broad rate on insurance match the v0.2 strict band, confirming the dev-tools-wider hypothesis, or jump higher (suggesting the v0.2 band itself was missing signal)?"
 
 #### Results

@@ -242,13 +242,7 @@ See `two-pass-strategy.md` for full mechanics.
 
 ### Genba Baseline: Standard Artifacts
 
-For deployment/release architecture tasks, each agent should read these artifacts before proposing designs:
-- `bitbucket-pipelines.yml` (or equivalent CI orchestration file)
-- auth/bootstrap scripts (e.g. `scripts/salesforce_auth`)
-- validation scripts (e.g. `scripts/validate_changes`)
-- deploy scripts (e.g. `scripts/salesforce_deploy`, `scripts/vlocity_deploy`)
-- rollback/recovery scripts (e.g. `scripts/rollback_multi`)
-- postdeploy/reactivation scripts (e.g. `scripts/postdeploy`)
+For deployment/release architecture tasks, each agent should read the project's CI pipeline file and its deploy, validation and rollback scripts before proposing designs. For a Salesforce example list, see `examples/salesforce/salesforce-triangle.md`.
 
 ### Andon Trigger (Stop Condition)
 
@@ -330,21 +324,13 @@ curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/instal
 
 The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically.
 
-```bash
-# Or manually (open standard path):
-mkdir -p .agents/skills/axis-engineering
-curl -L https://raw.githubusercontent.com/lotusboy/axis-engineering/main/.agents/skills/axis-engineering/SKILL.md > .agents/skills/axis-engineering/SKILL.md
-```
+The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. If a download fails, the installer stops and leaves the existing skill unchanged.
 
 **Claude Code users:** Anthropic has signed up to the open standard but Claude Code currently only scans `.claude/skills/`. Add the `--claude` flag:
 
 ```bash
 # Install for Claude Code (installs directly to .claude/skills/)
 curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
-
-# Or manually for Claude Code:
-mkdir -p .claude/skills/axis-engineering
-curl -L https://raw.githubusercontent.com/lotusboy/axis-engineering/main/.agents/skills/axis-engineering/SKILL.md > .claude/skills/axis-engineering/SKILL.md
 ```
 
 #### Option B: Manual embedding (works with any AI assistant)
@@ -464,7 +450,7 @@ STOP:         [Andon — halt and flag on data-loss or security vulnerability]
 
 This gives the AI everything it needs per-session. The full vocabulary and experiment results live in this repo for when you want to go deeper.
 
-**Optional: Hooks.** If your tool supports lifecycle hooks (Claude Code, etc.), wire handles into automation. See `hooks-architecture.md` for the reference implementation and patterns for PreToolUse (Poka-yoke), PostToolUse (Kent Beck), and Stop (Pre-mortem) hooks.
+**Optional: Hooks.** If your tool supports lifecycle hooks (Claude Code, etc.), wire handles into automation. See `hooks-architecture.md` for example hook patterns and for the smaller set of hooks that is actually deployed. The examples are illustrations, not a tested configuration.
 
 ---
 
@@ -806,7 +792,7 @@ Turn 15: "The code looks correct based on the pattern."
 ```
 On long tasks, the model drifts back to its default "helpful assistant" persona. The handle's behavioral effect decays over the context window.
 
-**Mitigation:** Re-anchor periodically. In long sessions, restate the active handles every 5-10 turns. The hooks architecture solves this for automated workflows (handles are re-injected at each hook point).
+**Mitigation:** Re-anchor periodically. In long sessions, restate the active handles every 5-10 turns. Hooks are one option for automated workflows (handles are re-injected at each hook point). See `hooks-architecture.md`.
 
 ### Hallucinated risks
 ```
@@ -820,7 +806,7 @@ When adversarial handles (Chaos Engineering, Pre-mortem, Red Team) are applied t
 ### Adversarial-curdle on people/process docs
 ```
 # BAD — agent produces a cold character verdict instead of a plan critique
-"Pre-mortem: This mentoring plan will fail because James is lazy/disengaged."
+"Pre-mortem: This mentoring plan will fail because Person X is lazy/disengaged."
 ```
 Pointing Pre-mortem or Chaos Engineering at a mentoring plan or people/process document without a safety rail can produce findings that read as cold character verdicts ("Person X is disengaged") rather than process/plan critiques ("the check-in cadence has no date and will slip").
 
@@ -898,7 +884,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 ### Application 24: Prism Protocol — load-bearing v0.3 insurance comparability run
 
 **Handles:** Three lens-sets + v0.3 three-way subdivision + citation distribution measurement
-**Target:** `example-mgu` — a Managing General Underwriter implementing an MGA-platform deployment for a Lloyd's-style London-market specialty insurance writer across multiple product lines. insurance.mga industry; stack `salesforce + mga-overlay`. Real customer materials sourced from the project's Confluence space.
+**Target:** `example-mgu` — a specialty insurance writer. insurance.mga industry; stack `salesforce + mga-overlay`.
 **Method:** Phase 1b multi-agent (N=2). The mga-overlay substrate was reused **verbatim** from the Application 18-19 corpus — intentional apples-to-apples comparability with the original 68% broker-rater calibration.
 
 **Results:** Strict convergence 46.5%; broad convergence 64.5%. Both agents converged on the same Account-record-typed party model, Submission→Quote→QLI→InsurancePolicy spine, Day-1 manual-premium-entry framing, and binder/BDX/sanctions/SOV as the dominant Day-1 customer-extension surface. **Citation distribution** was balanced at ~45% substrate / 55% materials for both agents — yet the within-materials axis showed a clear skew (one agent discovery-document-heavy, the other requirement-document-heavy), and unique catches still split along this finer axis.

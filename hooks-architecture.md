@@ -14,22 +14,7 @@ Each hook maps to a specific moment in the agent's workflow. The handles selecte
 
 **Purpose:** Size the work ahead. Set the right level of rigour.
 
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Apply Cynefin to categorise the complexity of this session's likely work based on the project context.\n\nContext: $ARGUMENTS\n\nRespond with {\"ok\": true} and include in your reason which Cynefin domain this falls into (Simple, Complicated, Complex, or Chaotic) and 1-2 recommended handle combinations for the session."
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+No example configuration is given for this hook. In Claude Code, `SessionStart` supports only `command` and `mcp_tool` hooks (see the [hooks reference](https://code.claude.com/docs/en/hooks)). A `prompt`-type hook is not valid on this event. An earlier version of this page showed one. It has been removed.
 
 **Handles:** Cynefin
 
@@ -109,47 +94,7 @@ Each hook maps to a specific moment in the agent's workflow. The handles selecte
 }
 ```
 
-With `.claude/hooks/poka-yoke-bash.sh`:
-
-```bash
-#!/bin/bash
-# Handles: Poka-yoke (mistake-proofing) + Andon (stop the line)
-
-INPUT=$(cat)
-COMMAND=$(echo "$INPUT" | jq -e -r '.tool_input.command' 2>/dev/null)
-
-# Fail closed: if jq can't parse the payload, block the command
-if [ $? -ne 0 ] || [ -z "$COMMAND" ]; then
-  echo "POKA-YOKE: Could not parse command payload. Blocking for safety." >&2
-  exit 2
-fi
-
-# Andon: Stop the line on destructive operations
-if echo "$COMMAND" | grep -qE "rm -rf|git push.*--force|git reset --hard|--force-overwrite"; then
-  echo "ANDON: Destructive operation blocked. Review manually." >&2
-  exit 2
-fi
-
-# Poka-yoke: Make wrong sf deploys impossible
-if echo "$COMMAND" | grep -q "sf project deploy" && ! echo "$COMMAND" | grep -q "\-\-dry-run\|\-\-test-level"; then
-  echo "POKA-YOKE: sf deploy must include --test-level or --dry-run" >&2
-  exit 2
-fi
-
-# Poka-yoke: Block deploy to prod without explicit flag
-if echo "$COMMAND" | grep -q "sf project deploy" && echo "$COMMAND" | grep -qE "prod|production"; then
-  echo "ANDON: Production deployment blocked. Use pipeline." >&2
-  exit 2
-fi
-
-# Poka-yoke: Prevent retrieval to hidden folders (known SF CLI bug)
-if echo "$COMMAND" | grep -q "sf project retrieve" && echo "$COMMAND" | grep -qE "\-\-output-dir \\."; then
-  echo "POKA-YOKE: Hidden output dirs cause 'Nothing retrieved' bug. Use temp-org/ instead." >&2
-  exit 2
-fi
-
-exit 0
-```
+No example guard script is given here. An earlier version of this page included one that matched command text against a short list of patterns. It was removed because it gave false safety. It let through variants such as `rm -fr` and `git push -f`. It also blocked harmless commands that only mentioned a listed pattern. Pattern-matching on command text is not a reliable safety boundary. Write the guard for your own project and test it against the variants you care about. See [Deployed Hooks](#deployed-hooks) for what one deployed guard checks.
 
 **Handles:** Poka-yoke + Andon
 
@@ -206,80 +151,6 @@ exit 0
 **Handles:** Pre-mortem + Muda
 
 ---
-
-## Complete settings.json
-
-Here is the full hook configuration combining all of the above:
-
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Apply Cynefin to categorise the complexity of this session's likely work based on the project context.\n\nContext: $ARGUMENTS\n\nRespond with {\"ok\": true} and include in your reason which Cynefin domain this falls into (Simple, Complicated, Complex, or Chaotic) and 1-2 recommended handle combinations for the session."
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Apply Shoshin (Beginner's Mind). Read this prompt as if encountering the project for the first time. Do not assume context from prior conversation.\n\nUser prompt: $ARGUMENTS\n\nIs this prompt clear enough to act on without assumptions? Respond {\"ok\": true} if yes. Respond {\"ok\": false, \"reason\": \"Ambiguous: [what needs clarification]\"} if the prompt requires assumptions that could lead to wrong work."
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "agent",
-            "prompt": "Apply Genba and Fowler's Refactoring Catalog to review this code change.\n\nGenba: Read the actual file being modified. Understand the existing patterns before evaluating the change.\n\nFowler: Check for code smells being introduced — Long Method, Feature Envy, Shotgun Surgery, Divergent Change, Primitive Obsession.\n\nSOLID: Check for Single Responsibility and Open/Closed violations.\n\nChange details:\n$ARGUMENTS\n\n1. Read the target file\n2. Understand existing patterns and conventions\n3. Evaluate whether the change respects or violates them\n4. Check for introduced code smells\n\nRespond {\"ok\": true} if the change is sound.\nRespond {\"ok\": false, \"reason\": \"[Specific smell or violation]\"} if it introduces problems.",
-            "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": ".claude/hooks/poka-yoke-bash.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Apply Kent Beck's Four Rules of Simple Design to evaluate the code just written.\n\n1. Does it pass tests? (Will existing tests still work?)\n2. Does it reveal intention? (Is the code self-documenting?)\n3. No duplication? (Was anything copy-pasted that should be extracted?)\n4. Fewest elements? (Is anything unnecessary?)\n\nChange that was made:\n$ARGUMENTS\n\nRespond {\"ok\": true} if all four rules are satisfied.\nRespond {\"ok\": false, \"reason\": \"Beck Rule [N] violated: [explanation]\"} if any rule is broken."
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "agent",
-            "prompt": "Run a Pre-mortem on the work just completed.\n\nPre-mortem (Gary Klein): Assume this work has already been deployed to production and has caused an incident. Now explain why it failed.\n\nAlso apply Muda (Seven Wastes): Was any unnecessary work done? Was anything over-engineered? Was anything left incomplete that will create waiting or defects downstream?\n\nContext of work completed:\n$ARGUMENTS\n\n1. Read any files that were modified in this session\n2. Imagine the deployment failed — what's the most likely cause?\n3. Check for: missing tests, unhandled edge cases, broken existing functionality, security gaps, missing error handling\n4. Check for waste: dead code added, unnecessary abstractions, unused imports\n\nRespond {\"ok\": true} if the work is production-ready.\nRespond {\"ok\": false, \"reason\": \"PRE-MORTEM: [predicted failure mode]\"} if you find a risk.",
-            "timeout": 60
-          }
-        ]
-      }
-    ]
-  }
-}
-```
 
 ## Deployed Hooks
 
@@ -338,7 +209,6 @@ The deployed configuration is the **minimum viable hook set** — it prevents th
 
 | Hook | Type | Latency Impact | When to disable |
 |------|------|---------------|-----------------|
-| SessionStart (Cynefin) | prompt | ~2s | Never — runs once |
 | UserPromptSubmit (Shoshin) | prompt | ~2s per prompt | Rapid iteration sessions |
 | PreToolUse:Edit (Genba+Fowler) | agent | ~10-30s per edit | Bulk refactoring (many small edits) |
 | PreToolUse:Bash (Poka-yoke) | command | <100ms | Never — fast and critical |
@@ -402,7 +272,7 @@ The `prompt`-type hooks inject `$ARGUMENTS` (user prompt content or tool payload
 
 **Mitigations:**
 - Claude Code's hook architecture runs hook prompts in isolated evaluations, limiting injection scope
-- For command-type hooks (poka-yoke-bash.sh), `$ARGUMENTS` is parsed by `jq` as structured JSON, not interpreted as instructions
+- For command-type hooks, `$ARGUMENTS` is parsed by `jq` as structured JSON, not interpreted as instructions
 - For prompt/agent-type hooks, consider prefixing `$ARGUMENTS` with a delimiter: `"--- BEGIN USER INPUT ---\n$ARGUMENTS\n--- END USER INPUT ---"` to make the boundary explicit
 - In high-security contexts, use `command`-type hooks (shell scripts) instead of `prompt`-type hooks — they don't involve LLM interpretation of user content
 

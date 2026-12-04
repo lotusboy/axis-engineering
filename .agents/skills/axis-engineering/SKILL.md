@@ -138,17 +138,19 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 
 ## Installation
 
-Copy this skill to your project's `.agents/skills/` folder (the open standard path, supported by Claude Code, Cursor, Windsurf, Codex, and GitHub Copilot):
+Run the installer from your project root. It installs every file in the table above to `.agents/skills/axis-engineering/` (the open standard path, scanned by Cursor, Windsurf, Codex, and GitHub Copilot):
 
 ```bash
-mkdir -p .agents/skills/axis-engineering
-curl -L https://raw.githubusercontent.com/lotusboy/axis-engineering/main/.agents/skills/axis-engineering/SKILL.md > .agents/skills/axis-engineering/SKILL.md
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
 ```
 
-Or use as a git submodule:
+Claude Code scans `.claude/skills/`, not `.agents/skills/`. For Claude Code, add the `--claude` flag:
+
 ```bash
-git submodule add https://github.com/lotusboy/axis-engineering.git .agents/skills/axis-engineering
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
 ```
+
+To update, run the installer again. If a download fails, it stops and leaves the existing skill unchanged.
 
 ## Automated Contract Validation
 

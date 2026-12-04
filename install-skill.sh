@@ -23,32 +23,44 @@ else
   echo "Installing Axis Engineering Agent Skill..."
 fi
 
-# Create directory structure
-mkdir -p "$TARGET_DIR"/{references,assets,scripts}
+# Files to install, relative to the skill folder
+FILES="
+SKILL.md
+LICENSE
+references/vocabulary.md
+references/recipes.md
+references/anti-patterns.md
+assets/contract-template.md
+assets/review-schema.json
+assets/review-example.json
+assets/fixtures/login.ts
+scripts/axis-validate.py
+scripts/test_axis_validate.py
+scripts/requirements.txt
+"
 
-# Download core skill file
-echo "Downloading SKILL.md..."
-curl -fsSL "$REPO_URL/SKILL.md" > "$TARGET_DIR/SKILL.md"
+# Download every file to a temporary folder first.
+# Nothing in $TARGET_DIR changes until every download has succeeded,
+# so a failed re-install leaves the existing skill intact.
+STAGE_DIR="$(mktemp -d)"
+trap 'rm -rf "$STAGE_DIR"' EXIT
 
-# Download reference files
-echo "Downloading reference files..."
-curl -fsSL "$REPO_URL/references/vocabulary.md" > "$TARGET_DIR/references/vocabulary.md"
-curl -fsSL "$REPO_URL/references/recipes.md" > "$TARGET_DIR/references/recipes.md"
-curl -fsSL "$REPO_URL/references/anti-patterns.md" > "$TARGET_DIR/references/anti-patterns.md"
+for f in $FILES; do
+  echo "Downloading $f..."
+  mkdir -p "$STAGE_DIR/$(dirname "$f")"
+  if ! curl -fsSL "$REPO_URL/$f" -o "$STAGE_DIR/$f" || [ ! -s "$STAGE_DIR/$f" ]; then
+    echo "" >&2
+    echo "Download failed: $REPO_URL/$f" >&2
+    echo "Nothing was changed in $TARGET_DIR/." >&2
+    exit 1
+  fi
+done
 
-# Download assets
-echo "Downloading assets..."
-curl -fsSL "$REPO_URL/assets/contract-template.md" > "$TARGET_DIR/assets/contract-template.md"
-curl -fsSL "$REPO_URL/assets/review-schema.json" > "$TARGET_DIR/assets/review-schema.json"
-curl -fsSL "$REPO_URL/assets/review-example.json" > "$TARGET_DIR/assets/review-example.json"
-mkdir -p "$TARGET_DIR/assets/fixtures"
-curl -fsSL "$REPO_URL/assets/fixtures/login.ts" > "$TARGET_DIR/assets/fixtures/login.ts"
-
-# Download scripts
-echo "Downloading scripts..."
-curl -fsSL "$REPO_URL/scripts/axis-validate.py" > "$TARGET_DIR/scripts/axis-validate.py"
-curl -fsSL "$REPO_URL/scripts/test_axis_validate.py" > "$TARGET_DIR/scripts/test_axis_validate.py"
-curl -fsSL "$REPO_URL/scripts/requirements.txt" > "$TARGET_DIR/scripts/requirements.txt"
+# All downloads succeeded - move the files into place
+for f in $FILES; do
+  mkdir -p "$TARGET_DIR/$(dirname "$f")"
+  mv -f "$STAGE_DIR/$f" "$TARGET_DIR/$f"
+done
 
 echo ""
 echo "✅ Axis Engineering skill installed to $TARGET_DIR/"
