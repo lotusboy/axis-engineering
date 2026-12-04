@@ -58,7 +58,7 @@ The passes are also cognitively different:
 - Pass 1 is **analytical** (compare docs to code, categorise findings)
 - Pass 2 is **adversarial** (break things, find edge cases, verify guards)
 
-A December 2026 controlled test on code review (Claude Opus 5.5 and Sonnet 5.5, 3 runs per prompt) found no measurable advantage for two different lenses over two runs of the same lens, merged. Whether different lenses help on other tasks, such as design review, has not been tested. See [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md).
+On current models, a December 2026 code-review test (Claude Opus 5.5 and Sonnet 5.5) found that two runs of the same lens, merged, did as well as two different lenses. Design review was not part of that test. See [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md).
 
 Running them as separate passes avoids the agent trying to do both at once. "Separate" means isolated contexts, not a fixed order: Pass 2 never sees Pass 1, so the two can — and in field use usually do — run in parallel, with the synthesis after both return.
 

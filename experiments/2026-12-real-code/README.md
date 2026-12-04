@@ -115,7 +115,7 @@ Merged results cost the two inputs plus the merge. Per-run figures are in [resul
 
 | Question | T1 | T2 |
 |---|---|---|
-| Q1, H1 against C0 | 34–39 against 32–42: overlap, no difference | 36–47 against 45–53: overlap (45–47), no difference; H1 lowest |
+| Q1, H1 against C0 | 34–39 against 32–42: overlap, no difference | 36–47 against 45–53: overlap (45–47), no difference |
 | Q2, H2 against C0×2 | 38–43 against 41–50: overlap, no difference | 42–53 against 49–53: overlap, no difference |
 | Q3, C0×2 against C0 | 41–50 against 32–42: ranges touch at 41–42, no difference. Lenient: 49–51 against 43–46, no overlap | 49–53 against 45–53: overlap, no difference |
 
@@ -147,7 +147,7 @@ All ranges overlap. On each target, one March finding was found by none of the 1
 - It shows that nearly every issue reported by any condition was real (precision 0.96–1.0). On this code the
   prompts differ in how many real issues they list, not in how many false alarms they raise.
 - It does **not** show that Axis never helps. Three runs per condition can show only large differences. Design
-  review, Prism, Triangle and Seesaw were not tested. The value of the handles as a vocabulary for the person
+  review and the other Axis protocols were not tested. The value of the handles as a vocabulary for the person
   writing the prompt is not measured here.
 
 ## 5. Limits and deviations
