@@ -119,7 +119,7 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 
 ## Known Limitations
 
-1. **Model specificity:** The March 2026 controlled experiments used Claude Opus 4.6. Cross-model transfer is unverified. Only the December 2026 code-review test has run on the Claude 5 family.
+1. **Model specificity:** The March 2026 controlled experiments used Claude Opus 4.6. Cross-model transfer is unverified. Only the December 2026 code-review tests have run on the Claude 5 family; on those current models a plain prompt reviewed about as well as the Axis prompts.
 2. **Context window decay:** Handle effects weaken over long conversations. Re-anchor periodically.
 3. **Automated contract validation available:** Use `scripts/axis-validate.py` to check conformance. See Automated Contract Validation below.
 4. **English-centric:** Handle effectiveness depends on English training data density.

@@ -3,6 +3,13 @@
 Everything needed to check or re-run this experiment is in this folder: the code, the planted defects and
 their answer key, every prompt, every review, every grade, and the script that computes the results.
 
+## Context
+
+Axis was written in early 2026, when AI models needed more steering to review thoroughly and to report findings in
+a form you could fix from. This experiment asks whether that steering still adds anything on current models. On
+code review it no longer adds measurable findings: our view is that today's models do most of what Axis spells out
+without being asked. Axis still gives a review a consistent shape that is easy to act on.
+
 ## Result in one paragraph
 
 Six ways of prompting a code review were run 3 times each on the same small Python library, which had 12

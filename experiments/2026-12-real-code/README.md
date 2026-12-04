@@ -1,13 +1,20 @@
 # Axis against a bare prompt on real code (December 2026)
 
+## Context
+
+Axis was written in early 2026, when AI models needed more steering to review thoroughly and to report findings in
+a form you could fix from. This experiment asks whether that steering still adds anything on current models. On
+code review it no longer adds measurable findings: our view is that today's models do most of what Axis spells out
+without being asked. Axis still gives a review a consistent shape that is easy to act on.
+
 ## Result in one paragraph
 
 The handles-vs-plain experiment ([../2026-12-handles-vs-plain](../2026-12-handles-vs-plain/README.md)) used a small
 library with planted defects. This experiment asks the same question on real production code with natural defects.
 Two private codebases were reviewed: a Node.js Azure Functions service (T1) and its deployment tooling (T2: Bash,
 Bicep and a CI pipeline). Each was reviewed by four kinds of prompt, 3 times each, on Claude Opus 5.5 at high
-effort. **No Axis prompt found more real issues than a bare "review this code" prompt, on either target.** An Axis
-single pass (handles + contract) was level with the bare prompt on T1 and the lowest of the four on T2. Two-Pass was
+effort. On both targets, the Axis prompts found about as many real issues as a bare "review this code" prompt. An Axis
+single pass (handles + contract) was level with the bare prompt on T1, and on T2 a little lower, with overlapping ranges. Two-Pass was
 level with a bare prompt run twice and merged, at the same cost. Running the bare prompt twice and merging was
 level with running it once by the pre-registered rule; on T1 the ranges only touched.
 
