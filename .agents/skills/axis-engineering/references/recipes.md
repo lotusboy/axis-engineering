@@ -37,6 +37,29 @@ ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
 STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
 
+Synthesis. Run it after both passes return. Use a fresh context if the session that would write it also wrote the artefact under review. Give it both outputs and the reviewed files.
+```
+TARGET: Pass 1 output + Pass 2 output + [same files as Pass 1]
+TASK: Merge the two reviews into one findings table.
+DEDUPE: Key = (artifact, symptom, root-cause-class). Two findings about the same artifact
+        with the same root cause merge into one.
+SEVERITY: Start each merged finding at the higher of the two passes' severities.
+          Move it down or up only after checking the evidence yourself. State the reason in one line.
+CONFLICTS: If the passes contradict each other, prefer the stronger evidence.
+           A reproduction beats a citation.
+VERIFY: Read the reviewed files. Spot-check every factual claim you build on.
+        Label anything you did not check a lead (INFERENCE). If your check refutes
+        a claim a pass actually ran, suspect your check first.
+ORIGIN: Cite which pass originated each finding (Pass 1, Pass 2, or both).
+        Include a finding from only one pass as-is. Hold back any finding traceable
+        to neither pass and list it separately for the human.
+PATTERNS: Name at most 3 systemic patterns (one cause behind several findings).
+          List the findings each one explains.
+STRUCTURE: BLUF, then findings by severity, then patterns, then held-back items
+```
+
+The three prompts above are enough to run all three steps of Two-Pass. The synthesis prompt carries the Merge Contract from `two-pass-strategy.md`. The severity scale it uses (P0 to P3, info) is in `assets/contract-template.md`.
+
 This is the standard handle set (v2, the set tested with the contract). The lines under AXES are the Axis Contract; the contract is applied alongside the handles and is not a handle. The Andon rule and the severity scale are defined once, in `assets/contract-template.md`. The v1 set (8 handles in Pass 1, 5 in Pass 2) is superseded.
 
 By default, save the run to `axis/runs/<YYYY-MM-DD>-<subject>-two-pass/` as you go —
@@ -134,38 +157,124 @@ Trace deviations to root causes. Assess whether the deviation was justified.
 
 Run three agents, each in a fresh, isolated context. Each prompt carries only its own constraint. Do not name the protocol, the other agents or their constraints in any agent's prompt. The labels TQ, TC and CQ are for you, not for the agents.
 
+Every agent prompt ends with the same output skeleton. Paste it into each one. The synthesis compares the three designs section by section, so all three must use the same sections. Adapt sections 3-5 to your domain before you run the agents.
+
+```
+OUTPUT SKELETON:
+  1. Executive Summary (Pyramid Principle — answer first, ≤10 lines)
+  2. Cynefin Assessment (Simple / Complicated / Complex domains)
+  3. Data Model (entities, schemas, relationships)
+  4. Configuration (environment-specific settings, credentials, feature flags)
+  5. Component Inventory (modules/classes/services with responsibilities)
+  6. Key Design Decisions (each citing requirement + constraint influence)
+  7. What This Design Sacrifices (explicit acknowledgment of the tradeoff)
+  8. Components Considered and Rejected (what was NOT built, and why)
+  9. Work Estimate (component count, approximate complexity per component)
+  10. Assumption Ledger
+```
+
 Agent TQ:
 ```
-CONSTRAINT: Optimize Time + Quality, sacrifice Cost
-[Task description]
-OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
+AXES: Cynefin + MECE + First Principles + Pre-mortem
+TARGET: [requirements document]
+CONSTRAINT: Optimise for TIME and QUALITY. Ship fast and ship correctly.
+            Accept higher operational cost, more infrastructure, larger team burden
+            if it means delivering a robust solution sooner.
+            Your sacrifice (Cost) is a deprioritisation, not an elimination.
+            Ask: "What's the best architecture if we can throw resources at it?"
+STRUCTURE: Pyramid Principle
+SKELETON: Follow the output skeleton below (sections 1-10).
+EVIDENCE: Every design choice cites the requirement it satisfies.
+          For each major choice, state how the Time+Quality priority influenced it.
+          If a choice would be the same regardless of constraint, say so.
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: Andon — halt if a design choice creates a single point of failure
+      or violates a hard constraint.
+[paste the OUTPUT SKELETON here]
 ```
 
 Agent TC:
 ```
-CONSTRAINT: Optimize Time + Cost, sacrifice Quality
-[Same task description]
-OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
+AXES: Cynefin + MECE + YAGNI + Theory of Constraints
+TARGET: [same requirements document]
+CONSTRAINT: Optimise for TIME and COST. Ship fast and ship cheap.
+            Accept reduced robustness, less test coverage, thinner error handling
+            if it reduces delivery time and operational surface.
+            Your sacrifice (Quality) is a deprioritisation, not an elimination.
+            Ask: "What is the minimum viable architecture?"
+STRUCTURE: Pyramid Principle
+SKELETON: Follow the output skeleton below (sections 1-10).
+EVIDENCE: Every design choice cites the requirement it satisfies.
+          For each major choice, state how the Time+Cost priority influenced it.
+          Every simplification states what quality it sacrifices and why that is acceptable.
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: Andon — halt if a simplification would violate a hard constraint
+      or make the system unshippable.
+[paste the OUTPUT SKELETON here]
 ```
 
 Agent CQ:
 ```
-CONSTRAINT: Optimize Cost + Quality, sacrifice Time
-[Same task description]
-OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
+AXES: Cynefin + MECE + Muda + Kent Beck's Four Rules
+TARGET: [same requirements document]
+CONSTRAINT: Optimise for COST and QUALITY. Build it right and build it to last.
+            Accept a longer delivery timeline if it means lower total cost of ownership,
+            cleaner architecture, and less load on the team maintaining it over 2+ years.
+            Your sacrifice (Time) is a deprioritisation, not an elimination.
+            Ask: "What will a new developer understand in 6 months?"
+STRUCTURE: Pyramid Principle
+SKELETON: Follow the output skeleton below (sections 1-10).
+EVIDENCE: Every design choice cites the requirement it satisfies.
+          For each major choice, state how the Cost+Quality priority influenced it.
+          Every component must justify its existence. If it is waste (Muda), cut it.
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: Andon — halt if a design choice introduces unnecessary operational fragility
+      or maintenance burden.
+[paste the OUTPUT SKELETON here]
 ```
 
-Synthesis:
+Synthesis. Run it in a fresh context after all three return. Give it the three outputs. It compares; it does not pick a winner. The human decides.
 ```
-AXES: Cynefin + MECE
+AXES: Cynefin + MECE + First Principles
 TARGET: TQ output, TC output, CQ output
-STRUCTURE: Convergences + Divergences + Blind Spots
-EVIDENCE: Cite specific agent outputs for each finding
+TASK: Compare and synthesise three architecture proposals.
+      Do NOT pick a winner — the human decides.
+      Do not use "best", "recommended", "preferred", "lean toward" or "consider choosing".
+      Present options with tradeoffs only. Every comparison states what is gained AND what is lost.
+STRUCTURE: MECE (no overlaps, no gaps in comparison)
+OUTPUT:
+  0. Executive summary — 10 lines max. Count of convergence points, count of divergence
+     points, and the single highest-stakes tradeoff the human must decide.
+  1. Convergence — where all three designs independently made the same choice.
+  2. Divergence — where the designs made different choices, with each one's rationale.
+  3. Tradeoff matrix — for each divergence point: what you gain and what you lose
+     under each constraint pair.
+  4. Effort comparison — component count and complexity per design, in a common unit
+     (hours or days). Drawn from each design's section 9.
+  5. Hybrid opportunities — combinations across designs. Give effort as a range.
+  6. Risk register — Pre-mortem for each hybrid: what fails if the combination does not hold?
+  7. Blind spots — requirements no design addressed, or that all three handled identically
+     without justification. Rank each: P0 = blocks the architecture choice,
+     P1 = resolve before sprint planning, P2 = resolve during or after implementation.
+  8. Next steps — the order of the decisions the human must make, with prerequisites.
+     Do NOT recommend which option to choose.
+EVIDENCE: Every comparison point cites the specific section of each design.
+          Read all three designs in full before writing any comparison.
+STOP: Flag any design that contradicts the requirements.
+      Flag any requirement that two designs interpret differently
+      (a requirements ambiguity; resolve it before design).
 ```
+
+Agreement between the three designs is not proof. The agents share one model and one set of inputs, so a shared assumption can pass all three (see Known Limitations in `SKILL.md`). Full protocol: [triangle-protocol.md](https://github.com/lotusboy/axis-engineering/blob/main/triangle-protocol.md) (not bundled in the installed skill).
 
 ## Prism Protocol Recipes
 
 Use Prism for **modelling**: turning raw customer materials (SOWs, transcripts, samples) into a stable, reviewable outline of the system. Different problem from Triangle — Prism asks "which viewpoint are we missing?", not "which constraint do we sacrifice?".
+
+Prism needs two config documents besides the customer materials: an **industry config** (actor set, pipeline shape, vocabulary, lifecycle constraints) and one **substrate file** per stack layer (what the platform can do). They are documents. Paste them into the prompt with the materials. Worked examples in a made-up domain, not bundled in the installed skill:
+
+- Industry config: <https://github.com/lotusboy/axis-engineering/blob/main/examples/prism/industries/lending.tool-library.yaml>
+- Substrate file: <https://github.com/lotusboy/axis-engineering/blob/main/examples/prism/substrates/example-records-platform.yaml>
 
 **Phase 1 — Single-agent refraction (default mode):**
 

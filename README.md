@@ -6,6 +6,93 @@
 
 It does this by applying a small number of named "behavior handles" (e.g. Genba, Pre-mortem, MECE) that act as high-density tokens, activating existing reasoning patterns inside the model's training data. You are not teaching the AI — you are selecting which latent capabilities to emphasise. The protocols (Triangle, Prism, Two-Pass) and the cross-cutting Seesaw diagnostic are different ways of doing the one core thing: refusing premature commitment until the solution space has been surfaced.
 
+## Get Started
+
+### Try it now (60 seconds)
+
+Add this to your next code review prompt:
+
+```
+Approach with Genba and Chaos Engineering.
+Cite file:line for every finding.
+Before approving, run a Pre-mortem.
+```
+
+You should see:
+- Specific `file:line` issues instead of general advice
+- Failure scenarios instead of surface-level suggestions
+- Concrete risks tied to runtime behavior
+
+### Zero setup (copy/paste)
+
+If you don't want to embed anything yet, just prepend this to any prompt:
+
+```
+Approach with Genba and Pre-mortem. 
+Cite file:line for findings. 
+Use Pyramid Principle.
+Maintain an Assumption Ledger (Verified/Unknown).
+```
+
+### Embed in your project (5 minutes)
+
+This is the recommended path for teams. Once embedded, the AI selects and applies handles automatically on every task — nobody needs to memorise the vocabulary.
+
+#### Option A: Agent Skills format (Cursor, Devin Desktop (formerly Windsurf/Cascade), OpenAI Codex, GitHub Copilot)
+
+Install as a skill that agents can load automatically:
+
+```bash
+# One-line install (open standard path — detected by Cursor, Devin Desktop, Codex, Copilot)
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
+```
+
+The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically.
+
+The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. If a download fails, the installer stops and leaves the existing skill unchanged.
+
+**Claude Code users:** Anthropic has signed up to the open standard but Claude Code currently only scans `.claude/skills/`. Add the `--claude` flag:
+
+```bash
+# Install for Claude Code (installs directly to .claude/skills/)
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
+```
+
+#### Option B: Manual embedding (works with any AI assistant)
+
+**Step 1.** Copy the Axis files into your project:
+
+```bash
+mkdir -p docs/axis-engineering
+# Copy from the axis-engineering repo (or download from the repository)
+cp README.md vocabulary-quick-ref.md docs/axis-engineering/
+```
+
+**Step 2.** Ask your AI assistant to read it and set itself up:
+
+```
+Read docs/axis-engineering/README.md and docs/axis-engineering/vocabulary-quick-ref.md.
+Add an Axis Engineering section to our CLAUDE.md (or .cursorrules / .windsurfrules)
+using the recipes, contract template, and key handle definitions from the
+"Adopting in a project" section of the README.
+```
+
+**Step 3.** Verify a standing instruction was added to your AI context file:
+
+```
+When performing any project work — writing code, reviewing code, investigating bugs,
+designing solutions — automatically select and apply the appropriate Axis handles
+for the task. State the active handles briefly at the start (e.g., "Axes: Poka-yoke + YAGNI").
+```
+
+That's it. From here, every new session picks up the handles automatically. Your team says "review this trigger" and the AI applies the right combination and produces a deeper review — without anyone needing to know the methodology by heart.
+
+### Go deeper
+
+Browse the [full vocabulary](#vocabulary-reference) of 36 handles. Read the [experiment results](experiment-results.md) — 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across 6 languages. Experiment with the [recipes](#combining-handles-the-cocktail) and the [Axis Contract](#the-axis-contract).
+
+---
+
 ## Protocol selector — which protocol fits this task?
 
 ```
@@ -286,93 +373,6 @@ Choosing between viable architectures with real tradeoffs? → Triangle
 Reviewing an existing artefact for issues?                 → Two-Pass
 Tooling/test/model fighting back during any of the above?  → Seesaw fires
 ```
-
----
-
-## Get Started
-
-### Try it now (60 seconds)
-
-Add this to your next code review prompt:
-
-```
-Approach with Genba and Chaos Engineering.
-Cite file:line for every finding.
-Before approving, run a Pre-mortem.
-```
-
-You should see:
-- Specific `file:line` issues instead of general advice
-- Failure scenarios instead of surface-level suggestions
-- Concrete risks tied to runtime behavior
-
-### Zero setup (copy/paste)
-
-If you don't want to embed anything yet, just prepend this to any prompt:
-
-```
-Approach with Genba and Pre-mortem. 
-Cite file:line for findings. 
-Use Pyramid Principle.
-Maintain an Assumption Ledger (Verified/Unknown).
-```
-
-### Embed in your project (5 minutes)
-
-This is the recommended path for teams. Once embedded, the AI selects and applies handles automatically on every task — nobody needs to memorise the vocabulary.
-
-#### Option A: Agent Skills format (Cursor, Devin Desktop (formerly Windsurf/Cascade), OpenAI Codex, GitHub Copilot)
-
-Install as a skill that agents can load automatically:
-
-```bash
-# One-line install (open standard path — detected by Cursor, Devin Desktop, Codex, Copilot)
-curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
-```
-
-The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically.
-
-The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. If a download fails, the installer stops and leaves the existing skill unchanged.
-
-**Claude Code users:** Anthropic has signed up to the open standard but Claude Code currently only scans `.claude/skills/`. Add the `--claude` flag:
-
-```bash
-# Install for Claude Code (installs directly to .claude/skills/)
-curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
-```
-
-#### Option B: Manual embedding (works with any AI assistant)
-
-**Step 1.** Copy the Axis files into your project:
-
-```bash
-mkdir -p docs/axis-engineering
-# Copy from the axis-engineering repo (or download from the repository)
-cp README.md vocabulary-quick-ref.md docs/axis-engineering/
-```
-
-**Step 2.** Ask your AI assistant to read it and set itself up:
-
-```
-Read docs/axis-engineering/README.md and docs/axis-engineering/vocabulary-quick-ref.md.
-Add an Axis Engineering section to our CLAUDE.md (or .cursorrules / .windsurfrules)
-using the recipes, contract template, and key handle definitions from the
-"Adopting in a project" section of the README.
-```
-
-**Step 3.** Verify a standing instruction was added to your AI context file:
-
-```
-When performing any project work — writing code, reviewing code, investigating bugs,
-designing solutions — automatically select and apply the appropriate Axis handles
-for the task. State the active handles briefly at the start (e.g., "Axes: Poka-yoke + YAGNI").
-```
-
-That's it. From here, every new session picks up the handles automatically. Your team says "review this trigger" and the AI applies the right combination and produces a deeper review — without anyone needing to know the methodology by heart.
-
-### Go deeper
-
-Browse the [full vocabulary](#vocabulary-reference) of 36 handles. Read the [experiment results](experiment-results.md) — 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across 6 languages. Experiment with the [recipes](#combining-handles-the-cocktail) and the [Axis Contract](#the-axis-contract).
 
 ---
 
@@ -967,6 +967,7 @@ The Evidence field is the key addition that prevents cargo-culting. Without it, 
 | `README.md` | This document — the complete Axis Engineering methodology |
 | `examples/README.md` | Domain companion docs — what exists, and the pattern for adding a new domain |
 | `examples/salesforce/salesforce-handles.md` | Salesforce-specific handle applications — what each handle checks and what findings look like on the platform |
+| `examples/prism/` | Worked examples of a Prism industry config and a Prism substrate file, in a made-up domain |
 | `triangle-protocol.md` | Triangle Protocol — 3-agent solution space exploration using Iron Triangle constraint pairs |
 | `examples/salesforce/salesforce-triangle.md` | Salesforce-specific Triangle Protocol — output skeleton, contracts, and divergence patterns for the platform |
 | `hooks-architecture.md` | How to wire behavior handles into Claude Code hooks |

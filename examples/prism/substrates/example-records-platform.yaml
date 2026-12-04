@@ -1,0 +1,40 @@
+# Prism substrate file — worked example.
+# "Example Records Platform" is a made-up low-code records platform. It is not a real product.
+# This is a document. Paste it into the Prism prompt as one "substrate file" input.
+# Write one file per stack layer. State what the platform CAN do.
+# Leave out what your project does WITH it (that is the sanitisation test in prism-protocol.md).
+
+substrate: example-records-platform
+layer: stdlib            # stdlib = the base platform. An overlay gets its own file.
+
+# 1. Native primitives — what the platform gives you without custom code.
+primitives:
+  data: Tables with typed fields, lookups between tables, and one status field per table.
+  access: Role-based access per table. Row-level access by owner or by team.
+  automation: Rules that run when a record is saved. Scheduled jobs, at most one per hour.
+  integration: REST API, 100 requests per minute. Outbound webhooks on record change.
+  audit: Field history on up to 20 fields per table, kept for 2 years.
+
+# 2. Idiomatic patterns — the platform's intended way to solve common needs.
+patterns:
+  - For a record that moves through stages, use the status field with allowed transitions.
+  - For variation between kinds of record, use a type field, not a separate table per kind.
+  - For totals across child records, use a roll-up field, not a scheduled job.
+  - For records that must never change, lock the record on a status transition.
+
+# 3. Anti-patterns — what the platform makes easy but punishes later.
+anti_patterns:
+  - Storing a list in one text field. It cannot be filtered or reported on.
+  - Chaining save rules across more than three tables. Order of execution is not guaranteed.
+  - Polling the API for changes. Use webhooks; polling uses up the rate limit.
+
+# 4. Lifecycle profile — how the platform itself changes over time.
+lifecycle:
+  release_cadence: Two releases a year.
+  deprecation: API versions are supported for 3 years, with 12 months' notice of removal.
+  breakage_history: Save-rule ordering changed once. Field types have never changed.
+
+# Extension points — where customer-specific build has to go.
+extension_points:
+  - Custom code runs only as a serverless function called from a save rule.
+  - Retention shorter or longer than 2 years needs an export to external storage.

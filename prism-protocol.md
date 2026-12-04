@@ -234,7 +234,9 @@ prism({
 
 Substrates compose. `salesforce + mga-overlay + fsc` loads three substrate configs, each contributing patterns to the implementation lens. `salesforce + (no MGA frame)` loads only Salesforce — the overlay lens is empty.
 
-The protocol code never branches on substrate or industry name. Configs are data the protocol loads and refracts through. New substrate = new YAML file. New industry = new YAML file. No protocol fork.
+There is no protocol code. The configs are documents. You paste them into the prompt, next to this protocol document and the customer materials. "Loads" above means the agent reads the file. The protocol text never names a substrate or an industry, so it does not change when they do. New substrate = new YAML file. New industry = new YAML file. No protocol fork.
+
+**Worked examples.** [`examples/prism/`](examples/prism/) holds one small example of each file, in a made-up domain (a community tool-lending library on a made-up records platform): [`industries/lending.tool-library.yaml`](examples/prism/industries/lending.tool-library.yaml) and [`substrates/example-records-platform.yaml`](examples/prism/substrates/example-records-platform.yaml). Copy their shape for your own industry and stack. They are examples, not a schema. The file paths named earlier in this section (`industries/insurance.mga.yaml`, `substrates/salesforce.yaml`) are illustrative names. Those files are not in this repository.
 
 ### Operator pre-launch responsibilities
 
