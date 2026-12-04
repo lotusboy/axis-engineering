@@ -881,7 +881,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Follow-up — Triangle Protocol:** The 4 gaps from this experiment became the test case for the Triangle Protocol. Three agents (TQ, TC, CQ) ran against the same requirements with different constraint pairings. All 4 gaps surfaced as explicit divergence points in the synthesis, plus a requirements contradiction that no single-agent run had detected. See `triangle-protocol.md` for the full protocol and experiment results.
 
-### Application 13: Triangle Protocol (Deployment CI/CD)
+### Application 19: Triangle Protocol (Deployment CI/CD)
 
 **Handles:** TQ/TC/CQ + synthesis (Cynefin + MECE baselines)
 **Target:** Redacted deployment automation repository (`temp-projects/example-deployment`)
@@ -891,7 +891,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Meaning:** The protocol provided a practical hybrid strategy (TC baseline + TQ canary checks + CQ rollback/idempotency guardrails), which balances delivery speed with production safety better than any single-corner design.
 
-### Application 22: Prism Protocol — first dev-tools v0.3 datapoint (Python+Salesforce stack)
+### Application 26: Prism Protocol — first dev-tools v0.3 datapoint (Python+Salesforce stack)
 
 **Handles:** Three lens-sets (Actor / Implementation / Lifecycle) + Genba + MECE + Cynefin + Pre-mortem + v0.3 three-way unique-catch subdivision
 **Target:** `example-product-mover` — a Python CLI for migrating Salesforce `Product2` hierarchies between orgs. dev-tools industry; stack `python + salesforce.cli + salesforce.api`.
@@ -901,17 +901,17 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Insight:** The largest finding from this run wasn't about the project — it was about the protocol's measurement rule. The substrate-vs-materials citation skew between agents (~22pp gap) predicted which kind of unique catches each surfaced (substrate-deep reading bought longevity-and-scaling catches; materials-deep reading bought operational catches). Recorded as the v0.3 candidate hypothesis ("where you read more, you catch more shape from there"); subsequently confirmed across multiple runs.
 
-### Application 24: Prism Protocol — load-bearing v0.3 insurance comparability run
+### Application 28: Prism Protocol — load-bearing v0.3 insurance comparability run
 
 **Handles:** Three lens-sets + v0.3 three-way subdivision + citation distribution measurement
 **Target:** `example-mgu` — a specialty insurance writer. insurance.mga industry; stack `salesforce + mga-overlay`.
-**Method:** Phase 1b multi-agent (N=2). The mga-overlay substrate was reused **verbatim** from the Application 18-19 corpus — intentional apples-to-apples comparability with the original 68% broker-rater calibration.
+**Method:** Phase 1b multi-agent (N=2). The mga-overlay substrate was reused **verbatim** from the Application 22-23 corpus — intentional apples-to-apples comparability with the original 68% broker-rater calibration.
 
 **Results:** Strict convergence 46.5%; broad convergence 64.5%. Both agents converged on the same Account-record-typed party model, Submission→Quote→QLI→InsurancePolicy spine, Day-1 manual-premium-entry framing, and binder/BDX/sanctions/SOV as the dominant Day-1 customer-extension surface. **Citation distribution** was balanced at ~45% substrate / 55% materials for both agents — yet the within-materials axis showed a clear skew (one agent discovery-document-heavy, the other requirement-document-heavy), and unique catches still split along this finer axis.
 
 **Insight:** This is the load-bearing datapoint that **disconfirmed the dev-tools-wider-band hypothesis**. Three v0.3 calibrations (two dev-tools + this insurance run) all land in 62-65% broad rate — a 3-point spread across two industries and three stack compositions, tighter than the v0.2 strict band's 4-point spread. The apparent dev-tools-vs-insurance gap was a v0.2 strict measurement artefact; under v0.3 broad-rate measurement (excluding complementary-coverage uniques from the denominator), both industries produce similar convergence. The "deep reading predicts catch shape" hypothesis also generalised — when both substrate-vs-materials axes are balanced, the asymmetry compresses to a finer-grained axis and unique catches still split along it.
 
-See `experiment-results.md` Applications 17-26 for the complete Prism evidence base (ten multi-agent runs, two industries, four substrate compositions).
+See `experiment-results.md` Applications 21-30 for the complete Prism evidence base (ten multi-agent runs, two industries, four substrate compositions).
 
 ## Known Limitations
 
@@ -973,7 +973,17 @@ The Evidence field is the key addition that prevents cargo-culting. Without it, 
 | `vocabulary-quick-ref.md` | One-page cheat sheet with Evidence and Domain fields |
 | `experiment-results.md` | Full nine-review comparison across five experiments + two dozen-plus real-world applications |
 | `two-pass-strategy.md` | Two-pass review strategy (structured + adversarial) |
-| `testing/` | Experiment output files — all 9 review outputs + PKG Framework reviews + wildfire design review + Triangle Protocol outputs |
+| `prism-protocol.md` | Prism Protocol — modelling raw materials into a system shape |
+| `seesaw-principle.md` | Seesaw Principle — a diagnostic for fixing a problem upstream instead of compensating downstream |
+| `axis-validate.md` | How to run the contract validator. It checks form, not truth |
+| `CONTRIBUTING.md` | How to contribute a writeup of your own run |
+| `install-skill.sh` | Installer for the skill |
+| `scripts/` | `test_doc_consistency.py` — fails when the docs disagree with each other |
+| `.agents/skills/axis-engineering/` | The installable skill — `SKILL.md`, references, assets and the validator script |
+| `LICENSE`, `LICENSE-CODE` | CC BY 4.0 for the methodology text; GPL v3.0 for the code files |
+
+`testing/` and `temp-projects/` are not in the repository. They hold the raw experiment outputs, which are private. `experiment-results.md` cites them by path.
+
 ## Scoring Rubric & Model Calibration
 
 To standardize comparisons between models (Claude vs GPT vs Gemini) and track the effectiveness of Axis Engineering over time, include a scoring rubric and calibration table at the end of every review. Retrofit the rubric into prior experiment entries using recorded P0/P1 counts and rediscovery %, and add time/cost where measured.

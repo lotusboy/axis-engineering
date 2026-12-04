@@ -1,5 +1,7 @@
 # Axis Engineering — Experiment Results
 
+> **Raw outputs are private.** They came from work projects and are not in this repository. Paths under `testing/` and `temp-projects/` name those private files. The figures below are the author's counts. A reader cannot re-check them from this repository.
+
 ## Experiments Overview
 
 **Date:** 2026-03-08
@@ -7,7 +9,7 @@
 **Codebase:** ExampleCo Commercial Property (Salesforce/Apex)
 **Model:** Claude Opus 4.6 (all experiments)
 
-Nine controlled reviews were conducted across five experiments, followed by two dozen-plus real-world applications on production artifacts spanning Salesforce/Apex, TypeScript/Node.js, JavaScript/Azure, Python, and Bash/DevOps — including Triangle Protocol experiments, two-pass reviews, and Prism Protocol calibration runs across two industries and four substrate compositions. (Application numbering in this file contains duplicates from sequential additions; entries are genuine distinct runs.)
+Nine controlled reviews were conducted across five experiments, followed by two dozen-plus real-world applications on production artifacts spanning Salesforce/Apex, TypeScript/Node.js, JavaScript/Azure, Python, and Bash/DevOps — including Triangle Protocol experiments, two-pass reviews, and Prism Protocol calibration runs across two industries and four substrate compositions.
 
 ### Method
 
@@ -1017,7 +1019,7 @@ The synthesis agent produced a 380-line structured comparison with all 8 require
 
 11. **Infrastructure cost is a natural divergence axis on variable-cost platforms.** On Salesforce (fixed infrastructure), all designs use the same org. On Azure (Application 7), TQ added ~£125-370/month in new services while TC/CQ added ~£0. The Iron Triangle constraint pairs naturally separate "throw money at it" from "use what you have" — a category of divergence that only appears when the platform offers infrastructure choices.
 
-### Application 8: Source Code Audit (ExampleCo Modelling CLI)
+### Application 12: Source Code Audit (ExampleCo Modelling CLI)
 
 **Date:** 2026-03-28
 **Handles:**
@@ -1041,7 +1043,7 @@ The synthesis agent produced a 380-line structured comparison with all 8 require
 
 **Insight:** This run demonstrated the classic Pass 1 vs Pass 2 dichotomy perfectly. Pass 1 (SOLID / Pre-mortem) surfaced deep structural and architectural concerns. Pass 2 (Chaos Engineering / Poka-yoke) immediately pivoted to runtime failure scenarios (silent empty catch blocks, OOM concurrency limits) that the architectural pass completely ignored.
 
-### Application 8: Agent Comparison (Cascade vs Claude Code)
+### Application 13: Agent Comparison (Cascade vs Claude Code)
 
 **Date:** 2026-03-28
 **Target:** `temp-projects/example-modelling/src`
@@ -1069,7 +1071,7 @@ The synthesis agent produced a 380-line structured comparison with all 8 require
 **Insight:**
 Axis Engineering is **agent-agnostic**. Both agents exhibited the exact same cognitive separation between passes—Pass 1 focused purely on structural SOLID violations and architectural boundaries, while Pass 2 immediately pivoted to runtime failures (swallowed exceptions, concurrency limits, injections). The difference in finding volume (31 vs 9) reflects the agents' distinct codebase exploration strategies (breadth-first exhaustive sweeping vs depth-first hot-path analysis), but the *lens* applied to the code they read was consistently and successfully shaped by the behavior handles.
 
-### Application 9: Agent Comparison on Design Generation (Cascade vs Claude Code)
+### Application 14: Agent Comparison on Design Generation (Cascade vs Claude Code)
 
 **Date:** 2026-03-28
 **Target:** `testing/corpus/examplevision-requirements-only.md`
@@ -1100,7 +1102,7 @@ Axis Engineering is **agent-agnostic**. Both agents exhibited the exact same cog
 
 **Conclusion:**
 The Triangle Protocol works seamlessly on Cascade (Gemini 3.1 Pro High Thinking). The handles forced the LLM to adopt genuinely distinct architectural postures. The TC constraint produced a hyper-pragmatic, monolithic, API-inefficient design, while the CQ constraint produced a textbook Domain-Driven Design (DDD) event-driven architecture. The synthesized outputs were structurally identical to Claude Code's, confirming the protocol is a calibrated tool, not a model-specific trick. Additionally, running these multi-agent protocols via Cascade (using Gemini 3.1 Pro High Thinking) proved significantly faster and highly cost-effective compared to executing the equivalent workflow through Claude Code.
-### Application 10: Axis Review (ExampleRater) — Cascade (GPT-5.1-Codex Max High) vs Claude Code
+### Application 15: Axis Review (ExampleRater) — Cascade (GPT-5.1-Codex Max High) vs Claude Code
 
 **Date:** 2026-03-28
 **Target:** `temp-projects/example-rating`
@@ -1130,7 +1132,7 @@ The Triangle Protocol works seamlessly on Cascade (Gemini 3.1 Pro High Thinking)
 - Noted performance/test flakiness from hardcoded sleeps and full payload logging, suggesting correlation IDs and tighter auth checks.
 
 **Synthesis:** Claude’s broader SAST-style sweep surfaced more security and concurrency defects; Cascade’s review focused on runtime failure modes in the Excel pricing hot path. Both agree pricing integrity hinges on treating any Excel or worksheet failure as a hard error and tightening worker lifecycle/telemetry. GPT-5.1-Codex Max High delivered results faster/cheaper while maintaining the Axis handle behaviors.
-### Application 11: Batch Rating Design (ExampleRater) — Cascade (GPT-5.1-Codex Max High) vs Claude Code
+### Application 16: Batch Rating Design (ExampleRater) — Cascade (GPT-5.1-Codex Max High) vs Claude Code
 
 **Date:** 2026-03-28
 **Target:** `testing/example-rating-batch-requirements.md` / `temp-projects/example-rating`
@@ -1179,7 +1181,7 @@ Starting from future experiments, all reviews and design tasks should append the
 
 Elapsed time and token cost are recorded by the orchestrator (you, or the tool that launches the agents). Do not ask the agent for them: an agent's own report of a quantity is not trusted. Entries below that say "Estimated" were written before this rule and are kept as recorded.
 
-### Application 12: Two-Pass Review (PKG Connect) — Cascade (GPT-5.1-Codex Max High)
+### Application 17: Two-Pass Review (PKG Connect) — Cascade (GPT-5.1-Codex Max High)
 **Date:** 2026-03-28
 **Target:** `temp-projects/pkg-connect/salesforce/src/main/default/classes/` (sampled 5 classes)
 **Method:** Two-pass Axis Review (Pass 1 analytical, Pass 2 adversarial) using the **v2 Two-Pass Checklist** and **Scoring Rubric**
@@ -1198,7 +1200,7 @@ This review strictly adhered to the newly implemented v2 checklist and evidence 
 - **Estimated Elapsed Time:** ~3 minutes
 - **Estimated Cost/Tokens:** ~$0.15, ~120k tokens
 
-### Application 14: Triangle Protocol Re-Run (Wildfire EC) — Cascade (Gemini 3.1 Pro High Thinking)
+### Application 18: Triangle Protocol Re-Run (Wildfire EC) — Cascade (Gemini 3.1 Pro High Thinking)
 **Date:** 2026-03-28
 **Target:** Wildfire Endorsement & Cancellation Integration (re-run of Application 6)
 **Method:** Triangle Protocol (TQ, TC, CQ + synthesis) using the **v2 Triangle Checklist**
@@ -1220,7 +1222,7 @@ This re-run aimed to measure if the v2 improvements (explicit checklists, assump
 - **Estimated Elapsed Time:** ~3 minutes (Total across TQ, TC, CQ, Synthesis)
 - **Estimated Cost/Tokens:** ~$0.15, ~110k tokens
 
-### Application 15: Triangle Protocol (Deployment CI/CD) — ExampleDeploy (Redacted)
+### Application 19: Triangle Protocol (Deployment CI/CD) — ExampleDeploy (Redacted)
 **Date:** 2026-03-29
 **Target:** `temp-projects/example-deployment` (redacted deployment automation repository)
 **Method:** Triangle Protocol (TQ, TC, CQ + synthesis) using v2 contracts, assumptions ledger, and rubric output
@@ -1256,7 +1258,7 @@ This run showed the protocol's practical value on CI/CD architecture decisions: 
 - **Estimated Elapsed Time:** ~40 minutes total (3 agents + synthesis)
 - **Estimated Cost/Tokens:** N/A
 
-### Application 16: Two-Pass Review (Example RAG App - Next.js/React + LLM App) — Antigravity (Gemini 3.1 Pro High)
+### Application 20: Two-Pass Review (Example RAG App - Next.js/React + LLM App) — Antigravity (Gemini 3.1 Pro High)
 **Date:** 2026-03-29
 **Target:** `temp-projects/example-rag-app` (Full-Stack Next.js App Router with Gemini RAG integration)
 **Method:** Two-pass Axis Review (Pass 1 analytical, Pass 2 adversarial)
@@ -1302,7 +1304,7 @@ This table was last updated on 2026-03-29. The table rows were moved here from t
 | **GPT-5.1 (Cascade)** | Architecture / Triangle | **High.** Strictly adheres to the v2 evidence contracts. Produces tight, code-topology-focused output without the verbosity. | Excellent at runtime failure modes, concurrency, and infra minimization. Zero hallucination of evidence in tests. |
 | **Gemini 3.1 Pro** | Document / Design Review | **High.** Forces agents to explicitly justify tradeoffs. Stops hallucinating filler text when constrained by v2 checklists. | Fast synthesis, exceptional at domain/concept retention, very good at mapping architectural divergence. |
 
-Latest snapshot (Application 13, Deployment Triangle): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
+Latest snapshot (Application 19, Deployment Triangle): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
 
 *Note: The v2 scoring rubrics and checklists were introduced specifically to combat the "slop" and verbosity observed in early Claude runs. By forcing the model to cite exact `file:line` locations and append quantifiable rubrics, Axis Engineering extracts high-signal insights regardless of the underlying LLM's default chattiness.*
 
@@ -1310,9 +1312,9 @@ Latest snapshot (Application 13, Deployment Triangle): 1 P0 + 4 P1 deduplicated 
 
 ## Prism Protocol Calibrations
 
-The Prism Protocol (modelling discipline; see `prism-protocol.md`) calibration runs are catalogued below as Applications 17-27. The first six N=2 multi-agent runs (Applications 17-20) spanned two industries, three substrate configurations, and two requirement shapes (system-build vs utility-tool). Detailed calibration writeups for the latest four runs live in `testing/` and are linked per-application; they are gitignored to keep customer-specific evidence local while the public catalogue summarises the structural findings.
+The Prism Protocol (modelling discipline; see `prism-protocol.md`) calibration runs are catalogued below as Applications 21-31. The first six N=2 multi-agent runs (Applications 21-24) spanned two industries, three substrate configurations, and two requirement shapes (system-build vs utility-tool). Detailed calibration writeups for the latest four runs live in `testing/` and are linked per-application; they are gitignored to keep customer-specific evidence local while the public catalogue summarises the structural findings.
 
-### Application 17: Prism Protocol — ExampleMGA NIPR Sync (v0.1 validation)
+### Application 21: Prism Protocol — ExampleMGA NIPR Sync (v0.1 validation)
 
 **Date:** 2026-05-05
 **Target:** ExampleMGA insurance MGA's NIPR (National Insurance Producer Registry) sync requirement — outbound licensure synchronisation, structured-payload-in-structured-payload-out
@@ -1331,7 +1333,7 @@ The Prism Protocol (modelling discipline; see `prism-protocol.md`) calibration r
 
 This was Prism's v0.1 validation run. The convergence:divergence ratio mirrored Triangle Protocol's ratios on architecture decisions — different problem shape, similar structural pattern. The ~70% convergence became the first datapoint in what is now a six-run empirical regularity (see Cross-Experiment Patterns below).
 
-### Application 18: Prism Protocol — example-broker Intake-Vendor Integration (v0.2 motivating paired calibration)
+### Application 22: Prism Protocol — example-broker Intake-Vendor Integration (v0.2 motivating paired calibration)
 
 **Date:** 2026-05-05
 **Target:** example-broker (Salesforce-app MGA) — SOV-extraction vendor ingestion lifecycle (inbound email → async file upload chain → external AI extraction → status events polling → outbound clearance push)
@@ -1354,11 +1356,11 @@ This run identified **substrate omission as a discipline gap** — Run 1's findi
 
 The convergence rate held flat at 68% across both runs. **Substrate is a quality multiplier, not a quantity multiplier.** This run motivated the v0.2 substrate-curation discipline now in `prism-protocol.md`.
 
-### Application 19: Prism Protocol — example-broker Rater Integration (v0.2 sufficiency test)
+### Application 23: Prism Protocol — example-broker Rater Integration (v0.2 sufficiency test)
 
 **Date:** 2026-05-05
 **Target:** example-broker — synchronous rating integration via Excel-as-API service through Azure Functions middleware (push inputs, recalculate, read outputs, repeat)
-**Method:** Paired Prism runs testing v0.2's implicit closure claim: are the protocol-attributable gaps from Application 18 *closable* by overlay substrate, or fundamentally customer-extension? **Run 1:** `salesforce + (empty mga-overlay) + rater-api` substrate. **Run 2:** `salesforce + mga-overlay + rater-api` (mga-overlay now curated).
+**Method:** Paired Prism runs testing v0.2's implicit closure claim: are the protocol-attributable gaps from Application 22 *closable* by overlay substrate, or fundamentally customer-extension? **Run 1:** `salesforce + (empty mga-overlay) + rater-api` substrate. **Run 2:** `salesforce + mga-overlay + rater-api` (mga-overlay now curated).
 **Outputs (gitignored):** `testing/corpus/prism-example-broker-rater-{blind-a,blind-b,synthesis,calibration}.md`, `testing/corpus/prism-example-broker-rater-r2-{blind-a,blind-b,synthesis,calibration}.md`
 
 #### Results — paired runs
@@ -1388,7 +1390,7 @@ The convergence rate held flat at 68% across both runs. **Substrate is a quality
 
 The character-shift from *invention* to *wiring* is the strongest qualitative result of the entire Prism evidence base. Run 1's findings are about "what to invent." Run 2's findings are about "how to wire up against what exists." This is what the substrate-curation discipline was claimed to do; this run confirms the claim empirically.
 
-### Application 20: Prism Protocol — example-pdfbutler Cross-Domain Test
+### Application 24: Prism Protocol — example-pdfbutler Cross-Domain Test
 
 **Date:** 2026-05-05
 **Target:** example-pdfbutler — PDF Butler config-migration CLI tool. First non-`insurance.mga`, non-Salesforce-as-target Prism run. Different industry (`dev-tools.salesforce-config-migration`), different scale (utility-tool, not multi-month system), different corpus (single synthesised requirement statement; no SOW, no transcripts, no requirements doc).
@@ -1414,28 +1416,28 @@ The character-shift from *invention* to *wiring* is the strongest qualitative re
 
 First non-insurance datapoint, first non-Salesforce-app datapoint, first sparse-corpus datapoint. All three experimental questions confirmed. A new diagnostic also emerged outside the planned questions: **agents over-engineer relative to two-person teams** (both agents proposed elaborate machinery — per-org YAML config, JSONL ledger, separate `status`/`resume` commands — that the actual two-person team rejected for YAGNI reasons). One datapoint, recorded as a v0.3 candidate operator-discipline note pending more evidence.
 
-### Application 21: Prism Protocol — example-broker Rater Phase 4 (Maintenance Loop) — first empirical Phase 4 run
+### Application 25: Prism Protocol — example-broker Rater Phase 4 (Maintenance Loop) — first empirical Phase 4 run
 
 **Date:** 2026-05-06
 **Target:** example-broker — wildfire premium discretionary adjustment requirement (mid-stream amendment ticket against an existing Phase 3 sign-off model)
-**Method:** Prism Phase 4 (Maintenance Loop). Starting model: the Application 19 R2 synthesis treated as frozen Phase 3 sign-off. New requirement (one paragraph, deliberately under-specifying *where* the multiplication happens — vendor-side, AOP-rater-side, or Apex-side). Stack expanded from Application 19's three layers to four: `salesforce + mga-overlay + rater-api + wildfire-api` with all four substrated.
+**Method:** Prism Phase 4 (Maintenance Loop). Starting model: the Application 23 R2 synthesis treated as frozen Phase 3 sign-off. New requirement (one paragraph, deliberately under-specifying *where* the multiplication happens — vendor-side, AOP-rater-side, or Apex-side). Stack expanded from Application 23's three layers to four: `salesforce + mga-overlay + rater-api + wildfire-api` with all four substrated.
 **Outputs (gitignored):** `testing/corpus/prism-example-broker-rater-phase4-{blind-a,blind-b,synthesis,calibration}.md`. Calibration target: actual amendment-ticket implementation (5 field changes, AOP-rater-internal multiplication via cross-API value injection).
 
 #### Results
 
 - **Convergence rate:** 24/35 (~68.6%) on the delta denominator — within the 67-71% Phase 1b band.
 - **Model-shape verdict:** Both agents independently reached **PARTIALLY ABSORBS** — convergent, matches the team's actual experience (the amendment was a clean addition, not a re-architecture).
-- **Calculation-locus prediction:** Both agents predicted Apex-side multiplication via `MGA_Rate_After` — the canonical extension surface for custom rater hooks. **The team initially chose this same path but was forced into AOP-rater-internal cross-API value injection as a workaround due to a DML-before-callout constraint in the platform.** The constraint is being fixed in the platform; once fixed, the team would have used the path Prism predicted. **Prism's architectural prediction was correct; the deviation was forced by a platform bug, not by Prism missing a better option.** The anchoring-bias finding still holds (agents did anchor on the named primitive) but the *outcome* — prediction accuracy — is positive once the platform-constraint context is included. See Application 27 for the consolidated output-accuracy picture.
+- **Calculation-locus prediction:** Both agents predicted Apex-side multiplication via `MGA_Rate_After` — the canonical extension surface for custom rater hooks. **The team initially chose this same path but was forced into AOP-rater-internal cross-API value injection as a workaround due to a DML-before-callout constraint in the platform.** The constraint is being fixed in the platform; once fixed, the team would have used the path Prism predicted. **Prism's architectural prediction was correct; the deviation was forced by a platform bug, not by Prism missing a better option.** The anchoring-bias finding still holds (agents did anchor on the named primitive) but the *outcome* — prediction accuracy — is positive once the platform-constraint context is included. See Application 31 for the consolidated output-accuracy picture.
 - **Field-level prediction:** 3 of 5 functional changes predicted with right shape (varying naming). Both missed the bundled wildfire-deductible field addition and the technical-wildfire-premium repurposing-as-intermediate that signals cross-API injection.
 - **Substrate-citation density** on the new wildfire substrate: ~0.65-0.92/kB combined — within healthy band, comparable to existing-substrate density.
 - **Andon flags:** None.
-- **Cost:** ~353k tokens (Agent A 134k + Agent B 131k + synthesis 89k) — **~35% MORE expensive than Application 19 R2** despite agents' self-reports of "feeling cheaper." Phase 4 saves cognitive effort (delta-scoped output) but costs more in input load (starting model + extra substrate + same materials).
+- **Cost:** ~353k tokens (Agent A 134k + Agent B 131k + synthesis 89k) — **~35% MORE expensive than Application 23 R2** despite agents' self-reports of "feeling cheaper." Phase 4 saves cognitive effort (delta-scoped output) but costs more in input load (starting model + extra substrate + same materials).
 
 #### Significance
 
 **Phase 4 mechanism is empirically validated** for the first time. The protocol's "amends not forks" promise held structurally — neither agent forced re-architecture. Convergence band held. Substrate-curation discipline ports cleanly to Phase 4. Multi-substrate orchestration questions surfaced as expected open questions rather than silent defaults.
 
-**One Phase-4-specific failure mode discovered (conditional, not universal):** *anchoring bias toward the existing model's named primitives* — fires when (a) the existing model names extension primitives prominently, AND (b) the new requirement could plausibly use them, AND (c) a non-obvious alternative exists. In Application 21 all three conditions co-occurred: R2 named `MGA_Rate_After` prominently; the new requirement could plausibly multiply there; cross-API value injection (the team's actual choice — wildfire output captured to a Salesforce field, then re-injected into the AOP rater's `riskInputs` map within the same transaction) was the non-obvious alternative. Both agents anchored on `MGA_Rate_After`, missed the alternative. Recorded as a *conditional* v0.3 candidate refinement — not "Phase 4 has anchoring bias full-stop" but "Phase 4 has anchoring bias when those three conditions co-occur." A same-substrate field-addition amendment likely wouldn't exhibit the bias. Mitigation when conditions hold: run fresh Phase 1b in parallel as an exploration check.
+**One Phase-4-specific failure mode discovered (conditional, not universal):** *anchoring bias toward the existing model's named primitives* — fires when (a) the existing model names extension primitives prominently, AND (b) the new requirement could plausibly use them, AND (c) a non-obvious alternative exists. In Application 25 all three conditions co-occurred: R2 named `MGA_Rate_After` prominently; the new requirement could plausibly multiply there; cross-API value injection (the team's actual choice — wildfire output captured to a Salesforce field, then re-injected into the AOP rater's `riskInputs` map within the same transaction) was the non-obvious alternative. Both agents anchored on `MGA_Rate_After`, missed the alternative. Recorded as a *conditional* v0.3 candidate refinement — not "Phase 4 has anchoring bias full-stop" but "Phase 4 has anchoring bias when those three conditions co-occur." A same-substrate field-addition amendment likely wouldn't exhibit the bias. Mitigation when conditions hold: run fresh Phase 1b in parallel as an exploration check.
 
 A second finding has both Phase 4 *and* upstream Phase 3 implications: **R2-deferred decisions became Phase 4 amendment-blockers.** Both agents independently noticed that three R2 open questions / divergences (D1 wildfire temporal framing, D2 iteration audit destination, D3 pre-flight semantics) had to *close* inside this Phase 4 amendment. The downstream framing is "Phase 3 deferral isn't free; some deferrals propagate to Phase 4 sign-off as forced closures." The upstream framing matters more: **Phase 3 sign-off discipline now bears more weight than the protocol currently describes.** Deferring too many decisions at Phase 3 means Phase 4 inherits forced closures whenever a related ticket lands. The right mitigation isn't "do better Phase 4"; it's *ruthless Phase 3 discipline about which open questions are genuinely defer-able vs need-to-resolve-before-build*. Worth a Phase 3 operator-discipline note alongside the Phase 4 caveats.
 
@@ -1443,7 +1445,7 @@ A small but broader operator-discipline note also emerged: **don't trust agent s
 
 ---
 
-### Application 22: Prism Protocol — example-product-mover (first dev-tools v0.3 datapoint, Python+Salesforce stack)
+### Application 26: Prism Protocol — example-product-mover (first dev-tools v0.3 datapoint, Python+Salesforce stack)
 
 **Date:** 2026-05-09
 **Target:** example-product-mover — a Python CLI utility for migrating Salesforce `Product2` hierarchies (with Related / Shared / Junction objects) between Salesforce orgs. dev-tools industry; stack `python + salesforce.cli + salesforce.api`.
@@ -1472,24 +1474,24 @@ The model-core mechanism reproduced cleanly on a non-Salesforce-substrate dev-to
 
 ---
 
-### Application 23: Prism Protocol — example-deployment (second dev-tools v0.3 datapoint, Bash+Azure stack)
+### Application 27: Prism Protocol — example-deployment (second dev-tools v0.3 datapoint, Bash+Azure stack)
 
 **Date:** 2026-05-09
-**Target:** example-deployment — Azure infrastructure-deployment automation system (Bicep templates + Azure CLI + Bitbucket Pipelines orchestrating a function-app deployment with managed-identity auth). dev-tools industry; stack `bash + azure.cli + bicep + bitbucket-pipelines`. Same project shape as the Application 13/15 Triangle work, now refracted through Prism with v0.3 instrumentation.
-**Method:** Prism Phase 1b. N=2 agents in parallel context isolation. v0.3 three-way unique-catch subdivision applied for the first time (carrying the candidate from Application 22). Synthesis prompt also asked for citation-distribution and a per-agent verdict on whether the v0.3 hypothesis reproduced.
+**Target:** example-deployment — Azure infrastructure-deployment automation system (Bicep templates + Azure CLI + Bitbucket Pipelines orchestrating a function-app deployment with managed-identity auth). dev-tools industry; stack `bash + azure.cli + bicep + bitbucket-pipelines`. Same project shape as the Application 19 Triangle work, now refracted through Prism with v0.3 instrumentation.
+**Method:** Prism Phase 1b. N=2 agents in parallel context isolation. v0.3 three-way unique-catch subdivision applied for the first time (carrying the candidate from Application 26). Synthesis prompt also asked for citation-distribution and a per-agent verdict on whether the v0.3 hypothesis reproduced.
 
 #### Results
 
-- **Strict convergence rate:** 14 / 34 = **41.2%** — well below the 67-71% v0.2 band, but consistent with Application 22's strict rate (~40.5%) and PDF Butler's lower-edge 67.3%.
+- **Strict convergence rate:** 14 / 34 = **41.2%** — well below the 67-71% v0.2 band, but consistent with Application 26's strict rate (~40.5%) and PDF Butler's lower-edge 67.3%.
 - **Broad convergence rate:** 14 / (14+4+4) = 14 / 22 = **63.6%** (excludes 16 complementary uniques and zero fluke; counts 4 hidden divergences alongside 4 explicit divergences in the broad denominator).
 - **Convergence by content:** both agents converged on the same `{app-name}-{instance-guid}-{resource-type}` resource model, the same run-from-package mechanism, the same two-class identity story (service-principal-with-secret for the pipeline → Azure; system-assigned managed identity + Graph-via-curl for function → Graph), the same four lifecycle modes (full deploy / code-only upgrade / cleanup / generate-secret), and the same set-e-vs-set-euo-pipefail gap.
-- **Citation distribution:** A 32% substrate / 68% materials; B 40% substrate / 60% materials. **Smaller skew than Application 22 (~8pp gap vs ~22pp), yet a sharper directional split in unique catches** (A 8/9 materials-shape; B 5/7 substrate-shape).
+- **Citation distribution:** A 32% substrate / 68% materials; B 40% substrate / 60% materials. **Smaller skew than Application 26 (~8pp gap vs ~22pp), yet a sharper directional split in unique catches** (A 8/9 materials-shape; B 5/7 substrate-shape).
 
 #### Significance
 
 **v0.3 three-way subdivision validated for the first time on an empirically applied basis:** complementary 12 / hidden divergence 4 / fluke 0 across the 16 unique catches. Hidden-divergence subtype caught real signal — four catches where one agent's framing presupposed the opposite of what the other committed to without saying so. Under v0.2 strict counting these would have been undifferentiated from complementary coverage.
 
-**Citation-distribution → unique-catch-character hypothesis:** direction reproduced (smaller substrate share → more materials-shape uniques and vice versa) but magnitudes did not match Application 22 cleanly — a smaller skew gap produced a sharper directional split, not a softer one. The relationship is non-linear, has additional drivers (substrate count? materials volume?), or contains statistical noise on N=2. Recorded with the caveat: direction is the empirical regularity, magnitude is not yet stable.
+**Citation-distribution → unique-catch-character hypothesis:** direction reproduced (smaller substrate share → more materials-shape uniques and vice versa) but magnitudes did not match Application 26 cleanly — a smaller skew gap produced a sharper directional split, not a softer one. The relationship is non-linear, has additional drivers (substrate count? materials volume?), or contains statistical noise on N=2. Recorded with the caveat: direction is the empirical regularity, magnitude is not yet stable.
 
 **Cross-substrate generalisation:** the protocol's mechanism reproduced on `bash + azure.cli + bicep + bitbucket-pipelines` — a fundamentally different substrate composition from any prior insurance run. The convergence dynamics are stack-independent; the strict-rate band is materials-richness-dependent.
 
@@ -1497,11 +1499,11 @@ Verdict: **Partially confirms** — protocol mechanism reproduced on a new subst
 
 ---
 
-### Application 24: Prism Protocol — example-mgu mga-overlay implementation (load-bearing v0.3 insurance comparability run)
+### Application 28: Prism Protocol — example-mgu mga-overlay implementation (load-bearing v0.3 insurance comparability run)
 
 **Date:** 2026-05-09
 **Target:** example-mgu — a specialty insurance writer. insurance.mga industry; stack `salesforce + mga-overlay`.
-**Method:** Prism Phase 1b. N=2 agents. The mga-overlay substrate was reused **verbatim from the Application 18-19 example-broker corpus** — intentional apples-to-apples comparability with the original 68% broker-rater calibration. Only difference: the new requirement (a different customer's MGA engagement). v0.3 three-way subdivision applied; this was the load-bearing insurance datapoint to answer the question "does the v0.3 broad rate on insurance match the v0.2 strict band, confirming the dev-tools-wider hypothesis, or jump higher (suggesting the v0.2 band itself was missing signal)?"
+**Method:** Prism Phase 1b. N=2 agents. The mga-overlay substrate was reused **verbatim from the Application 22-23 example-broker corpus** — intentional apples-to-apples comparability with the original 68% broker-rater calibration. Only difference: the new requirement (a different customer's MGA engagement). v0.3 three-way subdivision applied; this was the load-bearing insurance datapoint to answer the question "does the v0.3 broad rate on insurance match the v0.2 strict band, confirming the dev-tools-wider hypothesis, or jump higher (suggesting the v0.2 band itself was missing signal)?"
 
 #### Results
 
@@ -1514,7 +1516,7 @@ Verdict: **Partially confirms** — protocol mechanism reproduced on a new subst
 
 #### Significance
 
-**Three v0.3 calibrations now span 62-65% broad rate** — Applications 22 (62.5%), 23 (63.6%), 24 (64.5%) — across two industries (dev-tools, insurance.mga), three stack compositions (python+salesforce, bash+azure, salesforce+mga-overlay), and two requirement shapes. **The dev-tools-wider-band hypothesis is disconfirmed.** Both industries produce similar broad-rate convergence; the apparent v0.2 strict gap was a measurement artifact driven by materials-richness rather than fundamental industry difference.
+**Three v0.3 calibrations now span 62-65% broad rate** — Applications 26 (62.5%), 27 (63.6%), 28 (64.5%) — across two industries (dev-tools, insurance.mga), three stack compositions (python+salesforce, bash+azure, salesforce+mga-overlay), and two requirement shapes. **The dev-tools-wider-band hypothesis is disconfirmed.** Both industries produce similar broad-rate convergence; the apparent v0.2 strict gap was a measurement artifact driven by materials-richness rather than fundamental industry difference.
 
 **The v0.3 broad rate is more invariant across domains than the v0.2 strict rate.** Strict rates ranged 40.5%-70.6% across the v0.2+v0.3 corpus; broad rates land in a 3-point band. This is methodologically significant: broad-rate is the model-shape convergence measure; strict-rate measures something closer to materials-richness × engagement-depth.
 
@@ -1524,73 +1526,73 @@ Verdict: **Confirms** the v0.3 candidate (taxonomy refinement + dual-rate report
 
 ---
 
-### Application 25: Prism Protocol — example-mgu Phase 4 (anchoring-bias replication on insurance with anti-anchoring guard)
+### Application 29: Prism Protocol — example-mgu Phase 4 (anchoring-bias replication on insurance with anti-anchoring guard)
 
 **Date:** 2026-05-09
-**Target:** Same example-mgu mga-overlay implementation as Application 24, in Phase 4 (Maintenance Loop) mode. Existing model: the Application 24 synthesis (convergence + open divergences) treated as frozen Phase 3 sign-off. New requirement: a **fifth product line** with materially different shape (peril-based coverage, country-attached risk scoring, NAICS classification distinct from the SIC-based products). Substrates and base context reused verbatim from Application 24.
-**Method:** Prism Phase 4. **Critical change vs Application 21:** the agent prompt included an explicit anti-anchoring guard instructing agents to "treat the existing model's named primitives as candidates, not commitments — if the new requirement suggests a different shape, propose the different shape with rationale rather than forcing the new requirement into the existing names." This was the v0.3-candidate mitigation for the anchoring-bias failure mode discovered in Application 21.
+**Target:** Same example-mgu mga-overlay implementation as Application 28, in Phase 4 (Maintenance Loop) mode. Existing model: the Application 28 synthesis (convergence + open divergences) treated as frozen Phase 3 sign-off. New requirement: a **fifth product line** with materially different shape (peril-based coverage, country-attached risk scoring, NAICS classification distinct from the SIC-based products). Substrates and base context reused verbatim from Application 28.
+**Method:** Prism Phase 4. **Critical change vs Application 25:** the agent prompt included an explicit anti-anchoring guard instructing agents to "treat the existing model's named primitives as candidates, not commitments — if the new requirement suggests a different shape, propose the different shape with rationale rather than forcing the new requirement into the existing names." This was the v0.3-candidate mitigation for the anchoring-bias failure mode discovered in Application 25.
 
 #### Results
 
 - **Strict convergence rate:** 7 / 23 = **30.4%** — well below any prior band.
 - **Broad convergence rate:** 7 / 15 = **46.7%** — also well below the Phase 1 v0.3 band of 62-65%.
 - **Anchoring-bias verdict:** **NOT-DETECTED on both agents.** Citation-distribution skewed *away* from the existing-model summary (A 0.45 ratio of existing-model cites to new-requirement cites; B 0.41) — the opposite of what anchoring would predict. Both agents introduced genuinely-new requirement primitives cleanly (per-peril selection at quote level, country-attached risk score, external risk-scoring API as distinct service class from rating) without forcing them into existing names.
-- **STOP-flag clarification on Application 24's open divergences:** STOP-1 (`MGA_RatingType__c` Day-1) deepened with a per-product framing refinement that the original Phase 3 sign-off lacked; STOP-2 (OWD direction) neutral (PV materials silent); STOP-3 (BDX grain) neutral on direct evidence but resolution-by-convergence indicates transaction-grain (both agents independently arrived at the same direction via different mechanisms).
+- **STOP-flag clarification on Application 28's open divergences:** STOP-1 (`MGA_RatingType__c` Day-1) deepened with a per-product framing refinement that the original Phase 3 sign-off lacked; STOP-2 (OWD direction) neutral (PV materials silent); STOP-3 (BDX grain) neutral on direct evidence but resolution-by-convergence indicates transaction-grain (both agents independently arrived at the same direction via different mechanisms).
 - **New Phase-4-level STOP candidate:** the synthesis surfaced a hidden divergence on a load-bearing schema decision (per-peril premium-dimension shape), recommended to be lifted to a Phase-4-level STOP-flag.
 - **Unique-catch breakdown:** complementary 8 / hidden divergence 3 / fluke 0 of 11 uniques.
 
 #### Significance
 
-**Phase 4 anchoring-bias is prompt-mitigable, not model-fundamental.** The verbatim anti-anchoring guard held the failure mode at bay across both agents — neither anchored on the existing model's named primitives despite those primitives being prominently named in the existing model summary. This contrasts directly with Application 21, where agents *did* anchor on `MGA_Rate_After` and missed an alternative. Best explanation: the prompt-level guard is doing real work; Application 21 ran without an explicit guard.
+**Phase 4 anchoring-bias is prompt-mitigable, not model-fundamental.** The verbatim anti-anchoring guard held the failure mode at bay across both agents — neither anchored on the existing model's named primitives despite those primitives being prominently named in the existing model summary. This contrasts directly with Application 25, where agents *did* anchor on `MGA_Rate_After` and missed an alternative. Best explanation: the prompt-level guard is doing real work; Application 25 ran without an explicit guard.
 
 **Phase 4 has its own convergence band, distinct from Phase 1.** Phase 4 outputs amendment-shape choices that have more granular ways to disagree than Phase 1 model-shape claims. The strict 30.4% / broad 46.7% rates are markedly lower than Phase 1's 62-65% broad band, and that's structural — Phase 4's denominator is finer-grained. Expect a Phase 4 broad band of ~40-50% (provisional, N=1 with the anti-anchoring guard applied). Don't compare Phase 4 to Phase 1.
 
-**Recommendation landed in protocol v1.0:** include the anti-anchoring guard verbatim in Phase 4 agent prompts. The protocol now words this as recommended, not mandatory. The basis is one run with the guard (this one: no anchoring) and one earlier run without it on a different requirement (Application 21: anchoring). No run has repeated one requirement with and without the guard.
+**Recommendation landed in protocol v1.0:** include the anti-anchoring guard verbatim in Phase 4 agent prompts. The protocol now words this as recommended, not mandatory. The basis is one run with the guard (this one: no anchoring) and one earlier run without it on a different requirement (Application 25: anchoring). No run has repeated one requirement with and without the guard.
 
 Verdict: **Confirms** the Phase 4 anti-anchoring guard works as a prompt-level mitigation. Recommends one more replication-without-guard datapoint to lift the prompt-mitigability claim from N=1 to N=2.
 
 ---
 
-### Application 26: Prism Protocol — example-mgu mermaid (first mermaid-as-Phase-2-output datapoint, additivity verified)
+### Application 30: Prism Protocol — example-mgu mermaid (first mermaid-as-Phase-2-output datapoint, additivity verified)
 
 **Date:** 2026-05-09
-**Target:** Same example-mgu mga-overlay implementation as Application 24. Same materials, same substrates, same requirement. **Only difference:** the agent prompt asked for a fourth output artefact alongside model fragment / Seesaw log / open questions — a **mermaid diagram** of the model fragment, with risk markers placed at Seesaw imbalance points and visual distinction between substrate / overlay / customer-extension / external nodes. Methodological choice: apples-to-apples controlled comparison against Application 24 baseline; any metric shift attributable to the mermaid ask alone.
-**Method:** Prism Phase 1b with mermaid. N=2. Synthesis prompt updated to compare mermaid diagrams (structural overlap, connection overlap, risk-marker placement, diagram type/granularity, stakeholder-readability verdict, diagram-vs-text alignment per agent) and report an additivity verdict against the Application 24 baseline.
+**Target:** Same example-mgu mga-overlay implementation as Application 28. Same materials, same substrates, same requirement. **Only difference:** the agent prompt asked for a fourth output artefact alongside model fragment / Seesaw log / open questions — a **mermaid diagram** of the model fragment, with risk markers placed at Seesaw imbalance points and visual distinction between substrate / overlay / customer-extension / external nodes. Methodological choice: apples-to-apples controlled comparison against Application 28 baseline; any metric shift attributable to the mermaid ask alone.
+**Method:** Prism Phase 1b with mermaid. N=2. Synthesis prompt updated to compare mermaid diagrams (structural overlap, connection overlap, risk-marker placement, diagram type/granularity, stakeholder-readability verdict, diagram-vs-text alignment per agent) and report an additivity verdict against the Application 28 baseline.
 
 #### Results
 
 - **Mermaid quality:** both agents produced ~25-28 node `flowchart TB` diagrams within discipline. One organised by lifecycle stage (Submission → Quote → Binder → Policy) with substrate-origin colour coding (more useful for non-technical customer sign-off); the other organised by structural concern (Parties / ProductConfig / Spine / BinderModel — better for internal architecture review). Both readable, both renderable, both stakeholder-presentable.
 - **Shape agreement:** ~18 entities shared between the two diagrams; spine-edge agreement high (parties → submission → quote → policy + binder + sanctions + BDX). When the textual model agrees, the diagrams agree on shape.
 - **Risk-marker placement:** common hot-zones (Carrier, Binder, BdxRun, BdxOverride, SOV-equivalent) marked in both diagrams. Per-agent variation tracks each agent's own seesaws — a feature, not a bug.
-- **Strict convergence rate:** 19 / 41 = **46.3%** vs Application 24's 46.5% — negligible shift (-0.2pp).
-- **Broad convergence rate (corrected math):** 19 / 30 = **63.3%** vs Application 24's 64.5% — negligible shift (-1.2pp).
-- **Citation distribution:** both agents shifted to ~33% substrate / ~67% materials — a 12pp drop in substrate share vs Application 24's balanced 45/45. The single material shift attributable to the mermaid ask.
-- **Hidden divergence count:** 5 (vs 4 in Application 24). The mermaid forced spatial commitment surfaced model-shape disagreements that text-only had left soft (e.g., A built a bespoke `<CustomerPrefix>_SOVRow__c` child of Submission while B extended the substrate-shipped `MGA_Location__c` — same requirement, different objects, both implicit in their respective texts). Diagram-as-disagreement-exposer.
+- **Strict convergence rate:** 19 / 41 = **46.3%** vs Application 28's 46.5% — negligible shift (-0.2pp).
+- **Broad convergence rate (corrected math):** 19 / 30 = **63.3%** vs Application 28's 64.5% — negligible shift (-1.2pp).
+- **Citation distribution:** both agents shifted to ~33% substrate / ~67% materials — a 12pp drop in substrate share vs Application 28's balanced 45/45. The single material shift attributable to the mermaid ask.
+- **Hidden divergence count:** 5 (vs 4 in Application 28). The mermaid forced spatial commitment surfaced model-shape disagreements that text-only had left soft (e.g., A built a bespoke `<CustomerPrefix>_SOVRow__c` child of Submission while B extended the substrate-shipped `MGA_Location__c` — same requirement, different objects, both implicit in their respective texts). Diagram-as-disagreement-exposer.
 
 #### Significance
 
-**Mermaid is additive, not disruptive.** Strict and broad convergence rates held within noise of the Application 24 baseline. Both agents agreed on diagram shape when they agreed on text. Risk markers clustered at the same hot-zones. The ~12pp drop in substrate citation share is a real cost (the diagram pulls explanatory weight into customer-extension shape detail) but not a quality regression.
+**Mermaid is additive, not disruptive.** Strict and broad convergence rates held within noise of the Application 28 baseline. Both agents agreed on diagram shape when they agreed on text. Risk markers clustered at the same hot-zones. The ~12pp drop in substrate citation share is a real cost (the diagram pulls explanatory weight into customer-extension shape detail) but not a quality regression.
 
-**Diagrams expose model-shape commitments that text leaves soft.** The 5 hidden divergences in this run (vs 4 in Application 24) are evidence the diagram is doing its job — forcing spatial commitment surfaces silent disagreement that text-only would leave in the open-questions bucket. This is what mermaid is *for*.
+**Diagrams expose model-shape commitments that text leaves soft.** The 5 hidden divergences in this run (vs 4 in Application 28) are evidence the diagram is doing its job — forcing spatial commitment surfaces silent disagreement that text-only would leave in the open-questions bucket. This is what mermaid is *for*.
 
-**Synthesis-level convention worth standardising:** when both agents place risk markers at the same nodes, the synthesis should explicitly call those out as **converged-risk hot-zones** for the human gate. The mermaid Application 26 synthesis did this informally; the v1.0 protocol doc proposes making it explicit.
+**Synthesis-level convention worth standardising:** when both agents place risk markers at the same nodes, the synthesis should explicitly call those out as **converged-risk hot-zones** for the human gate. The mermaid Application 30 synthesis did this informally; the v1.0 protocol doc proposes making it explicit.
 
 **Math-rule clarification surfaced.** The synthesis applied the v0.3 broad-rate formula in a way that double-counted hidden-divergence catches in both the divergence list and the broad-rate denominator. Reviewer correction: hidden divergences are a *subset* of divergences, not a separate category to add to the denominator. Cleaner formulation: `broad rate = convergence / (convergence + divergence)`, where "divergence" includes both explicit and hidden subtypes. This becomes the v1.0 formula.
 
 Verdict: **PROMOTE mermaid to v1.0 standard Phase 2 output.** Diagrams are coherent, useful for stakeholder sign-off, and additive — they don't disrupt the textual outputs or the convergence metrics, and they expose architectural commitments that the human gate would otherwise miss. v1.0 protocol-doc updates landed accordingly.
 
-### Application 27: Prism Protocol — example-product-mover output-accuracy comparison (first dedicated accuracy datapoint)
+### Application 31: Prism Protocol — example-product-mover output-accuracy comparison (first dedicated accuracy datapoint)
 
 **Date:** 2026-05-11
-**Method:** Compare the Prism Phase 1b model output from Application 22 against the actual Python implementation of example-product-mover. Materials fed to Prism in Application 22 were the project's existing documentation (`project-README.md`, `ARCHITECTURE.md`, `object_relationships.md`, `Installation_and_Usage.md`); this comparison checks how closely Prism's re-derived model matches the actual code as built.
+**Method:** Compare the Prism Phase 1b model output from Application 26 against the actual Python implementation of example-product-mover. Materials fed to Prism in Application 26 were the project's existing documentation (`project-README.md`, `ARCHITECTURE.md`, `object_relationships.md`, `Installation_and_Usage.md`); this comparison checks how closely Prism's re-derived model matches the actual code as built.
 
-**Why this run exists:** v1.0 of Prism is well-validated on *protocol mechanism* (convergence band, citation density, anti-anchoring guard) but thin on *output accuracy* against real implementations. Two prior accuracy datapoints exist (Application 4 forward-looking generation; Application 21 Phase 4 prediction). Application 27 is the first dedicated output-accuracy comparison on a multi-agent Phase 1b run from the v0.3+ relay.
+**Why this run exists:** v1.0 of Prism is well-validated on *protocol mechanism* (convergence band, citation density, anti-anchoring guard) but thin on *output accuracy* against real implementations. Two prior accuracy datapoints exist (Application 4 forward-looking generation; Application 25 Phase 4 prediction). Application 31 is the first dedicated output-accuracy comparison on a multi-agent Phase 1b run from the v0.3+ relay.
 
 #### Results
 
 **Module-level match: 12 of 12 documented modules predicted, 100%.**
 
-| Module | Predicted (App 22 synthesis) | In actual codebase |
+| Module | Predicted (App 26 synthesis) | In actual codebase |
 |---|---|---|
 | `app.py` | ✓ | ✓ |
 | `product_exporter.py` | ✓ | ✓ |
@@ -1617,7 +1619,7 @@ Verdict: **PROMOTE mermaid to v1.0 standard Phase 2 output.** Diagrams are coher
 
 This is the strongest output-accuracy datapoint in the Prism corpus to date — with one methodological caveat.
 
-**Caveat:** the materials fed to Prism in Application 22 were the project's *existing documentation*, not forward-looking requirements. Prism was effectively asked to re-derive the model from a description of the model. That's an easier accuracy test than Application 4's "produce a solution design from requirements alone," which still scored ~90%.
+**Caveat:** the materials fed to Prism in Application 26 were the project's *existing documentation*, not forward-looking requirements. Prism was effectively asked to re-derive the model from a description of the model. That's an easier accuracy test than Application 4's "produce a solution design from requirements alone," which still scored ~90%.
 
 **What it shows:** when Prism is given comprehensive existing documentation, it reproduces the documented architecture with high fidelity (~100% match on modules, subcommands, data model, operational dimensions). The 3 implementation-time refactorings in the actual code weren't in the documentation, so Prism couldn't have predicted them; this is appropriate behavior, not a miss.
 
@@ -1626,8 +1628,8 @@ This is the strongest output-accuracy datapoint in the Prism corpus to date — 
 | Application | Test shape | Accuracy result |
 |---|---|---|
 | **App 4** (ExampleVision; not a Prism run) | Forward-looking, requirements-only → solution design | ~90% architectural match (9/10 Apex classes, identical data model + configuration strategy; 4 gaps were reasonable design choices, not architectural flaws) |
-| **App 21** (Phase 4 rater) | Phase 4 amendment prediction | Architecturally correct (team would have used Prism's predicted path; deviation was forced by a platform DML-before-callout bug being fixed) |
-| **App 27** (example-product-mover) | Documentation-driven model reproduction | 100% documented-architecture match; 3 unpredicted implementation refactorings |
+| **App 25** (Phase 4 rater) | Phase 4 amendment prediction | Architecturally correct (team would have used Prism's predicted path; deviation was forced by a platform DML-before-callout bug being fixed) |
+| **App 31** (example-product-mover) | Documentation-driven model reproduction | 100% documented-architecture match; 3 unpredicted implementation refactorings |
 
 Application 4 was a single-pass handle run made before Prism existed. It is listed for comparison only. It is not a Prism datapoint. It had no control run, and its inputs may have leaked naming (see the caveats under Application 4).
 
@@ -1635,14 +1637,14 @@ Application 4 was a single-pass handle run made before Prism existed. It is list
 
 #### v1.x candidates surfaced by this comparison
 
-- **Substrate-freshness tuning diagnostic.** Application 22 (which this comparison is against) used the `mga-overlay` substrate file reused verbatim from earlier work. It was not refreshed against the current MGA-overlay platform state at the time of the run. This didn't affect App 27's accuracy because product-mover doesn't depend on mga-overlay directly — but for runs that do depend on the substrate (e.g., the insurance.mga runs), substrate-freshness matters and is currently undiscoverable from the calibration outputs. Proposed v1.x diagnostic: every substrate file carries a `last-refreshed-against-source` date in its frontmatter; the synthesis flags substrates older than N months as a tuning concern.
+- **Substrate-freshness tuning diagnostic.** Application 26 (which this comparison is against) used the `mga-overlay` substrate file reused verbatim from earlier work. It was not refreshed against the current MGA-overlay platform state at the time of the run. This didn't affect App 31's accuracy because product-mover doesn't depend on mga-overlay directly — but for runs that do depend on the substrate (e.g., the insurance.mga runs), substrate-freshness matters and is currently undiscoverable from the calibration outputs. Proposed v1.x diagnostic: every substrate file carries a `last-refreshed-against-source` date in its frontmatter; the synthesis flags substrates older than N months as a tuning concern.
 - **Output-accuracy as a standard metric.** The protocol currently measures convergence between agents (well-validated). It does not measure output accuracy against ground truth (under-validated; N=3 datapoints across the corpus). A v1.x candidate: when an implementation exists, run a structured comparison (module-level + subcommand-level + data-model-level) as a follow-up to the calibration; track accuracy alongside convergence.
 
 #### Honest caveats specific to this comparison
 
 - **Materials = existing documentation.** This isn't a forward-looking accuracy test. The match is high partly because the test was easier than App 4's.
 - **N=1 on documentation-driven accuracy.** One project, one comparison. The 100%-match number shouldn't be treated as the steady-state expectation; treat it as anchor evidence that Prism reproduces well when materials are rich.
-- **No counter-datapoint yet.** All three accuracy datapoints in the corpus are positive (App 4 strong; App 21 correct-once-platform-context-included; App 27 documentation-driven 100%). A failure datapoint would tighten the empirical claim; we don't have one.
+- **No counter-datapoint yet.** All three accuracy datapoints in the corpus are positive (App 4 strong; App 25 correct-once-platform-context-included; App 31 documentation-driven 100%). A failure datapoint would tighten the empirical claim; we don't have one.
 
 ---
 
@@ -1650,28 +1652,28 @@ Application 4 was a single-pass handle run made before Prism existed. It is list
 
 ### Convergence-rate band: 67-71% across seven runs (six Phase 1b + one Phase 4)
 
-*As of 2026-05-06. These seven runs were measured with the v0.2 strict method. Applications 22-26 came later. Under the same strict method they measured 30-47%. Under the v1.0 broad method, four of them (Applications 22, 23, 24 and 26) recorded 62.5-64.5%. The two methods give different figures. Do not compare across them.*
+*As of 2026-05-06. These seven runs were measured with the v0.2 strict method. Applications 26-30 came later. Under the same strict method they measured 30-47%. Under the v1.0 broad method, four of them (Applications 26, 27, 28 and 30) recorded 62.5-64.5%. The two methods give different figures. Do not compare across them.*
 
 Seven N=2 multi-agent runs, all in band:
 
 | Run | Convergence | Industry | Stack | Corpus | Phase |
 |---|---|---|---|---|---|
-| Application 17 — NIPR | ~70% | insurance.mga | `salesforce + mga-overlay + nipr.api` | rich | 1b |
-| Application 18 — Intake R1 | 68% | insurance.mga | `salesforce + mga-overlay + (empty)` | rich | 1b |
-| Application 18 — Intake R2 | 68% | insurance.mga | `salesforce + mga-overlay + intake-vendor.api` | rich | 1b |
-| Application 19 — Rater R1 | 68% | insurance.mga | `salesforce + (empty mga-overlay) + rater-api` | rich | 1b |
-| Application 19 — Rater R2 | 70.6% | insurance.mga | `salesforce + mga-overlay + rater-api` | rich | 1b |
-| Application 20 — PDF Butler | 67.3% | dev-tools | `python.cli + salesforce-cli + pdf-butler-cli-plugin` | sparse | 1b |
-| Application 21 — Phase 4 | 68.6% | insurance.mga | `salesforce + mga-overlay + rater-api + wildfire-api` | n/a (delta-scoped) | **4** |
+| Application 21 — NIPR | ~70% | insurance.mga | `salesforce + mga-overlay + nipr.api` | rich | 1b |
+| Application 22 — Intake R1 | 68% | insurance.mga | `salesforce + mga-overlay + (empty)` | rich | 1b |
+| Application 22 — Intake R2 | 68% | insurance.mga | `salesforce + mga-overlay + intake-vendor.api` | rich | 1b |
+| Application 23 — Rater R1 | 68% | insurance.mga | `salesforce + (empty mga-overlay) + rater-api` | rich | 1b |
+| Application 23 — Rater R2 | 70.6% | insurance.mga | `salesforce + mga-overlay + rater-api` | rich | 1b |
+| Application 24 — PDF Butler | 67.3% | dev-tools | `python.cli + salesforce-cli + pdf-butler-cli-plugin` | sparse | 1b |
+| Application 25 — Phase 4 | 68.6% | insurance.mga | `salesforce + mga-overlay + rater-api + wildfire-api` | n/a (delta-scoped) | **4** |
 
-Treated as an empirical regularity (not yet a fixed point of the protocol's mechanism — seven observations of N=2 each, larger N untested). Phase 4 (Application 21) lands centre-band on a *delta denominator*, suggestive evidence that the convergence regularity is a property of the protocol mechanism rather than specific to Phase 1b. Practical corollaries are formalised in `prism-protocol.md` Phase 2 tuning notes.
+Treated as an empirical regularity (not yet a fixed point of the protocol's mechanism — seven observations of N=2 each, larger N untested). Phase 4 (Application 25) lands centre-band on a *delta denominator*, suggestive evidence that the convergence regularity is a property of the protocol mechanism rather than specific to Phase 1b. Practical corollaries are formalised in `prism-protocol.md` Phase 2 tuning notes.
 
 ### v0.2 gap-closure validation — the substrate-curation discipline works
 
 Two paired calibrations independently validated v0.2:
 
-- **Application 18 (Intake):** substrate omission (Run 1) produced architecturally-confounded findings; substrate curation (Run 2) closed substrate-attributable gaps. Convergence flat at 68%; substrate citations went 0 → ~22-24 per agent.
-- **Application 19 (Rater):** empty-overlay produced four protocol-attributable gaps clustering on mga-overlay conventions (Run 1); curating the overlay closed three of four fully and one partially-but-appropriately (Run 2).
+- **Application 22 (Intake):** substrate omission (Run 1) produced architecturally-confounded findings; substrate curation (Run 2) closed substrate-attributable gaps. Convergence flat at 68%; substrate citations went 0 → ~22-24 per agent.
+- **Application 23 (Rater):** empty-overlay produced four protocol-attributable gaps clustering on mga-overlay conventions (Run 1); curating the overlay closed three of four fully and one partially-but-appropriately (Run 2).
 
 The **character-shift from invention to wiring** is the strongest qualitative result. This is what the v0.2 substrate-curation discipline was claimed to produce; the paired runs confirmed the claim empirically.
 
@@ -1679,15 +1681,15 @@ The **character-shift from invention to wiring** is the strongest qualitative re
 
 | Run | Substrate-conditional lens that emerged | Tied to substrate exposure of |
 |---|---|---|
-| Application 19 R1 (insurance.mga) | Actuary / rate card owner | Excel-as-API rating workbook, version-by-effective-date |
-| Application 19 R2 (insurance.mga) | Actuary / rate card owner (re-confirmed) | Same |
-| Application 20 (dev-tools) | Document Template Author | `.docx` artefact in export tree |
+| Application 23 R1 (insurance.mga) | Actuary / rate card owner | Excel-as-API rating workbook, version-by-effective-date |
+| Application 23 R2 (insurance.mga) | Actuary / rate card owner (re-confirmed) | Same |
+| Application 24 (dev-tools) | Document Template Author | `.docx` artefact in export tree |
 
 **Pattern:** the substrate-conditional lens that emerges is **the role tied to the artifacts the substrate operates on** — not the substrate vendor itself, but the owner of the artifacts moved through the substrate. Three confirmations across two domains. Promoted from "candidate" to "supported pattern" pending one or two more cross-platform datapoints.
 
 ### Citation-density value-band
 
-Six Phase 1b runs show citation density between ~1.0 and ~3.25 per kB; Phase 4 (Application 21) attenuated to ~0.65-0.92/kB which is appropriate for delta-scoped refraction (the existing model carries findings the substrate previously had to produce). The diagnostic in `prism-protocol.md` is expressed as a band rather than a target:
+Six Phase 1b runs show citation density between ~1.0 and ~3.25 per kB; Phase 4 (Application 25) attenuated to ~0.65-0.92/kB which is appropriate for delta-scoped refraction (the existing model carries findings the substrate previously had to produce). The diagnostic in `prism-protocol.md` is expressed as a band rather than a target:
 
 - **Below ~0.3/kB:** warning — substrate not engaged.
 - **~1-4/kB:** healthy engagement (Phase 1b).
@@ -1696,7 +1698,7 @@ Six Phase 1b runs show citation density between ~1.0 and ~3.25 per kB; Phase 4 (
 
 ### Phase 4 (Maintenance Loop) — empirically validated with one caveat
 
-Application 21 is the protocol's first empirical Phase 4 datapoint. The "amends not forks" promise held structurally, model-shape verdict converged across agents (PARTIALLY ABSORBS, matching team experience), and convergence-rate band held on the delta denominator. **One Phase-4-specific failure mode surfaced (conditional):** *anchoring bias toward the existing model's named primitives*, firing when the existing model names extension primitives prominently AND the new requirement could plausibly use them AND a non-obvious alternative exists. Recorded as a v0.3 candidate refinement: when those conditions hold, consider running fresh Phase 1b in parallel with Phase 4 as an exploration check. A same-substrate field-addition amendment would likely not exhibit the bias.
+Application 25 is the protocol's first empirical Phase 4 datapoint. The "amends not forks" promise held structurally, model-shape verdict converged across agents (PARTIALLY ABSORBS, matching team experience), and convergence-rate band held on the delta denominator. **One Phase-4-specific failure mode surfaced (conditional):** *anchoring bias toward the existing model's named primitives*, firing when the existing model names extension primitives prominently AND the new requirement could plausibly use them AND a non-obvious alternative exists. Recorded as a v0.3 candidate refinement: when those conditions hold, consider running fresh Phase 1b in parallel with Phase 4 as an exploration check. A same-substrate field-addition amendment would likely not exhibit the bias.
 
 **Phase 4 cost finding:** ~35% MORE tokens than Phase 1b on a comparable requirement, despite agents' self-reports of feeling cheaper. Output-side cost lower (delta-scoped); input-side cost higher (starting model + extra substrates). Phase 4 saves *cognitive effort*, not necessarily *token spend*.
 
@@ -1704,21 +1706,21 @@ Application 21 is the protocol's first empirical Phase 4 datapoint. The "amends 
 
 ## Honest Caveats (Prism Evidence Base)
 
-*This section is as of 2026-05-06. It was written before Applications 22-27 and before Prism v1.0. Two items are out of date. A second Phase 4 run now exists (Application 25). The "v0.3 candidates" list was written before v1.0 landed; `prism-protocol.md` is the current statement.*
+*This section is as of 2026-05-06. It was written before Applications 26-31 and before Prism v1.0. Two items are out of date. A second Phase 4 run now exists (Application 29). The "v0.3 candidates" list was written before v1.0 landed; `prism-protocol.md` is the current statement.*
 
 The evidence base is the strongest the protocol has had, but it has known limits worth surfacing:
 
 - **N=2 multi-agent at each datapoint.** Larger N (3, 4, 5 agents) is untested. The 67-71% convergence band could be a property of N=2 specifically rather than a fixed point of the protocol's mechanism.
-- **Six of seven runs are on Salesforce-substrate projects.** Cross-platform / cross-vendor breadth has a single datapoint (Application 20, PDF Butler), and even that is on Salesforce CLI underneath. A second non-insurance run on a fundamentally different platform would strengthen the cross-domain claim.
-- **Phase 4 (Maintenance Loop) has one empirical datapoint** (Application 21). The mechanism reproduced structurally and the convergence band held, but the run discovered a *conditional* Phase-4-specific failure mode (anchoring bias toward the existing model's named primitives — fires only when three conditions co-occur). A second Phase 4 run on a different requirement shape — particularly a same-substrate field-addition amendment where the bias's preconditions wouldn't all hold — would solidify the empirical regularity and validate the conditional-not-universal framing.
+- **Six of seven runs are on Salesforce-substrate projects.** Cross-platform / cross-vendor breadth has a single datapoint (Application 24, PDF Butler), and even that is on Salesforce CLI underneath. A second non-insurance run on a fundamentally different platform would strengthen the cross-domain claim.
+- **Phase 4 (Maintenance Loop) has one empirical datapoint** (Application 25). The mechanism reproduced structurally and the convergence band held, but the run discovered a *conditional* Phase-4-specific failure mode (anchoring bias toward the existing model's named primitives — fires only when three conditions co-occur). A second Phase 4 run on a different requirement shape — particularly a same-substrate field-addition amendment where the bias's preconditions wouldn't all hold — would solidify the empirical regularity and validate the conditional-not-universal framing.
 - **v0.3 candidates accumulating but not yet landed.** Several findings are mature enough to land but are queued as a future PR rather than bundled with v0.2. Suggested split when v0.3 lands:
   - **Mature, ready as a block** (N≥3 or pure operator-discipline):
-    - Substrate-conditional actor lenses (N=3 across two domains — Application 19 R1+R2 + Application 20)
+    - Substrate-conditional actor lenses (N=3 across two domains — Application 23 R1+R2 + Application 24)
     - Citation-density value-band refinement (N=6+, mature; already partially landed in v0.2 but worth consolidating)
     - General agent-self-report-unreliability operator-instruction note (N=1, but mechanism clear and fix is universal)
   - **Needs more data** (N=1, conditional or specific):
     - Phase 4 anchoring-bias caveat (N=1, conditional — fires on three-condition co-occurrence; needs a same-substrate Phase 4 datapoint to confirm)
-    - YAGNI-pass operator discipline for tool-shape requirements (N=1, Application 20; needs a non-utility tool-shape datapoint)
+    - YAGNI-pass operator discipline for tool-shape requirements (N=1, Application 24; needs a non-utility tool-shape datapoint)
   - **Standalone protocol-doc additions** (small, easy to land any time):
     - Phase 3 sign-off ruthlessness — operator-discipline note about which open questions are genuinely defer-able vs need-to-resolve-before-build
     - Phase 4 cost-frame note — Phase 4 saves cognitive effort, not necessarily token spend

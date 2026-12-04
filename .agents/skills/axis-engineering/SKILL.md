@@ -86,7 +86,7 @@ Do not aim for a finding count. Report what the evidence supports. Forcing a cou
 
 **Measured (one run each):** with the Axis Contract, citations per finding rose from 1.5 to about 2.6. The contract prompt required citations, so this measures compliance with that instruction. Use the contract for anything above routine.
 
-See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/main/experiment-results.md) for full data from 9 controlled reviews and 20 real-world applications.
+See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/main/experiment-results.md) for full data from 9 controlled reviews and 31 real-world applications.
 
 ## Why This Works
 
