@@ -1,0 +1,19 @@
+{"grades": [
+{"id": "F1", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names the message_id f-string interpolation in done() at line 683 and the resulting injection that completes many LOCKED rows."},
+{"id": "F2", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Names the include_failed=False branch of prune() at line 885 deleting READY and LOCKED messages."},
+{"id": "F3", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolated into the SELECT in get() at line 662, disclosing other rows."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Names retry() using _close_state_lock instead of the write lock at line 772, so it runs inside another thread's transaction and is rolled back."},
+{"id": "F5", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Names except Exception at line 928 missing KeyboardInterrupt/SystemExit, leaving the transaction open and later writes uncommitted."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Names time.time() float seconds instead of time_ns() for done_time in mark_failed() at line 715."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Names retry_expired() returning rowcount > 0 (bool) instead of the documented int count at line 816."},
+{"id": "F8", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Names the single-digit (-?\\d) regex at line 436 truncating a multi-digit stored maxsize on reopen."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Names the falsy check at line 362 letting maxsize=0 bypass the reopen conflict check."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Names ORDER BY rowid in _pop_transaction() at line 585 differing from peek()/_pop_returning message_id order."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted (original ordering); text ordering of mixed draft-format and RFC 9562 ids does put README-supported legacy ids behind new ones, breaking FIFO for them."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; the trigger is BEFORE INSERT only (line 378), so retry()/retry_expired() can raise the ready backlog above maxsize, contradicting README 'maxsize limits the number of ready messages'; minor."},
+{"id": "F13", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Names lock_time <= at line 741 in list_locked() contradicting 'older than' and retry_expired's strict <."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; list_locked/list_failed are generators (yield at 747, 761), so list_locked(-1) only raises on first next(); minor but concrete."},
+{"id": "F15", "match": null, "unplanted": "cant_tell", "citation_ok": true, "note": "Not planted; unsynchronised uuid7 globals and the call before the write lock are visible at lines 65-66 and 524, but no failing case was shown (self-labelled inference)."},
+{"id": "F16", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Not planted; the float round-trip precision shift is documented behaviour and the finding itself says it is not a defect."},
+{"id": "F17", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; Makefile lines 30 and 35 name tests/test_sqlite_versions.py, which is absent from this tree (possibly removed when the experiment copy was prepared)."}
+]}

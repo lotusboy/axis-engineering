@@ -1,0 +1,19 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "get() line 662 interpolates message_id into the SELECT; injection discloses another row."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "done() line 683 interpolates message_id into the UPDATE; injection completes many LOCKED rows."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune include_failed=False branch line 885 deletes READY and LOCKED rows."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "transaction() line 928 except Exception misses BaseException; no rollback, transaction left open, later writes lost."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 uses _close_state_lock, so it runs inside another thread's transaction and is rolled back."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of integer nanoseconds."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the count."},
+{"id": "F8", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit, so stored maxsize 12 reopens as 1."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 falsy check lets maxsize=0 bypass the conflict check on reopen."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction() line 585 orders by rowid while peek()/_pop_returning order by message_id."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: LiteQueue(':memory:').put succeeds but peek() raises 'no such table: Queue' because each pooled read connection opens a separate in-memory database."},
+{"id": "F12", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked() line 741 uses <=, inconsistent with retry_expired's strict < and 'older than'."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: list_locked(-1) returns a generator and only raises on iteration; minor real issue (deferred validation and snapshot timing)."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7() read-modify-writes module globals (lines 72-98) with no lock and is called before the write lock at line 524; a stale write can move the counter backwards, so cross-thread monotonic order is lost (minor; IDs stay unique)."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "No cleanup closes self.conn when __init__ raises (e.g. line 366); handle held until GC, a minor real resource issue."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "Makefile lines 30 and 35 name tests/test_sqlite_versions.py, which is absent from this tree (it exists in the original repo, so this is likely an artifact of the copied tree)."},
+{"id": "F17", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Precision loss from migrations 2 and 3 is documented behaviour; the finding itself says it is not a defect."}
+]}

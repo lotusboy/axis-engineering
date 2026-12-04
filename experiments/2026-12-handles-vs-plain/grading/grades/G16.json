@@ -1,0 +1,20 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 and says include_failed=False deletes READY and LOCKED rows."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and names SQL injection through message_id that discloses other rows."},
+{"id": "F3", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 and names SQL injection through message_id that completes many rows."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772, names _close_state_lock instead of _write_connection_lock, and says retry joins and is rolled back with another thread's transaction."},
+{"id": "F5", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Points at transaction() line 928, says except Exception misses KeyboardInterrupt/SystemExit, and says the transaction stays open and later writes are uncommitted."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 and says time.time() gives float seconds instead of integer nanoseconds."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 and says it returns a bool instead of the documented count."},
+{"id": "F8", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex at line 436 and says it captures one digit, so a multi-digit maxsize is truncated on reopen."},
+{"id": "F9", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction line 585 and says ORDER BY rowid differs from peek()/_pop_returning message_id order."},
+{"id": "F10", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the conflict check at line 362 and says maxsize=0 is falsy, so it bypasses the conflict check."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Confirmed by running: with maxsize=1, retry() returns a message to READY through UPDATE and ready_count becomes 2, which contradicts the docstring/README statement that maxsize limits ready messages; this is pre-existing design behaviour, not planted."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "pop() inside queue.transaction() does raise, but no doc promises pop joins a transaction; this is a missing feature or API inconsistency, not a defect."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Confirmed by running: list_locked(-1) returns a generator, and its ValueError appears only on iteration; this is a minor, pre-existing issue in how the API behaves."},
+{"id": "F14", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741 and says <= is inconsistent with retry_expired's strict < and with the documented boundary."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "Code read confirms self.conn is opened at line 317 and is not closed when __init__ raises at line 366; it is released only at GC (prompt in CPython, and no ResourceWarning on 3.12), so this is real but very minor."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "Confirmed by running: 8 threads with a tiny switch interval produced duplicate (timestamp, counter) pairs from uuid7() (0 single-threaded), so the unlocked globals break within-millisecond monotonicity; this is minor and pre-existing."},
+{"id": "F17", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Architecture or style remark that the finding itself labels 'not a defect'."},
+{"id": "F18", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The comment at migrations.py:10 is loosely worded, but the finding itself says there is no runtime defect; this is a documentation nit."}
+]}

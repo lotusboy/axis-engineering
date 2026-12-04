@@ -1,0 +1,21 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "done() line 683 interpolates message_id into the UPDATE, so injection matches many rows."},
+{"id": "F3", "match": "D02", "unplanted": null, "citation_ok": true, "note": "get() line 662 interpolates message_id into the SELECT, so other rows are disclosed."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "transaction() line 928 catches only Exception, so BaseException skips rollback and leaves the transaction open; later writes are lost."},
+{"id": "F5", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit, so maxsize 12 reopens as 1."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of time_ns() integer nanoseconds."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the count."},
+{"id": "F8", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 holds _close_state_lock instead of _write_connection_lock, so it joins another thread's transaction and is rolled back."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Conflict check at line 362 is falsy for maxsize=0, so reopen bypasses the check."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction() line 585 orders by rowid, while peek() and _pop_returning order by message_id."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: LiteQueue(':memory:').put succeeds, then peek() raises 'no such table: Queue', because each pooled read connection opens its own empty database."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: pop() inside q.transaction() raises 'cannot start a transaction within a transaction'; put() has a guard for this case and pop() does not. Minor."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: 8 threads calling uuid7() produced 33300 distinct timestamp+counter prefixes out of 160000, so the unlocked global counter state races. Minor, because the random tail keeps IDs unique."},
+{"id": "F14", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked() line 741 uses <=, which disagrees with retry_expired()'s strict < and with 'older than'."},
+{"id": "F15", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Lazy validation in generator methods is real behaviour, but it is a design choice consistent with the Iterator return type, not a defect with a failing contract."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: maxsize=1, then retry() returned True and ready_count became 2, which contradicts the README's 'maxsize limits the number of ready messages'. Minor."},
+{"id": "F17", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: the constructor raised ValueError on a database with table 'other', and the recorded write connection was still open afterwards. Minor resource leak."},
+{"id": "F18", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The docstring says claim ID is 0 'until its first delivery'. A retried message has already been delivered once, so claim_id 1 is consistent with the docstring."},
+{"id": "F19", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Makefile:35 does name tests/test_sqlite_versions.py. That file exists in the source project and was left out of the review copy, so this is not a defect in the code."}
+]}

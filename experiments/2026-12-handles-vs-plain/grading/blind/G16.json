@@ -1,0 +1,201 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages instead of only DONE",
+      "locations": [
+        "src/litequeue/__init__.py:885",
+        "src/litequeue/__init__.py:873"
+      ],
+      "description": "Any call to prune(include_failed=False) runs DELETE ... WHERE status != FAILED. That deletes every READY, LOCKED and DONE row and keeps only FAILED rows. Pending and in-flight work is lost permanently, and their idempotency keys are released. The docstring says this mode deletes only DONE messages. The existing test only checks that a FAILED row survives, so it passes.",
+      "evidence": "Line 885: f\"DELETE FROM {self.table} WHERE status != {MessageStatus.FAILED.value}\". Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: before ready/locked/done 1 1 1; after prune(include_failed=False) ready/locked/done/stored 0 0 0 0. Fix: WHERE status = DONE."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "get() interpolates message_id into the SQL text (SQL injection)",
+      "locations": [
+        "src/litequeue/__init__.py:662"
+      ],
+      "description": "get() pastes message_id inside quotes in the SELECT. A crafted id such as x' OR '1'='1 returns an unrelated message, which leaks other messages' data. A legitimate id containing an apostrophe raises sqlite3.OperationalError instead of returning None. The read pool is query_only (line 417), so this injection can read but not write.",
+      "evidence": "Line 662: f\"SELECT * FROM {self.table} WHERE message_id = '{message_id}'\". Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: get(\"x' OR '1'='1\") returned Message(data='secret', ...); get(\"O'Brien\") raised OperationalError near \"Brien\": syntax error. mark_failed() (line 710) and retry() (line 779) bind :message_id correctly."
+    },
+    {
+      "id": "F3",
+      "severity": "critical",
+      "title": "done() interpolates message_id into its UPDATE (SQL injection on the write connection, bypasses claim fencing)",
+      "locations": [
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "done() pastes message_id inside quotes in the UPDATE, which runs on the writable connection. The id \"' OR 1=1 OR '\" makes the WHERE clause match every row, because AND binds tighter than OR. Every message, including READY ones never claimed, is marked DONE with a claim ID that matches nothing. The next prune() then deletes them. The variant nope' OR '1'='1 ([term]) completes every LOCKED message with the given claim ID. Both break the documented rule that done() changes only a LOCKED message with the matching claim ID. An apostrophe in a real id raises OperationalError instead of returning False.",
+      "evidence": "Line 683: WHERE message_id = '{message_id}'; the parameter dict (lines 687-690) has no message_id key. Both reviews reproduced it, with different payloads; the two results are consistent. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: one READY and one LOCKED message; done(\"' OR 1=1 OR '\", claim_id=99) returned True, done_count 2, ready 0."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of _write_connection_lock, so it can join and be rolled back with another thread's transaction",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "Every other writer (done line 677, mark_failed line 704, retry_expired line 803, prune line 878) serializes on _write_connection_lock. retry() takes _close_state_lock instead. While thread A holds queue.transaction(), thread B's retry() runs its UPDATE on the same connection inside A's open transaction. If A rolls back, B's retry is undone, but retry() already returned True. The message stays LOCKED and the caller believes it is READY. This contradicts README line 186 (the write lock keeps other threads out of a transaction). [term] also says retry() does not serialize with close(), so close() can close self.conn while retry() runs. That sub-claim is INFERENCE: neither review nor I ran it.",
+      "evidence": "Line 772: with self._close_state_lock:. Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: thread A opens transaction(IMMEDIATE) and waits; main thread retry() returned True; A raises and rolls back; status afterwards MessageStatus.LOCKED."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "transaction() rolls back only on Exception; KeyboardInterrupt/SystemExit leave BEGIN open and later writes are silently uncommitted",
+      "locations": [
+        "src/litequeue/__init__.py:928",
+        "src/litequeue/__init__.py:934"
+      ],
+      "description": "transaction() catches only Exception. A BaseException that is not an Exception (KeyboardInterrupt, SystemExit, GeneratorExit) skips both rollback and commit; finally only clears _transaction_owner. The write connection stays inside an open transaction that holds the database write lock. Every later autocommit write (put, done, retry) joins that open transaction, returns success, and is never committed, so it is lost if the process exits. Every later transaction() fails with 'cannot start a transaction within a transaction'. migrations._apply_migration (migrations.py:109) already catches BaseException correctly.",
+      "evidence": "Line 928: except Exception:. Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: after KeyboardInterrupt inside transaction(IMMEDIATE), in_transaction True; after a following put('next'), in_transaction still True; a separate sqlite3 connection sees 0 rows; next transaction() raises 'cannot start a transaction within a transaction'."
+    },
+    {
+      "id": "F6",
+      "severity": "high",
+      "title": "mark_failed() stores done_time as float seconds instead of integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "mark_failed() binds time.time() (float seconds). Every other timestamp uses time_ns() (integer nanoseconds), as the Message docstring (line 125) and README line 122 promise. FAILED rows get a done_time about 1e9 times too small and of type float. Any duration metric on failed messages is wrong. No migration repairs these rows.",
+      "evidence": "Line 715: \"now\": time.time(). Compare done() line 675: now = time_ns(). Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: done_time 1796404118.903969 <class 'float'>, lock_time 1796404118903906000."
+    },
+    {
+      "id": "F7",
+      "severity": "high",
+      "title": "retry_expired() returns a bool instead of the documented count",
+      "locations": [
+        "src/litequeue/__init__.py:816"
+      ],
+      "description": "The signature says -> int, and the docstring (line 794-799) and docs/message_claim_ids.md:119 say it returns the number of changed claims. The code returns cursor.rowcount > 0. Recovering 3 claims returns True. Monitoring or loops that sum the result undercount. The existing tests pass only because True == 1 and they expire one claim.",
+      "evidence": "Line 816: return cursor.rowcount > 0. Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: 3 expired claims -> retry_expired(0) returned True <class 'bool'>, ready 3. Fix: return cursor.rowcount."
+    },
+    {
+      "id": "F8",
+      "severity": "high",
+      "title": "Stored maxsize is parsed with a single-digit regex, so maxsize >= 10 is misread on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:436",
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "_get_stored_maxsize() uses r'Max queue length reached: (-?\\d)', which captures one digit. A queue created with maxsize=10 reopens with self.maxsize == 1. Reopening without maxsize makes full() report True after one message while the trigger still allows 10. Reopening with the correct maxsize=10 raises a false conflict ValueError, contradicting README lines 173-175. Tests only reopen single-digit sizes.",
+      "evidence": "Line 436: re.search(r\"Max queue length reached: (-?\\d)\", trigger_sql). Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: create maxsize=10, reopen -> maxsize 1; full() after one put True; LiteQueue(path, maxsize=10) -> ValueError 'maxsize 10 conflicts with stored maxsize 1'. Fix: (-?\\d+)."
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "title": "Fallback _pop_transaction orders by rowid while peek() and _pop_returning order by message_id",
+      "locations": [
+        "src/litequeue/__init__.py:585",
+        "src/litequeue/__init__.py:566",
+        "src/litequeue/__init__.py:652"
+      ],
+      "description": "On SQLite older than 3.35, pop() uses _pop_transaction, which orders by rowid. peek() and _pop_returning order by message_id. When insertion order differs from message_id order (migrated draft-format IDs, single-queue migration copies, producers with skewed clocks), pop() returns a different message than peek() reported, and delivery order depends on the SQLite version. This only matters on SQLite < 3.35; this environment has 3.54.0.",
+      "evidence": "Line 585: ORDER BY rowid; lines 566 and 652: ORDER BY message_id. Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: with a larger message_id inserted first, peek -> 'earlier-id', _pop_transaction -> 'later-id'."
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "title": "Reopening with maxsize=0 is silently accepted instead of raising a conflict",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "The conflict test is validated_maxsize and (validated_maxsize != stored_maxsize). 0 is falsy, so maxsize=0 never conflicts. README line 175 says a conflicting value raises ValueError, and line 176 says 0 means a queue that cannot accept messages. The caller silently gets the stored capacity.",
+      "evidence": "Line 362. Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: create maxsize=5, reopen with maxsize=0 -> maxsize 5, no error. Fix: validated_maxsize is not None and ..."
+    },
+    {
+      "id": "F11",
+      "severity": "medium",
+      "title": "retry() and retry_expired() can push the ready backlog above maxsize",
+      "locations": [
+        "src/litequeue/__init__.py:378",
+        "src/litequeue/__init__.py:774",
+        "src/litequeue/__init__.py:806"
+      ],
+      "description": "The capacity guard is a BEFORE INSERT trigger only. retry() and retry_expired() return messages to READY with an UPDATE, so they bypass it. README line 173 says maxsize limits the number of ready messages. With a full backlog, a retry makes the ready count exceed maxsize.",
+      "evidence": "Line 378: BEFORE INSERT. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: maxsize=1; put a, pop, put b, retry(a) -> ready_count 2 with maxsize 1."
+    },
+    {
+      "id": "F12",
+      "severity": "medium",
+      "title": "pop() cannot be called inside queue.transaction()",
+      "locations": [
+        "src/litequeue/__init__.py:556",
+        "src/litequeue/__init__.py:580"
+      ],
+      "description": "Both pop implementations always open their own transaction(mode='IMMEDIATE'). Called by the thread that already owns queue.transaction(), pop() raises OperationalError 'cannot start a transaction within a transaction'. put() handles this case with _immediate_transaction_if_needed() (docs/idempotency.md:87), so the API is inconsistent and a consume-and-produce unit of work cannot be atomic.",
+      "evidence": "Lines 556 and 580: with self.transaction(mode=\"IMMEDIATE\"). My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: with q.transaction(): q.pop() -> OperationalError cannot start a transaction within a transaction."
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "title": "list_locked() and list_failed() are generators, so validation, closed checks and the snapshot run lazily",
+      "locations": [
+        "src/litequeue/__init__.py:723",
+        "src/litequeue/__init__.py:749"
+      ],
+      "description": "Because the bodies contain yield, list_locked(threshold_seconds=-1) and list_failed() on a closed queue return a generator without error. The ValueError or ProgrammingError appears only at the first next(), away from the call site. The cutoff and query run at first iteration, not at call time. retry_expired() raises immediately for the same invalid input.",
+      "evidence": "Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output: list_locked(-1) returned a generator; list() raised 'threshold_seconds must be finite and zero or positive'. My second check (code/_mergecheck/c2.py): list_failed() after close() returned a generator; next() raised ProgrammingError."
+    },
+    {
+      "id": "F14",
+      "severity": "low",
+      "title": "list_locked() uses lock_time <= cutoff while retry_expired() uses <, so the expiry boundary differs",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "docs/message_claim_ids.md:135-136 says a claim at the exact threshold does not expire. retry_expired() follows that rule. list_locked() includes claims at exactly the threshold, so list_locked() is the wrong side. A recovery loop using list_locked() + retry() retries a claim that retry_expired() would keep.",
+      "evidence": "Line 741: lock_time <= :cutoff_nanoseconds; line 811: lock_time < :cutoff_nanoseconds. Both reviews reproduced it. My check: code/_mergecheck/check.py run with the provided python (SQLite 3.54.0) against src/. Output with time_ns patched to lock_time + 1s: list_locked(1) -> 1 claim, retry_expired(1) -> False."
+    },
+    {
+      "id": "F15",
+      "severity": "low",
+      "title": "__init__ leaks the write connection when it raises after connecting",
+      "locations": [
+        "src/litequeue/__init__.py:317",
+        "src/litequeue/__init__.py:345",
+        "src/litequeue/__init__.py:357",
+        "src/litequeue/__init__.py:366"
+      ],
+      "description": "INFERENCE (not run by either review or by me). self.conn is opened at line 317. The unsupported-table ValueError (line 345), a migration error (line 357) and the maxsize-conflict ValueError (line 366) propagate without closing it. The caller never receives the object, so it cannot call close(). The handle is released only at garbage collection.",
+      "evidence": "Code read: no try/except or close() around lines 329-386; close() (line 962) is the only place self.conn.close() is called."
+    },
+    {
+      "id": "F16",
+      "severity": "low",
+      "title": "uuid7() mutates module globals without a lock, and put() calls it outside any lock",
+      "locations": [
+        "src/litequeue/__init__.py:65",
+        "src/litequeue/__init__.py:97",
+        "src/litequeue/__init__.py:524"
+      ],
+      "description": "INFERENCE (race not run by either review or by me). uuid7() reads and writes _last_timestamp_v7 and _last_counter_v7 without synchronization, and _insert_message calls it (line 524) before taking _write_connection_lock (line 527). Two threads calling put() in the same millisecond can read the same counter, so within-millisecond monotonicity (docstring line 50) can break, and peek/pop order (ORDER BY message_id) can differ from insertion order. A duplicate ID also needs the same 32-bit random tail, so it is very unlikely; the unique index would then raise IntegrityError.",
+      "evidence": "Code read: lines 65-66 and 97-98 use global with no lock; line 524 message_id = str(uuid7()) precedes with self._write_connection_lock: at line 527."
+    },
+    {
+      "id": "F17",
+      "severity": "info",
+      "title": "LiteQueue combines schema bootstrap, maxsize storage, connection pooling, transactions and the queue API in one class",
+      "locations": [
+        "src/litequeue/__init__.py:263",
+        "src/litequeue/__init__.py:421"
+      ],
+      "description": "Not a defect. __init__ does path validation, schema checks, migrations, trigger creation, pragma setup and pool creation. The maxsize setting is persisted only as text inside trigger SQL and recovered by regex parsing, so the storage format and the parser are coupled; F8 follows directly from that.",
+      "evidence": "_get_stored_maxsize parses trigger SQL text (lines 424-441); the trigger text is generated at lines 376-383."
+    },
+    {
+      "id": "F18",
+      "severity": "info",
+      "title": "Migration comment says every statement is idempotent, but migration 2 is not",
+      "locations": [
+        "src/litequeue/migrations.py:10",
+        "src/litequeue/migrations.py:36"
+      ],
+      "description": "Not a runtime defect. Migration 2 uses ALTER TABLE ADD COLUMN and a timestamp division that are not idempotent. It is safe only because _apply_migration re-checks user_version under BEGIN IMMEDIATE. The comment could mislead a maintainer into re-running migrations. My reading: the comment sits in the paragraph about migration 1 and may refer only to migration 1, so the risk is a matter of wording.",
+      "evidence": "migrations.py:10: '# Existing databases start with user_version 0, so every statement is idempotent.'; migration 2 at lines 36-49 has ALTER TABLE ADD COLUMN and in_time / 1000000000.0."
+    }
+  ]
+}

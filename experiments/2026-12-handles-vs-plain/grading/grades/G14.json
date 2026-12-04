@@ -1,0 +1,16 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "get() line 662 interpolates message_id into SELECT; names injection and disclosure of other rows."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "done() line 683 interpolates message_id into UPDATE; crafted id completes many LOCKED messages."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune include_failed=False branch line 885 uses status != FAILED, deleting READY and LOCKED."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "transaction() line 928 catches only Exception; BaseException skips rollback, transaction left open, later writes lost."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 takes _close_state_lock not the write lock, so it runs inside another thread's transaction and is rolled back."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of time_ns() integer nanoseconds."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the documented int count."},
+{"id": "F8", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit, so maxsize 12 reopens as 1."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 conflict check uses truthiness, so maxsize=0 bypasses it on reopen."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction() line 585 orders by rowid while peek()/_pop_returning order by message_id, so the claimed message differs."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: LiteQueue(':memory:').put('x') succeeds then peek() raises 'no such table: Queue' because read-pool connections (line 405) open separate in-memory databases."},
+{"id": "F12", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked() line 741 uses <=, contradicting 'older than' and retry_expired's strict < at line 811."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: list_locked(-1) returns a generator and only raises on iteration; the query also runs lazily, so the documented 'snapshot' is taken at iteration time, not call time (minor)."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7() updates global counter state without a lock (lines 65-98) and is called outside the write lock (line 524); an 8-thread run produced 33 duplicate timestamp+counter prefixes out of 160000, so FIFO order is lost within a millisecond (minor)."}
+]}

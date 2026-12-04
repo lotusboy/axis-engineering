@@ -1,0 +1,284 @@
+{
+ "issues": [
+  {
+   "issue": "U01",
+   "summary": "retry()/retry_expired() return messages to READY via UPDATE, bypassing the BEFORE INSERT maxsize trigger",
+   "location": "src/litequeue/__init__.py:378",
+   "verdict": "real",
+   "reason": "All graders agreed; trigger is BEFORE INSERT only, so ready_count can exceed maxsize despite README:173 (graders reproduced).",
+   "refs": [
+    "G01/F11",
+    "G02/F14",
+    "G04/F16",
+    "G05/F12",
+    "G09/F12",
+    "G16/F11"
+   ]
+  },
+  {
+   "issue": "U02",
+   "summary": "list_locked()/list_failed() are generators, so validation, cutoff and the 'snapshot' query run at first iteration, not at call",
+   "location": "src/litequeue/__init__.py:733",
+   "verdict": "real",
+   "reason": "Graders split; decided by running: list_locked(-1) returns without error while retry_expired(-1) raises, and a list_locked(0) created while a message was LOCKED then iterated after done() returned 0 rows, contradicting docs/message_claim_ids.md:141 ('a message can change after the method returns').",
+   "refs": [
+    "G01/F13",
+    "G02/F16",
+    "G03/F13",
+    "G04/F15",
+    "G05/F13",
+    "G06/F11",
+    "G07/F12",
+    "G08/F13",
+    "G09/F14",
+    "G10/F12",
+    "G11/F11",
+    "G12/F12",
+    "G13/F15",
+    "G14/F13",
+    "G15/F13",
+    "G16/F13",
+    "G17/F11",
+    "G18/F12"
+   ]
+  },
+  {
+   "issue": "U03",
+   "summary": "uuid7() read-modify-writes module globals without a lock and is called before the write lock, breaking documented within-millisecond monotonicity",
+   "location": "src/litequeue/__init__.py:65",
+   "verdict": "real",
+   "reason": "Graders split; decided by running: 8 threads x 40000 uuid7() calls with a tiny switch interval gave 8522 cases where a thread's own next ID sorted at or below its previous one, so the docstring's monotonicity (and FIFO by message_id) fails concretely.",
+   "refs": [
+    "G01/F14",
+    "G02/F18",
+    "G03/F17",
+    "G04/F13",
+    "G05/F14",
+    "G06/F14",
+    "G07/F14",
+    "G08/F14",
+    "G09/F15",
+    "G10/F14",
+    "G11/F14",
+    "G12/F15",
+    "G13/F17",
+    "G14/F14",
+    "G15/F14",
+    "G16/F16",
+    "G17/F15"
+   ]
+  },
+  {
+   "issue": "U04",
+   "summary": "__init__ does not close the write connection when validation, migration or the maxsize conflict check raises",
+   "location": "src/litequeue/__init__.py:317",
+   "verdict": "real",
+   "reason": "All graders agreed; self.conn opened at 317 is never closed on the raise paths (one grader measured fd growth until gc).",
+   "refs": [
+    "G01/F15",
+    "G02/F19",
+    "G03/F15",
+    "G04/F17",
+    "G05/F15",
+    "G08/F16",
+    "G10/F15",
+    "G11/F13",
+    "G12/F16",
+    "G13/F18",
+    "G15/F15",
+    "G16/F15",
+    "G17/F12"
+   ]
+  },
+  {
+   "issue": "U05",
+   "summary": "':memory:' is accepted but each pooled read connection opens its own empty database, so reads fail with 'no such table'",
+   "location": "src/litequeue/__init__.py:405",
+   "verdict": "real",
+   "reason": "All graders agreed and several reproduced it.",
+   "refs": [
+    "G01/F16",
+    "G02/F15",
+    "G04/F11",
+    "G06/F12",
+    "G08/F11",
+    "G12/F13",
+    "G13/F12",
+    "G14/F11",
+    "G15/F11"
+   ]
+  },
+  {
+   "issue": "U06",
+   "summary": "Single Responsibility / inline lock discipline design notes on LiteQueue",
+   "location": "src/litequeue/__init__.py:263",
+   "verdict": "not_real",
+   "reason": "All graders agreed; self-described design note with no failing case.",
+   "refs": [
+    "G01/F17",
+    "G05/F16",
+    "G07/F15",
+    "G11/F15",
+    "G12/F21",
+    "G16/F17"
+   ]
+  },
+  {
+   "issue": "U07",
+   "summary": "Ordering by message_id text puts legacy draft-format IDs ('063e...') behind all new RFC 9562 IDs ('019...')",
+   "location": "src/litequeue/__init__.py:566",
+   "verdict": "real",
+   "reason": "All graders agreed and reproduced; README:311 says draft-format IDs remain supported.",
+   "refs": [
+    "G02/F12",
+    "G03/F12",
+    "G09/F11"
+   ]
+  },
+  {
+   "issue": "U08",
+   "summary": "pop() inside queue.transaction() raises 'cannot start a transaction within a transaction' (put() joins, pop() does not)",
+   "location": "src/litequeue/__init__.py:556",
+   "verdict": "not_real",
+   "reason": "Graders split 6-1; decided by reading README:189-191 and docs/idempotency.md:87: only keyed put() is documented to join a caller transaction, nothing promises pop() does, and the failure is loud, so this is a missing feature.",
+   "refs": [
+    "G02/F13",
+    "G03/F14",
+    "G04/F12",
+    "G08/F15",
+    "G13/F22",
+    "G16/F12",
+    "G17/F14"
+   ]
+  },
+  {
+   "issue": "ARTEFACT",
+   "summary": "Makefile test/test-docker targets name tests/test_sqlite_versions.py, removed from the review copy",
+   "location": "Makefile:35",
+   "verdict": "excluded",
+   "reason": "Finding is about a file deliberately removed from the reviewers' copy.",
+   "refs": [
+    "G02/F17",
+    "G03/F16",
+    "G04/F19",
+    "G09/F17",
+    "G10/F13",
+    "G13/F16",
+    "G15/F16",
+    "G18/F14"
+   ]
+  },
+  {
+   "issue": "U09",
+   "summary": "README says 'make publish' bumps the minor version; the publish target has no bump step",
+   "location": "Makefile:55",
+   "verdict": "real",
+   "reason": "All graders agreed; checked: README.md:283-285 vs Makefile publish target (bump is a separate target).",
+   "refs": [
+    "G02/F20",
+    "G03/F18",
+    "G10/F16",
+    "G12/F19",
+    "G13/F13"
+   ]
+  },
+  {
+   "issue": "U10",
+   "summary": "Write connection uses synchronous=NORMAL in WAL mode, undocumented durability trade-off",
+   "location": "src/litequeue/__init__.py:395",
+   "verdict": "not_real",
+   "reason": "Deliberate trade-off; speculative with no failing case.",
+   "refs": [
+    "G02/F21"
+   ]
+  },
+  {
+   "issue": "U11",
+   "summary": "Test suite cannot detect the other defects (weak == 1 assertions, missing cases)",
+   "location": "tests/test_message_claim_ids.py:104",
+   "verdict": "not_real",
+   "reason": "Meta remark about test coverage, not a code defect.",
+   "refs": [
+    "G03/F19",
+    "G12/F18"
+   ]
+  },
+  {
+   "issue": "U12",
+   "summary": "Startup race: table_exists decided in one transaction, trigger created in a later one, so concurrent first openers can disagree on maxsize",
+   "location": "src/litequeue/__init__.py:355",
+   "verdict": "real",
+   "reason": "All graders agreed; two graders reproduced a loser instance reporting maxsize 7 while the trigger enforces 1 (not D08: no maxsize=0 involved).",
+   "refs": [
+    "G07/F9",
+    "G12/F10",
+    "G13/F10"
+   ]
+  },
+  {
+   "issue": "U13",
+   "summary": "Migrations 2 then 3 round-trip 0.12 nanosecond timestamps through float seconds, losing low-order nanoseconds",
+   "location": "src/litequeue/migrations.py:46",
+   "verdict": "not_real",
+   "reason": "All graders agreed; documented in docs/message_claim_ids.md and self-labelled as not a defect.",
+   "refs": [
+    "G09/F16",
+    "G12/F20",
+    "G13/F21",
+    "G15/F17",
+    "G18/F13"
+   ]
+  },
+  {
+   "issue": "U14",
+   "summary": "Empty-filename guard compares only to '' and misses Path('')",
+   "location": "src/litequeue/__init__.py:297",
+   "verdict": "real",
+   "reason": "Both graders agreed; run: LiteQueue(Path('')) raises OperationalError 'unable to open database file' instead of the intended ValueError.",
+   "refs": [
+    "G12/F17",
+    "G17/F13"
+   ]
+  },
+  {
+   "issue": "U15",
+   "summary": "Message docstring says claim ID is 0 until first delivery, but retried messages keep a non-zero claim ID",
+   "location": "src/litequeue/__init__.py:126",
+   "verdict": "not_real",
+   "reason": "A retried message has already been delivered, so a non-zero claim ID is consistent with the docstring.",
+   "refs": [
+    "G04/F18"
+   ]
+  },
+  {
+   "issue": "U16",
+   "summary": "Single-queue migration guide says locked messages stay locked, but migration 2 resets status 1 rows to READY",
+   "location": "docs/migrate_single_queue.md:61",
+   "verdict": "real",
+   "reason": "Grader verified a destination DB built per the guide reopens its LOCKED row as READY.",
+   "refs": [
+    "G13/F19"
+   ]
+  },
+  {
+   "issue": "U17",
+   "summary": "Example scripts' PEP 723 header resolves the published PyPI package, not the source tree",
+   "location": "examples/producer.py:5",
+   "verdict": "not_real",
+   "reason": "Intentional packaging choice; speculative, no failing case.",
+   "refs": [
+    "G13/F20"
+   ]
+  },
+  {
+   "issue": "U18",
+   "summary": "Migration comment says every statement is idempotent, but migration 2 is not",
+   "location": "src/litequeue/migrations.py:10",
+   "verdict": "not_real",
+   "reason": "Wording nit with no runtime failure, as the finding itself says.",
+   "refs": [
+    "G16/F18"
+   ]
+  }
+ ]
+}

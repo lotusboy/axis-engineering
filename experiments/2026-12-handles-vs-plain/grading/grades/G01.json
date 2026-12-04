@@ -1,0 +1,19 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names get() line 662 and message_id interpolated into the SELECT with cross-row disclosure."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names done() line 683 and message_id interpolated into the UPDATE, completing many rows."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Names prune() include_failed=False branch line 885 deleting READY and LOCKED rows."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Names retry() line 772 using _close_state_lock instead of the write lock, joining and rolling back with another thread's transaction."},
+{"id": "F5", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Names mark_failed() line 715 using time.time() float seconds instead of time_ns() integer nanoseconds."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Names retry_expired() line 816 returning rowcount > 0 bool instead of the count."},
+{"id": "F7", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Names the one-digit regex at line 436 truncating multi-digit stored maxsize on reopen; the line 362 citation is secondary."},
+{"id": "F8", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Names transaction() line 928 except Exception missing BaseException, leaving the transaction open and later writes lost."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Names the conflict check at line 362 where maxsize=0 is falsy and skips the check on reopen."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Names _pop_transaction() line 585 ordering by rowid, differing from peek()/_pop_returning message_id order."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified: maxsize trigger is BEFORE INSERT only, so retry() pushed ready count to 2 with maxsize=1, contradicting README 'maxsize limits the number of ready messages'; minor and possibly intentional."},
+{"id": "F12", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Names list_locked() line 741 using <= against 'older than' and retry_expired's strict <."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified: list_locked(-1) returns a generator and raises ValueError only on iteration, and the cutoff is taken at first next(); minor API issue."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7() mutates module globals without a lock and _insert_message generates the ID before taking the write lock (lines 524-527), so cross-thread ID order can differ from insert order; minor, with a measured counter reuse."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "No try/except around __init__ validation; a ValueError on an extra table leaves self.conn open until garbage collection; minor resource leak."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified: LiteQueue(':memory:') accepts put() but peek() raises 'no such table: Queue' because each pool connection opens its own memory database."},
+{"id": "F17", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Self-described design note (single responsibility), not a defect with a failing case."}
+]}

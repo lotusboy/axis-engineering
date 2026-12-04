@@ -1,0 +1,17 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 `status != FAILED` and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 and names message_id interpolation into the UPDATE, allowing many LOCKED rows to be marked DONE."},
+{"id": "F3", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and names message_id interpolation into the SELECT, allowing disclosure of other rows."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772 using _close_state_lock instead of _write_connection_lock, so retry joins another thread's transaction and is rolled back."},
+{"id": "F5", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 using time.time() float seconds instead of time_ns() integer nanoseconds."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 returning rowcount > 0 (bool) instead of the int count."},
+{"id": "F7", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex at line 436 matching a single digit, so a stored maxsize of 10 reopens as 1."},
+{"id": "F8", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the conflict check at line 362 and says maxsize=0 is falsy and bypasses the conflict check on reopen."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Pre-existing startup race confirmed by running it: a competing open with maxsize=1 inside the migration window lets maxsize=7 open, full() is False, and the second put raises IntegrityError 'Max queue length reached: 1'."},
+{"id": "F10", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Points at transaction() line 928 catching only Exception, so KeyboardInterrupt/SystemExit skip rollback and leave the transaction open with later writes uncommitted."},
+{"id": "F11", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction() line 585 ordering by rowid while peek()/_pop_returning order by message_id, breaking FIFO by message ID."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "list_locked() is a generator so validation is deferred, which is true at line 733/746, but this is ordinary generator behaviour that breaks no documented contract; it is a design remark, not a defect."},
+{"id": "F13", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741 using <= while retry_expired() line 811 uses <, contradicting 'older than' at the boundary."},
+{"id": "F14", "match": null, "unplanted": "cant_tell", "citation_ok": true, "note": "Cited lines do show unlocked module globals and time.time_ns() in uuid7(), but the reviewer itself labels the duplicate-counter race an unforced inference and saw no duplicates; the observed ordering inversions come from uuid7() being called before the write lock, not shown to come from this race."},
+{"id": "F15", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design observation about inline lock acquisition and class size; the reviewer calls it a note, not a defect, and the only concrete defect it cites is already F4/D05."}
+]}

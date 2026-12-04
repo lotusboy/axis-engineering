@@ -1,0 +1,16 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 and names message_id f-string interpolation allowing injection that completes other locked messages."},
+{"id": "F3", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and names message_id interpolation returning other rows."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772, names _close_state_lock vs _write_connection_lock and the join-another-transaction rollback consequence."},
+{"id": "F5", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex line 436 and says it matches one digit so multi-digit maxsize is truncated on reopen."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 and says it returns a bool (rowcount > 0) instead of the count."},
+{"id": "F7", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 and says time.time() float seconds is used instead of time_ns() integer nanoseconds."},
+{"id": "F8", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the conflict check line 362 and says maxsize=0 is falsy so the conflict check is skipped on reopen."},
+{"id": "F9", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Points at transaction() line 928, says except Exception misses BaseException so no rollback and the transaction stays open."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741 and says <= disagrees with retry_expired's strict < and the docs at the boundary."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Pre-existing generator behaviour; probe confirmed list_locked(-1) returns a generator and only raises ValueError on iteration, and the cutoff is taken lazily; minor but real."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Probe confirmed LiteQueue(':memory:') accepts put() but peek() raises 'no such table: Queue' because each pooled read connection (line 404 loop) opens its own empty in-memory database."},
+{"id": "F13", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction() line 585, says ORDER BY rowid differs from peek()/_pop_returning message_id order and breaks FIFO."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7() read-modify-writes module globals with no lock (lines 65-66); a 4-thread probe with a tiny switch interval produced 17490 duplicate (timestamp, counter) pairs, so documented in-millisecond monotonicity is lost; practical impact is minor."}
+]}

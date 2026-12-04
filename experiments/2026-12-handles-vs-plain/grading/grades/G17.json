@@ -1,0 +1,17 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and names message_id interpolation into the SELECT allowing injection/other rows."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 WHERE clause and says message_id interpolation lets a crafted id mark many rows DONE."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 and says time.time() float seconds is used instead of time_ns() integer nanoseconds."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772, names _close_state_lock vs _write_connection_lock and the join-another-thread's-transaction rollback consequence."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 and says it returns rowcount > 0 (bool) instead of the documented count."},
+{"id": "F7", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the _get_stored_maxsize() regex line 436, names the missing '+' and multi-digit truncation on reopen."},
+{"id": "F8", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the conflict check line 362 and says maxsize=0 (falsy) bypasses the conflict check on reopen."},
+{"id": "F9", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741 and says '<=' includes the boundary, contradicting 'older than' and retry_expired's strict '<'."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction() line 585 ORDER BY rowid and says it disagrees with peek()/_pop_returning message_id order."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Confirmed list_locked(-1) only raises on iteration, but that is ordinary generator semantics with no documented contract broken; a design quirk, not a defect."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Constructor opens self.conn and can then raise ValueError at 345/366 without closing it; minor handle leak until GC."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Confirmed LiteQueue(Path('')) raises sqlite3.OperationalError instead of the intended ValueError, because the check only compares to the str ''."},
+{"id": "F14", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Confirmed pop() inside transaction() raises, but pop() joining an outer transaction is not documented or promised (only keyed put is); a missing feature."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7() reads and writes module globals without a lock and is called outside the write lock, so a preempted thread can roll the counter state back and a later put can get a lower ID; narrow window, minor."}
+]}

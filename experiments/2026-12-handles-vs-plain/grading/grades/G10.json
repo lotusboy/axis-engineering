@@ -1,0 +1,18 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names get() line 662 and message_id interpolated into SELECT allowing injection/disclosure."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names done() line 683 and message_id interpolated into UPDATE, completing many locked rows."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Names prune(include_failed=False) line 885 deleting READY and LOCKED rows."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Names transaction() line 928 except Exception missing BaseException, leaving transaction open and later writes lost."},
+{"id": "F5", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Names mark_failed() line 715 using time.time() float seconds instead of time_ns()."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Names retry_expired() line 816 returning rowcount > 0 bool instead of count."},
+{"id": "F7", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Names regex at line 436 capturing one digit so multi-digit maxsize is truncated on reopen."},
+{"id": "F8", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Names retry() line 772 using _close_state_lock instead of the write lock, joining another thread's transaction."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Names line 362 conflict check where falsy maxsize=0 bypasses the check on reopen."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Names list_locked() line 741 using <= inconsistent with retry_expired's < and 'older than'."},
+{"id": "F11", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Names _pop_transaction() line 585 ORDER BY rowid versus message_id in peek/_pop_returning."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified: list_locked(-1) returns a generator and raises only on iteration, unlike eager retry_expired; minor but real."},
+{"id": "F13", "match": null, "unplanted": "cant_tell", "citation_ok": true, "note": "Makefile lines 30/35 do name tests/test_sqlite_versions.py, absent from this copy, but the key indicates the full tree has it, so this is likely an artifact of the reviewed copy."},
+{"id": "F14", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Unlocked global read/write in uuid7 exists, but the claimed effect (order among concurrent same-ms producers) has no concrete failing case and the finding itself says it was not reproduced."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "Connection opened at line 317 is not closed when the ValueErrors at 345/366 are raised; minor resource leak until GC."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "README.md:284 says make publish bumps the version but the Makefile publish target (55-60) does not; real doc mismatch."}
+]}

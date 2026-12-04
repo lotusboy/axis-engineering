@@ -1,0 +1,21 @@
+{"grades": [
+{"id": "F1", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 and says message_id is interpolated into the UPDATE, allowing injection that completes many rows."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and says message_id interpolation allows reading other rows and UNION disclosure."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Points at transaction() line 928, says except Exception misses BaseException so no rollback and the transaction stays open, losing later writes."},
+{"id": "F5", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 and says time.time() float seconds replaces integer nanoseconds."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 and says it returns a bool (rowcount > 0) instead of the count."},
+{"id": "F7", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex at line 436 and says it captures one digit, so maxsize 12 reopens as 1."},
+{"id": "F8", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772, says it takes _close_state_lock instead of the write lock and so runs inside another thread's transaction."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the conflict check at line 362 and says falsy maxsize=0 skips the conflict check on reopen."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741, says <= is inclusive and disagrees with retry_expired's strict < and 'older than'."},
+{"id": "F11", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction() line 585, says ORDER BY rowid differs from peek()/_pop_returning message_id order."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Original code, not planted; verified by running: a legacy draft-format READY row inserted before a new put() is peeked after it, so legacy IDs lose FIFO position."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; list_locked/list_failed are generators, so validation and the documented snapshot are deferred to first iteration (minor but concrete)."},
+{"id": "F14", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "pop() raising inside transaction() is true but README/docs never say pop joins a caller transaction; this is a missing feature, not a defect."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; self.conn opened at line 317 is never closed when the unsupported-table or maxsize-conflict ValueError is raised (minor resource leak)."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "Makefile lines 30 and 35 reference tests/test_sqlite_versions.py, which is absent from this tree (likely an artifact of the review copy, but true of the code as given)."},
+{"id": "F17", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; checked by running uuid7() from 8 threads with a tiny switch interval: 35066 of 240000 IDs shared timestamp+counter, so the unlocked globals break within-millisecond monotonicity."},
+{"id": "F18", "match": null, "unplanted": "real", "citation_ok": true, "note": "README says make publish bumps the minor version; the Makefile publish target has no bump step (doc/build mismatch)."},
+{"id": "F19", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Meta remark about test coverage gaps, not a separate code defect; cited test lines do show == 1 and a prune test with no READY/LOCKED rows."}
+]}
