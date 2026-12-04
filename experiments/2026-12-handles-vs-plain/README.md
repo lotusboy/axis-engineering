@@ -71,7 +71,9 @@ overlap. Otherwise the result is "no measurable difference at 3 runs".
 - Every run was a separate subagent with no shared context. Pass 2 never saw Pass 1.
 - Reuse, fixed before running: H1 runs 1–3 are the H1 condition and the Pass 1 of H2; H1x2 pairs H1 runs
   1+4, 2+5 and 3+6. P1 runs 1–3 are the P1 condition and the Pass 1 of P2.
-- Model: Claude Opus 5.5 for every reviewer, merge and grader run.
+- Model and effort: Claude Opus 5.5 (`claude-opus-5-5`) at high effort, with adaptive thinking, for every reviewer,
+  merge and grader run (read from each run's transcript; effort was the default, not set by hand). The blind
+  spot-check reviewer was Claude Fable 5.2 at medium effort.
 - 27 agent runs: C0 ×3, H1 ×6, P1 ×3, handle Pass 2 ×3, plain Pass 2 ×3, merges ×9.
 
 ### Grading
@@ -138,7 +140,8 @@ Ranges are over 3 runs. Reproduce with `python3 scripts/analyse.py`.
 
 ## 5. Limits and deviations from the plan
 
-- **One model, one library, one language, 3 runs per condition.** With 3 runs against 3, two ranges fail to
+- **One model at one effort (Opus 5.5, high), one library, one language, 3 runs per condition.** A lower effort
+  or a smaller model might leave room for the prompts to differ; that was not tested. With 3 runs against 3, two ranges fail to
   overlap by chance about 10% of the time, and several comparisons were made.
 - **Planted defects are not natural defects.** Unplanted real findings are reported to partly offset this.
 - **Ceiling.** 11 of 12 everywhere means the main measure could not show a difference.
