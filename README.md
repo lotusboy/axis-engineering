@@ -931,9 +931,9 @@ See `experiment-results.md` Applications 21-30 for the complete Prism evidence b
 
 ## Why This Works
 
-LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning, and anti-assumption framing — because those tokens are statistically correlated in training data.
+LLMs don't "understand" Genba. The idea is that a name like "Genba mindset" brings up a **co-occurrence cluster**: the language that usually appears near it in training data, such as verification, ground-truth checking, artifact-first reasoning and anti-assumption framing.
 
-You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions: the model already holds the expanded knowledge.
+On this theory, you are using the model's existing knowledge, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions: the model already holds the expanded knowledge.
 
 One test has now compared a handle name with the same instruction written out in plain words, on code review only (December 2026, Claude Opus 5.5 and Sonnet 5.5). There was no measurable difference in defects found. On that task the compressed terms showed no measurable extra effect, though the handle prompts were shorter (the plain version of Pass 1 was 39% longer). Design work and the protocols have not been tested this way. See [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md).
 
