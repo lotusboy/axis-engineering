@@ -343,6 +343,8 @@ def check_schema_conformance(data: Dict[str, Any], script_dir: Path, require_sch
     """
     schema_path = script_dir.parent / "assets" / "review-schema.json"
     if not schema_path.exists():
+        if require_schema:
+            return False, "Schema conformance: schema required but review-schema.json not found", [], False
         msg = "Schema conformance: schema file not found (skipped)"
         return False, msg, [], True  # not passed, advisory
     try:

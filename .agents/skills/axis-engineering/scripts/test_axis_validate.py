@@ -827,6 +827,40 @@ def test_example_citations_show_what_they_claim():
     print("✓ Test 23 passed: example citations show what the findings claim")
 
 
+def test_require_schema_fails_when_schema_file_missing():
+    """Test 24: --require-schema is a hard failure (exit 1) when
+    review-schema.json itself is missing. Without the flag it stays advisory."""
+    import shutil
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        # A copy of the skill with no review-schema.json in assets/
+        (tmp_path / "scripts").mkdir()
+        (tmp_path / "assets" / "fixtures").mkdir(parents=True)
+        shutil.copy(VALIDATOR, tmp_path / "scripts" / "axis-validate.py")
+        assets = SCRIPT_DIR.parent / "assets"
+        shutil.copy(assets / "review-example.json", tmp_path / "assets" / "review-example.json")
+        shutil.copy(assets / "fixtures" / "login.ts", tmp_path / "assets" / "fixtures" / "login.ts")
+        cmd = [
+            sys.executable, str(tmp_path / "scripts" / "axis-validate.py"),
+            str(tmp_path / "assets" / "review-example.json"),
+            "--repo-path", str(tmp_path),
+        ]
+        strict = subprocess.run(cmd + ["--require-schema"], capture_output=True, text=True)
+        lenient = subprocess.run(cmd, capture_output=True, text=True)
+
+    assert strict.returncode == 1, (
+        f"Expected exit 1 with --require-schema and no schema file, got {strict.returncode}. "
+        f"stdout: {strict.stdout}"
+    )
+    assert "review-schema.json not found" in strict.stdout, f"Got: {strict.stdout}"
+    assert "1 hard failure(s)" in strict.stdout, f"Got: {strict.stdout}"
+    assert lenient.returncode == 2, (
+        f"Expected exit 2 (advisory) without --require-schema, got {lenient.returncode}. "
+        f"stdout: {lenient.stdout}"
+    )
+    print("✓ Test 24 passed: --require-schema fails when review-schema.json is missing")
+
+
 def main():
     """Run all regression tests."""
     print("Running axis-validate regression tests...")
@@ -864,6 +898,7 @@ def main():
         test_closing_message_reflects_hard_failure()
         test_handle_firing_numerator_counts_contract_handles()
         test_wrong_shape_reports_without_traceback()
+        test_require_schema_fails_when_schema_file_missing()
         print()
         print("All tests passed!")
         return 0

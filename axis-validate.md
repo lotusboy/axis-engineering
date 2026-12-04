@@ -45,7 +45,7 @@ Checks 1 and 3–7 are hard checks. They run, and can fail, with or without `jso
 | Code | Meaning |
 |------|---------|
 | `0` | All seven checks passed — format conformant |
-| `1` | At least one hard failure: any of checks 1 and 3–7 failed, check 2 found a shape violation, or `--require-schema` was passed and `jsonschema` is not installed. Also returned when the review file cannot be read (file not found, invalid JSON, no JSON block in a Markdown file, or the document is not a JSON object) |
+| `1` | At least one hard failure: any of checks 1 and 3–7 failed, check 2 found a shape violation, or `--require-schema` was passed and check 2 could not run (`jsonschema` is not installed, or `review-schema.json` is missing). Also returned when the review file cannot be read (file not found, invalid JSON, no JSON block in a Markdown file, or the document is not a JSON object) |
 | `2` | Advisory — no hard failure, but check 2 did not run because `jsonschema` is not installed (or `review-schema.json` is missing). Also returned for a command-line usage error |
 
 An unsupported `schema_version` is a hard failure (exit `1`), not an advisory.
@@ -66,7 +66,7 @@ Without `jsonschema`, schema shape checks (check 2) degrade to advisory (exit 2)
 ## Usage
 
 ```bash
-# From the skill directory (.agents/skills/axis-engineering/ or ~/.claude/skills/axis-engineering/)
+# From the skill directory (.agents/skills/axis-engineering/, or .claude/skills/axis-engineering/ for Claude Code)
 python scripts/axis-validate.py <review.json> --repo-path <path-to-repo>
 
 # With strict schema enforcement (recommended for CI)
@@ -183,9 +183,9 @@ The `axis-validate-ci.yml` workflow in this repo runs the full regression suite 
 python .agents/skills/axis-engineering/scripts/test_axis_validate.py
 ```
 
-The suite has 23 tests. The same command runs in both modes:
+The suite has 24 tests. The same command runs in both modes:
 
-- **With `jsonschema` installed:** all 23 tests run.
-- **Without `jsonschema`:** 11 tests run (8, 9, 14–17, 19–23). The other 12 (1–7, 10–13, 18) are skipped, because they expect a result that needs the schema check.
+- **With `jsonschema` installed:** all 24 tests run.
+- **Without `jsonschema`:** 12 tests run (8, 9, 14–17, 19–24). The other 12 (1–7, 10–13, 18) are skipped, because they expect a result that needs the schema check.
 
 Both modes must exit 0. The suite is the safety net for the validator — do not merge changes to `axis-validate.py` without running it.

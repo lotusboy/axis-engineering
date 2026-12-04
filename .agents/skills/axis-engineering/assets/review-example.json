@@ -12,7 +12,7 @@
     {
       "id": "F1",
       "handle": "SOLID",
-      "severity": "critical",
+      "severity": "medium",
       "type": "defect",
       "category": "correctness",
       "claim": "authenticate() does user lookup, password verification, token generation and session creation in one function - violates single-responsibility principle",
@@ -22,7 +22,7 @@
         {"file": "assets/fixtures/login.ts", "line": 42},
         {"file": "assets/fixtures/login.ts", "line": 43}
       ],
-      "stop_triggered": true
+      "stop_triggered": false
     },
     {
       "id": "F2",
