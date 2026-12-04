@@ -2,9 +2,11 @@
 
 > Created by **Steven Loftus** (2026) — Licensed under [CC BY 4.0](LICENSE)
 
-**Axis Engineering is the practice of refusing the first plausible answer until the alternatives have been seen.** It is a prompt methodology that changes *how* AI thinks, not just *what* it outputs.
+**Axis Engineering is the practice of refusing the first plausible answer until the alternatives have been seen.** It is a prompt methodology for choosing *how* AI approaches a task, not just *what* it outputs.
 
-It does this by applying a small number of named "behavior handles" (e.g. Genba, Pre-mortem, MECE) that act as high-density tokens, activating existing reasoning patterns inside the model's training data. You are not teaching the AI — you are selecting which latent capabilities to emphasise. The protocols (Triangle, Prism, Two-Pass) and the cross-cutting Seesaw diagnostic are different ways of doing the one core thing: refusing premature commitment until the solution space has been surfaced.
+It does this by applying a small number of named "behavior handles" (e.g. Genba, Pre-mortem, MECE) that are meant to act as compact cues to reasoning patterns the model already holds. The idea: you are not teaching the AI; you are choosing which of its existing methods to emphasise. The protocols (Triangle, Prism, Two-Pass) and the cross-cutting Seesaw diagnostic are different ways of doing the one core thing: refusing premature commitment until the solution space has been surfaced.
+
+**What has been measured.** A controlled code-review test ran in December 2026 on Claude Opus 5.5 and Claude Sonnet 5.5, with 3 runs per prompt. Handle names found no measurably more defects than the same instructions written out in plain words. An Axis single pass found no measurably more than a bare "review this code" prompt. On one of the two model settings (Sonnet 5.5, low effort), merging two reviews found more than one review. Two different lenses (Two-Pass) showed no measurable advantage over two runs of the same lens. The test covered code review only. Prism, Triangle and Seesaw have not been tested against a plain prompt. See [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md).
 
 ## Get Started
 
@@ -113,7 +115,7 @@ surfaces an imbalance — log a ticket, fix upstream, don't paper over.
 See protocol docs for full mechanics: [Triangle](triangle-protocol.md) · [Prism](prism-protocol.md) · [Two-Pass](two-pass-strategy.md) · [Seesaw](seesaw-principle.md).
 
 ## The Full Vocabulary
-Axis Engineering is a vocabulary of 36 terms — drawn from Toyota, McKinsey, Netflix, the Gang of Four, and other well-known frameworks — that activate deep knowledge the AI already has. Each term is a **behavior handle**: a single word or phrase that shifts how the AI approaches a task, what it looks for, and how it reports findings.
+Axis Engineering is a vocabulary of 36 terms — drawn from Toyota, McKinsey, Netflix, the Gang of Four, and other well-known frameworks — that name methods the AI already knows. Each term is a **behavior handle**: a single word or phrase that says how the AI should approach a task, what it should look for, and how it should report findings.
 
 ### Before and After
 
@@ -135,7 +137,7 @@ Approach with Genba and Chaos Engineering. Before approving, run a Pre-mortem.
 
 > Reads the actual sharing keyword and finds `without sharing` on a class exposed to community users via `@AuraEnabled`. Injects a null API response and traces it to an unguarded `.get(0)` at line 47 that throws `IndexOutOfBoundsException`. Runs a pre-mortem: "This failed in production because the retry logic has no backoff — a 5-minute API outage exhausted the governor limit within 90 seconds."
 
-The AI didn't learn anything new. **Genba** activated verification-at-source behavior. **Chaos Engineering** activated failure injection. **Pre-mortem** activated backward-from-failure reasoning. These patterns already exist in the model — you just named them.
+The AI didn't learn anything new. **Genba** activated verification-at-source behavior. **Chaos Engineering** activated failure injection. **Pre-mortem** activated backward-from-failure reasoning. These patterns already exist in the model — you just named them. That is the intended effect. In the December 2026 code-review test, the same instructions written out in plain words did as well, and so did a bare prompt (see "What has been measured" at the top).
 
 ### Five Independent Axes
 
@@ -162,7 +164,7 @@ flowchart LR
     C[Contextual\nHow to size] --> P
 ```
 
-Most prompts only shape axis 2 ("give me a bulleted list"). Axis Engineering deliberately engages all five. Pick 2-3 handles from different axes and the AI's analysis changes in depth, focus, and structure — from a single prompt line.
+Most prompts only shape axis 2 ("give me a bulleted list"). Axis Engineering deliberately engages all five. Pick 2-3 handles from different axes to say, in one prompt line, which angles the analysis should take. On code review, this made no measurable difference to how many defects were found (December 2026 test).
 
 ### Advanced: Multi-Agent Protocols
 
@@ -306,6 +308,8 @@ See `triangle-protocol.md` for full implementation details and cross-platform ex
 Two-Pass runs Pass 1 (analytical/constructive — Seven Factors of Awakening + Genba + SOLID + Pre-mortem) and Pass 2 (adversarial — Genba + Chaos Engineering + Poka-yoke). Both passes carry the Axis Contract. Pass 2 runs in a **fresh, isolated context**. Isolation must be structural: a new conversation or a separate subagent. The instruction "do not read Pass 1" alone is not isolation. Independent rediscovery is what confirms genuine signal.
 
 Measured (one corpus, one run per configuration): the first two-pass run found 19 findings. The best single pass was the control with no handles, at ~17. The Axis single-pass cocktail found 12. Two later two-pass runs with the contract recorded ~30 and ~26 deduplicated findings. About two-thirds of their combined findings appeared in both runs (about 20 of 30). The recorded run totals (~30 and ~26) do not agree with the overlap count, which gives about 26 and about 24 with about 30 found by either run. The raw outputs have not been re-counted, so both sets of figures are left as recorded (see `experiment-results.md`). One of the two runs missed two critical-tier findings that the other caught. Run twice when it matters.
+
+**December 2026 controlled test** (Claude Opus 5.5 and Sonnet 5.5, 3 runs per prompt, one small Python library with planted defects): Two-Pass found no measurably more planted defects than a single pass. Two runs of the same Pass 1, merged, did as well as Two-Pass at the same cost (about 3 times one pass). Two different lenses showed no measurable advantage over two runs of the same lens. See [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md).
 
 **Two-Pass prompt template (compact):**
 
@@ -468,7 +472,7 @@ This gives the AI everything it needs per-session. The full vocabulary and exper
 
 ## Execution Strategies
 
-Tested across 9 controlled reviews, 5 experiments, and 31 real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated.
+Tested across 9 controlled reviews, 5 experiments, and 31 real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated. A later controlled test (December 2026, Claude 5 models) is in [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md): on code review, handles, plain words and a bare prompt did about the same. On one of the two model settings (Sonnet 5.5, low effort), merging two reviews found more than one review.
 
 | Strategy | When to use | Passes | Contract? | Session | Findings recorded* |
 |----------|-------------|--------|-----------|---------|-----------|
@@ -485,7 +489,7 @@ Tested across 9 controlled reviews, 5 experiments, and 31 real-world application
 
 1. **The Axis Contract raised citations per finding (one run each).** With the contract, citations per finding rose from 1.5 to about 2.6. The contract prompt required a `file:line` citation for every finding, so this measures compliance with that instruction. The contracted run also surfaced 9 findings that the uncontracted run did not. The handle set changed in the same run, so those 9 cannot be attributed to the contract alone. Use the contract for anything above routine.
 
-2. **Two passes > one bigger pass.** Cognitive separation (analytical then adversarial) outperformed one pass with 8 handles stacked in it (the one stacked prompt tested; 5 to 7 handles were not tested). The two passes find complementary bugs — Pass 1 catches design/convention issues, Pass 2 catches runtime edge cases and missing guards.
+2. **Two passes > one bigger pass.** Cognitive separation (analytical then adversarial) outperformed one pass with 8 handles stacked in it (the one stacked prompt tested; 5 to 7 handles were not tested). The two passes find complementary bugs — Pass 1 catches design/convention issues, Pass 2 catches runtime edge cases and missing guards. A December 2026 controlled test did not bear out the complementary-lens part on code review: two runs of the same pass, merged, did as well as Two-Pass.
 
 3. **Fresh versus continued sessions: no measured difference yet.** One fresh-session run (v2) recorded ~30 deduplicated findings. One continued-session run (v3) recorded ~26. That gap is within the run-to-run variation in finding 5. The continued session had also been through context compaction. The continued run missed two critical-tier findings and traced one cascade bug further. One run each cannot separate session type from chance. The decision tree below keeps fresh sessions as the default.
 
@@ -915,7 +919,7 @@ See `experiment-results.md` Applications 21-30 for the complete Prism evidence b
 
 ## Known Limitations
 
-1. **Model specificity.** Controlled experiments used Claude Opus 4.6 (see `experiment-results.md`). Some real-world applications recorded there also ran on Claude 3.7 Sonnet, GPT-5.1-Codex and Gemini 3.1 Pro. Those runs are observations, not controlled comparisons, so cross-model transfer is unverified. Nothing in this repo has been re-run on the Claude 5 family. The model calibration table in `experiment-results.md` is dated 2026-03-29. Handle effectiveness on models not named in the results file (for example Haiku or GPT-4o) is untested. The co-occurrence cluster theory predicts cross-model transfer for handles with strong training signal (Genba, SOLID, Pre-mortem), but this is unverified. Handles with weaker training signal (Wu Wei, Wabi-sabi) may not activate reliably on smaller models. The hooks architecture is a Claude Code reference implementation — the concepts (pre-edit check, post-edit verify, session triage) are tool-agnostic but the JSON format is not.
+1. **Model specificity.** The March 2026 controlled experiments used Claude Opus 4.6 (see `experiment-results.md`). Some real-world applications recorded there also ran on Claude 3.7 Sonnet, GPT-5.1-Codex and Gemini 3.1 Pro. Those runs are observations, not controlled comparisons, so cross-model transfer is unverified. Only one test has run on the Claude 5 family: the December 2026 code-review test in [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md). The model calibration table in `experiment-results.md` is dated 2026-03-29. Handle effectiveness on models not named in the results file (for example Haiku or GPT-4o) is untested. The co-occurrence cluster theory predicts cross-model transfer for handles with strong training signal (Genba, SOLID, Pre-mortem), but this is unverified. Handles with weaker training signal (Wu Wei, Wabi-sabi) may not activate reliably on smaller models. The hooks architecture is a Claude Code reference implementation — the concepts (pre-edit check, post-edit verify, session triage) are tool-agnostic but the JSON format is not.
 
 2. **Context window decay.** Handle effects weaken over long conversations. The two-pass strategy mitigates this by using fresh contexts, but single-pass reviews on very large codebases may see reduced handle adherence in later portions.
 
@@ -927,11 +931,11 @@ See `experiment-results.md` Applications 21-30 for the complete Prism evidence b
 
 ## Why This Works
 
-LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning, and anti-assumption framing — because those tokens are statistically correlated in training data.
+LLMs don't "understand" Genba. The idea is that a name like "Genba mindset" brings up a **co-occurrence cluster**: the language that usually appears near it in training data, such as verification, ground-truth checking, artifact-first reasoning and anti-assumption framing.
 
-You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions: the model already holds the expanded knowledge.
+On this theory, you are using the model's existing knowledge, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions: the model already holds the expanded knowledge.
 
-This reasoning is untested. No run has compared a handle name with the same instruction written out in plain words.
+One test has now compared a handle name with the same instruction written out in plain words, on code review only (December 2026, Claude Opus 5.5 and Sonnet 5.5). There was no measurable difference in defects found. On that task the compressed terms showed no measurable extra effect, though the handle prompts were shorter (the plain version of Pass 1 was 39% longer). Design work and the protocols have not been tested this way. See [experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md).
 
 Terms that fail as behavior handles:
 - Too obscure (insufficient training signal — "Jugaad" is not well-represented)
@@ -1034,7 +1038,7 @@ To reduce stylistic drift and ensure consistency, use these standard checklists 
 
 ### 3. Model Calibration
 
-The model calibration table moved to `experiment-results.md` (section "Model Calibration"). It was last updated on 2026-03-29. Nothing in this repo has been re-run on the Claude 5 family.
+The model calibration table moved to `experiment-results.md` (section "Model Calibration"). It was last updated on 2026-03-29. Only the December 2026 code-review test ([experiments/2026-12-handles-vs-plain](experiments/2026-12-handles-vs-plain/README.md)) has run on the Claude 5 family.
 
 ## Regression Harnesses
 

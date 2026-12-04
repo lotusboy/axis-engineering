@@ -90,9 +90,9 @@ See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/ma
 
 ## Why This Works
 
-LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning — because those tokens are statistically correlated in training data.
+LLMs don't "understand" Genba. The idea is that a name like "Genba mindset" brings up a **co-occurrence cluster**: the language that usually appears near it in training data, such as verification, ground-truth checking and artifact-first reasoning.
 
-You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions. This reasoning is untested: no run has compared a handle name with the same instruction written out in plain words.
+On this theory, you are using the model's existing knowledge, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions. One test has compared a handle name with the same instruction written out in plain words, on code review only (December 2026, Claude Opus 5.5 and Sonnet 5.5). There was no measurable difference in defects found, and a bare prompt did as well. On one of the two model settings (Sonnet 5.5, low effort), merging two reviews found more than one review. See [experiments/2026-12-handles-vs-plain](https://github.com/lotusboy/axis-engineering/tree/main/experiments/2026-12-handles-vs-plain).
 
 ## Anti-patterns
 
@@ -119,7 +119,7 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 
 ## Known Limitations
 
-1. **Model specificity:** Controlled experiments used Claude Opus 4.6. Cross-model transfer is unverified. Nothing has been re-run on the Claude 5 family.
+1. **Model specificity:** The March 2026 controlled experiments used Claude Opus 4.6. Cross-model transfer is unverified. Only the December 2026 code-review test has run on the Claude 5 family.
 2. **Context window decay:** Handle effects weaken over long conversations. Re-anchor periodically.
 3. **Automated contract validation available:** Use `scripts/axis-validate.py` to check conformance. See Automated Contract Validation below.
 4. **English-centric:** Handle effectiveness depends on English training data density.
