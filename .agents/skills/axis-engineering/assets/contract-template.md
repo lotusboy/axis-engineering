@@ -87,7 +87,7 @@ STOP:         Andon (see The Andon Rule above).
 ## Example: Security Review Contract
 
 ```
-AXES:         Red Team + STRIDE + Andon
+AXES:         Red Team + STRIDE
 TARGET:       src/auth/**/*, src/api/**/*, config/security*
 STRUCTURE:    STRIDE categories (Spoofing, Tampering, Repudiation, Info Disclosure, DoS, Elevation)
 EVIDENCE:     Every threat includes exploitation steps and concrete code location.

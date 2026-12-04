@@ -69,7 +69,7 @@ echo ""
 if [ "$INSTALL_FOR_CLAUDE" = true ]; then
   echo "Detected by: Claude Code"
 else
-  echo "Detected by: Cursor, Windsurf/Cascade, OpenAI Codex, GitHub Copilot"
+  echo "Detected by: Cursor, Devin Desktop (formerly Windsurf/Cascade), OpenAI Codex, GitHub Copilot"
   echo ""
   echo "⚠️  Claude Code users: run with --claude flag to install to .claude/skills/"
   echo "   curl -sL .../install-skill.sh | bash -s -- --claude"

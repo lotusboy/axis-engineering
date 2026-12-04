@@ -2,7 +2,7 @@
 name: axis-engineering
 description: AI Operating System with 36 behavior handles for critical thinking, plus four protocols — Prism (modelling raw materials → system shape), Triangle (architecture tradeoffs), Seesaw (3-pole imbalance diagnostic), Two-Pass (review existing artefacts). Use when running any of those protocols, or when performing code review, architecture review, bug investigation, security review, domain modelling, or any task requiring structured reasoning.
 license: CC-BY-4.0
-compatibility: Designed for Claude Code, Cascade/Windsurf, Cursor, and similar agentic tools
+compatibility: Designed for Claude Code, Devin Desktop (formerly Windsurf/Cascade), Cursor, and similar agentic tools
 metadata:
   author: Steven Loftus
   version: "2.2.0"
@@ -29,7 +29,7 @@ Before approving, run a Pre-mortem.
 
 **For non-routine work, pick a protocol first:** Triangle (architecture tradeoffs) · Prism (modelling from raw materials) · Two-Pass (review existing artefacts) · Single-pass with handles (routine). Seesaw is a cross-cutting diagnostic that fires inside any of them. See [README.md](https://github.com/lotusboy/axis-engineering/blob/main/README.md) "Protocol selector" or `references/recipes.md` for full mechanics.
 
-**All three multi-agent protocols save their working by default** to `axis/runs/<YYYY-MM-DD>-<subject>-<protocol>/` in the repository under review — prompts, raw outputs, synthesis — so findings can be judged against the prompts that produced them. Two-Pass has a proven file shape (see [two-pass-strategy.md](https://github.com/lotusboy/axis-engineering/blob/main/two-pass-strategy.md), not bundled in the installed skill); Prism and Triangle don't, so name their output files however fits the run. Tell the user the folder was created; skip it if they decline. See `references/recipes.md`.
+**All three multi-agent protocols save their working by default** to `axis/runs/<YYYY-MM-DD>-<subject>-<protocol>/` in the repository under review — prompts, raw outputs, synthesis — so findings can be judged against the prompts that produced them. Two-Pass has a proven file shape (see [two-pass-strategy.md](https://github.com/lotusboy/axis-engineering/blob/main/two-pass-strategy.md), not bundled in the installed skill); Prism and Triangle don't, so name their output files however fits the run. Tell the user the folder was created; skip it if they decline. Before committing a run folder to a public repository, scan it for private names (customers, people, private files or repos) and machine paths, or keep the run in a private location instead. Prompts routinely quote the materials they were given. See `references/recipes.md`.
 
 ## The Five Axes
 
@@ -52,7 +52,7 @@ See `references/vocabulary.md` for the full 36-handle reference.
 | Config change | Poka-yoke + YAGNI |
 | Code review | Shoshin + Genba + Fowler's + Pyramid |
 | Architecture review | Cynefin + DDD + Hexagonal + Pre-mortem |
-| Security review | Red Team + STRIDE + Andon |
+| Security review | Red Team + STRIDE |
 | Bug investigation | Genba + Five Whys + First Principles |
 
 ## The Axis Contract Template
@@ -119,7 +119,7 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 
 ## Known Limitations
 
-1. **Model specificity:** Tested primarily on Claude. Cross-model transfer predicted but unverified.
+1. **Model specificity:** Controlled experiments used Claude Opus 4.6. Cross-model transfer is unverified. Nothing has been re-run on the Claude 5 family.
 2. **Context window decay:** Handle effects weaken over long conversations. Re-anchor periodically.
 3. **Automated contract validation available:** Use `scripts/axis-validate.py` to check conformance. See Automated Contract Validation below.
 4. **English-centric:** Handle effectiveness depends on English training data density.
@@ -136,11 +136,15 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 | `assets/contract-template.md` | Copy-paste contract template |
 | `assets/review-schema.json` | Structured output schema for automated validation |
 | `assets/review-example.json` | Worked example of valid review output |
+| `assets/fixtures/login.ts` | Small source file that the worked example reviews |
 | `scripts/axis-validate.py` | Deterministic linter for contract conformance |
+| `scripts/test_axis_validate.py` | Regression tests for the linter |
+| `scripts/requirements.txt` | Python dependency for the schema check (`jsonschema`) |
+| `LICENSE` | CC BY 4.0 licence text |
 
 ## Installation
 
-Run the installer from your project root. It installs every file in the table above to `.agents/skills/axis-engineering/` (the open standard path, scanned by Cursor, Windsurf, Codex, and GitHub Copilot):
+Run the installer from your project root. It installs every file in the table above to `.agents/skills/axis-engineering/` (the open standard path, scanned by Cursor, Devin Desktop (formerly Windsurf/Cascade), Codex, and GitHub Copilot):
 
 ```bash
 curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
@@ -156,28 +160,17 @@ To update, run the installer again. If a download fails, it stops and leaves the
 
 ## Automated Contract Validation
 
-The `axis-validate` linter converts the Axis Contract from a prompt instruction (soft) into an enforced invariant (hard).
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked because `jsonschema` is not installed; pass `--require-schema` to turn that into exit 1. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim. See [axis-validate.md](https://github.com/lotusboy/axis-engineering/blob/main/axis-validate.md) (not bundled in the installed skill) for details.
 
 ### Setup
 
 ```bash
-pip install -r scripts/requirements.txt  # installs jsonschema for full enforcement
+pip install -r scripts/requirements.txt  # installs jsonschema, which the schema conformance check needs
 ```
 
-Without `jsonschema`, schema shape checks degrade to advisory (exit 2). Install it to enforce structure.
-
-### What It Validates
+### Running It
 
 Run from the skill directory: `python scripts/axis-validate.py <review.json> --repo-path .`
-
-Checks:
-
-1. **Schema conformance:** Document shape validated against `review-schema.json` (requires `pip install jsonschema`; without it, shape checks run as advisory only)
-2. **Citation coverage:** Every `defect` and `fact` finding must have ≥1 citation (`file:line`)
-3. **Citation resolution:** Cited files must exist; line numbers must be in range
-4. **Handle firing:** Every handle named in `contract.axes` must own ≥1 finding (structural check; does not detect a handle name-dropped without genuine application)
-5. **Ledger integrity:** Assumptions array must be present (warnings for drift tracking in multi-pass)
-6. **Andon rule:** Critical/high `data-loss`/`security` defects must have `stop_triggered: true` (always set `category` on findings — omitting it triggers conservative Andon treatment)
 
 ### Output Schema
 
@@ -207,7 +200,7 @@ python scripts/axis-validate.py assets/review-example.json --repo-path . --requi
 
 ### Automated Validation
 
-`axis-validate` provides deterministic, automated validation: output → validator → pass/fail. This enables the path toward software score 9+ on the Axis methodology. The closed-loop regeneration (validate → on fail, feed failures back → regenerate) is future work.
+`axis-validate` gives a deterministic format check: output → validator → pass/fail. The closed-loop regeneration (validate → on fail, feed failures back → regenerate) is future work.
 
 ## Provenance & Legal
 

@@ -413,7 +413,7 @@ The Prism Protocol's empirical evidence base is catalogued in [`experiment-resul
 - **Phase 4 anchoring bias looks prompt-mitigable (one datapoint).** The verbatim anti-anchoring guard (see Phase 4 above) was applied in one run, and neither agent anchored. One earlier run without it, on a different requirement, did anchor. No run has repeated one requirement with and without the guard.
 - **Mermaid as Phase 2 output is additive.** The mermaid ask exposes architectural commitments that text-only runs leave soft (forced spatial commitment surfaces silent disagreement) without disrupting strict or broad convergence rates beyond noise. Two diagrams from blind agents agree on shape (~18 shared entities) when they agree on text.
 - **Hidden-divergence subtype is doing real classification work.** Across runs, ~25% of unique catches classify as hidden divergences — model disagreements where one agent's framing presupposes the opposite of what the other agent committed to, without saying so. v0.2 strict measurement collapsed these into "non-convergence" undifferentiated; v1.0 broad measurement promotes them to the divergence list for human-gate visibility.
-- **Fluke / noise subtype empty across N=10 runs.** Retained as safety category through N=15; reconsider for v1.x if still empty.
+- **Fluke / noise subtype empty in the three runs that recorded it.** The three-way subdivision was introduced after Application 26. Applications 27, 28 and 29 report it, and each recorded zero flukes. Retained as a safety category; reconsider for v1.x if it is still empty after more runs.
 
 See `experiment-results.md` for per-application detail. Per-run blind/synthesis/calibration writeups live in `testing/` (gitignored — they reference customer-specific artefacts).
 
@@ -480,9 +480,9 @@ The Prism Protocol's lens-set design draws from:
 - **Soft Systems Methodology** (Checkland, 1981) — multiple-perspective modelling of complex problem situations. Differs: SSM is primarily for problem-structuring without commitment to implementation; Prism is explicitly oriented toward Salesforce-shape model fragments.
 - **4+1 Architectural View Model** (Kruchten, 1995) — multiple viewpoints on software architecture (logical, process, physical, development, scenarios). Differs: 4+1 views are dimensions of an existing architecture; Prism's lenses are stakeholder/temporal viewpoints during model emergence.
 - **Domain-Driven Design / bounded contexts** (Evans, 2003) — modelling around stakeholder language. Prism's actor lenses share this orientation but explicitly include non-user actors (regulators, future-self at Year-5) and implementation substrate.
-- **Triangle Protocol** (Loftus, 2026) — direct sibling. Prism uses Triangle's multi-agent + synthesis structure but for modelling rather than architecture decisions, and substitutes constraint-pairings (TQ/TC/CQ) for viewpoint-pairings (actor / implementation / lifecycle).
+- **Triangle Protocol** (Loftus, 2026) — direct sibling. Prism uses Triangle's multi-agent + synthesis structure but for modelling rather than architecture decisions, and substitutes viewpoint-pairings (actor / implementation / lifecycle) for constraint-pairings (TQ/TC/CQ).
 
-The combination — Triangle's multi-agent structure + Soft Systems' multi-perspective + 4+1's structural-view discipline + DDD's stakeholder language + substrate-as-data parameterisation — appears to be novel as of 2026.
+The combination — Triangle's multi-agent structure + Soft Systems' multi-perspective + 4+1's structural-view discipline + DDD's stakeholder language + substrate-as-data parameterisation — has not been found described elsewhere by the author, as of 2026. No systematic literature search was done.
 
 ## Open Items (v1.x candidates)
 

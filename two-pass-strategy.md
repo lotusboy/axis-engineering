@@ -22,7 +22,7 @@ Each missed things the others caught.
 - Adversarial: Pre-mortem
 - Plus the Axis Contract. The contract is applied alongside the handles; it is not a handle.
 
-**What it catches:** Completeness gaps, consistency issues, SOLID violations, waste, per-document quality scoring, authority hierarchy, runtime risk scenarios.
+**What it catches:** Completeness gaps, consistency issues, SOLID violations, per-document quality scoring, authority hierarchy, runtime risk scenarios.
 
 **What it misses:** Process adherence gaps (does the code follow the project's own stated rules?), trigger chain side effects, systemic integration issues.
 

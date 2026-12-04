@@ -36,7 +36,7 @@ Maintain an Assumption Ledger (Verified/Unknown).
 
 ### Embed in your project (5 minutes)
 
-This is the recommended path for teams. Once embedded, the AI selects and applies handles automatically on every task — nobody needs to memorise the vocabulary.
+This is the recommended path for teams. Once embedded, the AI selects and applies handles automatically on reviews, designs and bug investigations — nobody needs to memorise the vocabulary.
 
 #### Option A: Agent Skills format (Cursor, Devin Desktop (formerly Windsurf/Cascade), OpenAI Codex, GitHub Copilot)
 
@@ -47,7 +47,7 @@ Install as a skill that agents can load automatically:
 curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
 ```
 
-The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically.
+The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically. When the installer runs inside Claude Code, it detects that and writes to `.claude/skills/` instead.
 
 The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. If a download fails, the installer stops and leaves the existing skill unchanged.
 
@@ -80,16 +80,16 @@ using the recipes, contract template, and key handle definitions from the
 **Step 3.** Verify a standing instruction was added to your AI context file:
 
 ```
-When performing any project work — writing code, reviewing code, investigating bugs,
-designing solutions — automatically select and apply the appropriate Axis handles
-for the task. State the active handles briefly at the start (e.g., "Axes: Poka-yoke + YAGNI").
+When performing a review, a design or a bug investigation, automatically select
+and apply the appropriate Axis handles for the task. State the active handles briefly
+at the start (e.g., "Axes: Genba + Five Whys").
 ```
 
-That's it. From here, every new session picks up the handles automatically. Your team says "review this trigger" and the AI applies the right combination and produces a deeper review — without anyone needing to know the methodology by heart.
+That's it. From here, every new session picks up the handles for those three kinds of work. Your team says "review this trigger" and the AI applies the right combination and produces a deeper review — without anyone needing to know the methodology by heart.
 
 ### Go deeper
 
-Browse the [full vocabulary](#vocabulary-reference) of 36 handles. Read the [experiment results](experiment-results.md) — 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across 6 languages. Experiment with the [recipes](#combining-handles-the-cocktail) and the [Axis Contract](#the-axis-contract).
+Browse the [full vocabulary](#vocabulary-reference) of 36 handles. Read the [experiment results](experiment-results.md) — 9 controlled reviews, 5 experiments, and 31 real-world applications across 6 languages. Experiment with the [recipes](#combining-handles-the-cocktail) and the [Axis Contract](#the-axis-contract).
 
 ---
 
@@ -232,7 +232,7 @@ OUTPUT (four artefacts):
 4) Mermaid diagram — spatial view of model with risk markers at imbalance points
 ```
 
-See `prism-protocol.md` for full mechanics. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions. Four of those runs were measured with the broad convergence rate and recorded 62.5-64.5%. That is an observation from four runs, not a control limit.
+See `prism-protocol.md` for full mechanics. See [`examples/prism/`](examples/prism/) for a small worked example of an industry config and a substrate file. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions. Four of those runs were measured with the broad convergence rate and recorded 62.5-64.5%. That is an observation from four runs, not a control limit.
 
 #### Triangle Protocol — Iron Triangle exploration (architecture decisions)
 
@@ -425,7 +425,7 @@ When your AI reads the Axis files (Step 2 above), it should add three things to 
 Config change / field addition:  Poka-yoke + YAGNI
 Code review / PR review:         Shoshin + Genba + Fowler's Catalog + Pyramid Principle
 Architecture review:             Cynefin + DDD + Hexagonal + Pre-mortem
-Security review:                 Red Team + STRIDE + Andon
+Security review:                 Red Team + STRIDE
 Bug investigation:               Genba + Five Whys + First Principles
 Design doc review:               Genba + MECE + Pre-mortem + Poka-yoke
 Doc chain review:                First Principles + Genba + MECE
@@ -468,7 +468,7 @@ This gives the AI everything it needs per-session. The full vocabulary and exper
 
 ## Execution Strategies
 
-Tested across 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated.
+Tested across 9 controlled reviews, 5 experiments, and 31 real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated.
 
 | Strategy | When to use | Passes | Contract? | Session | Findings recorded* |
 |----------|-------------|--------|-----------|---------|-----------|
@@ -628,9 +628,9 @@ The contract forces the agent to demonstrate application, not just mention handl
 
 ## Automated Contract Validation
 
-`axis-validate` is a deterministic linter that enforces the Axis Contract mechanically — turning a soft prompt discipline into a hard invariant with real exit codes.
+`axis-validate` is a deterministic linter that checks the format of a structured review against the Axis Contract.
 
-Seven checks: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Exit 0 = conformant, exit 1 = hard failure, exit 2 = advisory.
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked because `jsonschema` is not installed; pass `--require-schema` to turn that into exit 1. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim.
 
 ```bash
 pip install -r .agents/skills/axis-engineering/scripts/requirements.txt
@@ -972,7 +972,7 @@ The Evidence field is the key addition that prevents cargo-culting. Without it, 
 | `examples/salesforce/salesforce-triangle.md` | Salesforce-specific Triangle Protocol — output skeleton, contracts, and divergence patterns for the platform |
 | `hooks-architecture.md` | How to wire behavior handles into Claude Code hooks |
 | `vocabulary-quick-ref.md` | One-page cheat sheet with Evidence and Domain fields |
-| `experiment-results.md` | Full nine-review comparison across five experiments + two dozen-plus real-world applications |
+| `experiment-results.md` | Full nine-review comparison across five experiments + 31 real-world applications |
 | `two-pass-strategy.md` | Two-pass review strategy (structured + adversarial) |
 | `prism-protocol.md` | Prism Protocol — modelling raw materials into a system shape |
 | `seesaw-principle.md` | Seesaw Principle — a diagnostic for fixing a problem upstream instead of compensating downstream |
@@ -987,7 +987,7 @@ The Evidence field is the key addition that prevents cargo-culting. Without it, 
 
 ## Scoring Rubric & Model Calibration
 
-To standardize comparisons between models (Claude vs GPT vs Gemini) and track the effectiveness of Axis Engineering over time, include a scoring rubric and calibration table at the end of every review. Retrofit the rubric into prior experiment entries using recorded P0/P1 counts and rediscovery %, and add time/cost where measured.
+To standardize comparisons between models (Claude vs GPT vs Gemini) and track the effectiveness of Axis Engineering over time, include a scoring rubric at the end of every review. The model calibration table is kept in `experiment-results.md` (see section 3 below). Retrofit the rubric into prior experiment entries using recorded P0/P1 counts and rediscovery %, and add time/cost where measured.
 
 ### 1. The Scoring Rubric
 Append this table to the end of every `experiment-results.md` entry:

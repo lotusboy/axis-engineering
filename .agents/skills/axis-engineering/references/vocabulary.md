@@ -7,7 +7,7 @@ Terms that set the agent's cognitive stance.
 | Handle | Origin | Unpacks to | Evidence | Domain |
 |--------|--------|-----------|----------|--------|
 | **Genba** | Toyota Production System | Go to the source. Verify reality. Don't trust abstractions — read the actual artifact. | File:line citations, grep results, verbatim snippets | any |
-| **Seven Factors of Awakening** | Gandharan Buddhism | Mindful, Investigative, Energetic, Engaged, Tranquil, Concentrated, Equanimous | Explicit mention of each factor's application | any |
+| **Seven Factors of Awakening** | Gandharan Buddhism | Mindful, Investigative, Energetic, Engaged, Tranquil, Concentrated, Equanimous | Each factor shows in the output as something done: what was checked, what was questioned, what was set aside and why | any |
 | **Kaizen** | Toyota / Lean | Small continuous improvements. Targeted fixes over big rewrites. | Incremental change proposals with minimal blast radius | any |
 | **Shoshin** | Zen Buddhism | Beginner's Mind. Read fresh even if you've seen it before. | Questions that reveal unstated assumptions | any |
 | **First Principles** | Aristotle / Musk | Decompose to fundamentals. Don't reason by analogy. | Chain of "why" questions to root cause | architecture |

@@ -9,7 +9,7 @@
 **Codebase:** ExampleCo Commercial Property (Salesforce/Apex)
 **Model:** Claude Opus 4.6 (all experiments)
 
-Nine controlled reviews were conducted across five experiments, followed by two dozen-plus real-world applications on production artifacts spanning Salesforce/Apex, TypeScript/Node.js, JavaScript/Azure, Python, and Bash/DevOps — including Triangle Protocol experiments, two-pass reviews, and Prism Protocol calibration runs across two industries and four substrate compositions.
+Nine controlled reviews were conducted across five experiments, followed by 31 real-world applications on production artifacts spanning Salesforce/Apex, TypeScript/Node.js, JavaScript/Azure, Python, and Bash/DevOps — including Triangle Protocol experiments, two-pass reviews, and Prism Protocol calibration runs across two industries and four substrate compositions.
 
 ### Method
 
@@ -204,7 +204,7 @@ No single axis cocktail is optimal. The cognitive separation — analytical firs
 
 3. **Over-stacking handles caused breadth at the expense of depth.** The single-pass cocktail (C, 8 handles in one prompt) produced the most structured output but missed the deep runtime analysis that the focused adversarial pass (E) found. Prompts with 5 to 7 handles were not tested.
 
-4. **Two sequential passes > one larger pass.** The cognitive separation (analytical then adversarial) produces the most comprehensive review. Pass 2's "do NOT read Pass 1" instruction is critical — Shoshin (beginner's mind) prevents anchoring on prior findings.
+4. **Two separate passes > one larger pass.** The cognitive separation (analytical then adversarial) produces the most comprehensive review. Pass 2's "do NOT read Pass 1" instruction is critical — Shoshin (beginner's mind) prevents anchoring on prior findings.
 
 5. **The adversarial pass is the highest-ROI single pass.** If you can only run one pass, use Genba + Shoshin + Andon + Chaos Engineering + Poka-yoke. It found the most critical and most unique findings.
 
@@ -467,7 +467,7 @@ Note on the counts: the overlap table in Key Observations 3 gives about 26 dedup
 
 3. **Over-stacking handles caused breadth at the expense of depth.** The single-pass cocktail (C, 8 handles in one prompt) produced the most structured output but missed the deep runtime analysis that the focused adversarial pass (E) found. Prompts with 5 to 7 handles were not tested.
 
-4. **Two sequential passes > one larger pass.** The cognitive separation (analytical then adversarial) produces the most comprehensive review. This is confirmed by all three versions (v1, v2, v3). The combined output is strictly stronger than either pass alone in every case.
+4. **Two separate passes > one larger pass.** The cognitive separation (analytical then adversarial) produces the most comprehensive review. This is confirmed by all three versions (v1, v2, v3). The combined output is strictly stronger than either pass alone in every case.
 
 5. **The adversarial pass is the highest-ROI single pass.** If you can only run one pass, use Genba + Chaos Engineering + Poka-yoke. It found the most critical and most unique findings across all three versions.
 
@@ -942,7 +942,7 @@ The synthesis agent produced a 380-line structured comparison with all 8 require
 
 **The adversarial pass found 4 of 7 P0s that the analytical pass missed entirely.** All four are premium-critical: wrong calculations, stale data, cross-tenant contamination, and no tenant isolation. These are not code quality issues — they are business-critical defects that directly affect policyholders.
 
-**Insight:** This is the strongest evidence yet that the two-pass strategy is not redundant but essential. The B-vs-D grade gap appeared in Application 9 (B vs D on product-mover) and now again here. For any system that modifies production data or calculates financial values, the adversarial pass is mandatory — the analytical pass alone gives a dangerously optimistic assessment.
+**Insight:** In this run the adversarial pass found 4 of the 7 P0s, and the analytical pass missed all four. The B-vs-D grade gap appeared in Application 9 (B vs D on product-mover) and now again here. That is two runs, with no control run. For any system that modifies production data or calculates financial values, the adversarial pass is mandatory — the analytical pass alone gives a dangerously optimistic assessment.
 
 ### Application 11: Two-Pass Review — DevOps/IaC (example-rating Deployment System, Bash/Bicep/CI/CD)
 
@@ -1304,9 +1304,9 @@ This table was last updated on 2026-03-29. The table rows were moved here from t
 | **GPT-5.1 (Cascade)** | Architecture / Triangle | **High.** Strictly adheres to the v2 evidence contracts. Produces tight, code-topology-focused output without the verbosity. | Excellent at runtime failure modes, concurrency, and infra minimization. Zero hallucination of evidence in tests. |
 | **Gemini 3.1 Pro** | Document / Design Review | **High.** Forces agents to explicitly justify tradeoffs. Stops hallucinating filler text when constrained by v2 checklists. | Fast synthesis, exceptional at domain/concept retention, very good at mapping architectural divergence. |
 
-Latest snapshot (Application 19, Deployment Triangle): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
+Application 19 (Deployment Triangle) was the most recent run when this table was last updated (2026-03-29): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
 
-*Note: The v2 scoring rubrics and checklists were introduced specifically to combat the "slop" and verbosity observed in early Claude runs. By forcing the model to cite exact `file:line` locations and append quantifiable rubrics, Axis Engineering extracts high-signal insights regardless of the underlying LLM's default chattiness.*
+*Note: The v2 scoring rubrics and checklists were introduced specifically to combat the "slop" and verbosity observed in early Claude runs. In the runs recorded in this table (up to 2026-03-29), requiring exact `file:line` citations and an appended rubric went with shorter output and less filler on the three models listed. This was observed, not measured against a control.*
 
 ---
 

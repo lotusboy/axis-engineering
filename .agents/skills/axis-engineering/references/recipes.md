@@ -111,7 +111,7 @@ Genba mindset. Five Whys for root cause. First Principles if the Five Whys hit a
 
 **Production incident:**
 ```
-AXES: Genba + Five Whys + Andon
+AXES: Genba + Five Whys
 TARGET: Error logs, stack traces, relevant source files
 STRUCTURE: Five Whys chain + BLUF recommendation
 EVIDENCE: Log entries with timestamps, code snippets
@@ -233,10 +233,10 @@ STOP: Andon — halt if a design choice introduces unnecessary operational fragi
 [paste the OUTPUT SKELETON here]
 ```
 
-Synthesis. Run it in a fresh context after all three return. Give it the three outputs. It compares; it does not pick a winner. The human decides.
+Synthesis. Run it in a fresh context after all three return. Give it the three outputs and the requirements document. The blind-spot step needs the requirements. It compares; it does not pick a winner. The human decides.
 ```
 AXES: Cynefin + MECE + First Principles
-TARGET: TQ output, TC output, CQ output
+TARGET: TQ output, TC output, CQ output, [same requirements document]
 TASK: Compare and synthesise three architecture proposals.
       Do NOT pick a winner — the human decides.
       Do not use "best", "recommended", "preferred", "lean toward" or "consider choosing".
@@ -256,6 +256,7 @@ OUTPUT:
   7. Blind spots — requirements no design addressed, or that all three handled identically
      without justification. Rank each: P0 = blocks the architecture choice,
      P1 = resolve before sprint planning, P2 = resolve during or after implementation.
+     (This ranks decisions. It is separate from the severity scale for findings.)
   8. Next steps — the order of the decisions the human must make, with prerequisites.
      Do NOT recommend which option to choose.
 EVIDENCE: Every comparison point cites the specific section of each design.
@@ -420,26 +421,16 @@ If unsure which handles to pick:
 
 ## Loop Closure: Automated Contract Validation
 
-**Use `axis-validate` to enforce the contract deterministically.**
+**Use `axis-validate` to check the format of a structured review deterministically.**
 
-This closes the methodology loop: AI produces output → linter validates → pass/fail. The output schema (`assets/review-schema.json`) and linter (`scripts/axis-validate.py`) convert the Axis Contract from a prompt instruction (soft) into an enforced invariant (hard).
+This closes the methodology loop for format: AI produces output → linter validates → pass/fail. The output schema is `assets/review-schema.json` and the linter is `scripts/axis-validate.py`.
+
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked because `jsonschema` is not installed; pass `--require-schema` to turn that into exit 1. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim. See [axis-validate.md](https://github.com/lotusboy/axis-engineering/blob/main/axis-validate.md) (not bundled in the installed skill) for details.
 
 **Invocation:**
 ```bash
 python scripts/axis-validate.py <review.json> --repo-path .
 ```
-
-**Checks performed:**
-1. **Citation coverage:** Every `defect` and `fact` finding must have ≥1 citation
-2. **Citation resolution:** Cited files exist; line numbers in range
-3. **Handle firing:** Every handle in `contract.axes` owns ≥1 finding (guards against cargo-culting)
-4. **Ledger integrity:** Assumptions array present; tracks unknown vs verified
-5. **Andon rule:** Critical/high `data-loss`/`security` defects must have `stop_triggered: true`
-
-**Exit codes:**
-- `0` — All checks passed (conformant)
-- `1` — Hard failures (must fix citations, handles, or Andon)
-- `2` — Advisory warnings only (schema version drift)
 
 **CI Integration:**
 ```yaml
@@ -450,4 +441,4 @@ python scripts/axis-validate.py <review.json> --repo-path .
   if: always()  # Run even if previous steps fail
 ```
 
-This enables the path toward software score 9+ on the Axis methodology — the automated validator provides deterministic output checking that previously required manual verification. Closed-loop regeneration (auto-fix on failure) is future work.
+The validator checks the format of the output. Whether each finding is true still needs a person or a second pass. Closed-loop regeneration (auto-fix on failure) is future work.

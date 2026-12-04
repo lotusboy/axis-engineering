@@ -1,8 +1,8 @@
 # Axis Engineering — Claude Code Hooks Architecture
 
-> **Note:** This is a **reference implementation** for Claude Code. The hook concepts — pre-edit pattern check, post-edit quality gate, session triage, destructive command guard, pre-mortem on stop — are tool-agnostic. Adapting to other tools (Windsurf rules, Cursor `.cursorrules`, Aider conventions) requires mapping these trigger points to each tool's lifecycle hooks. The behavior handles and contracts are identical regardless of tooling.
+> **Note:** This is a **reference implementation** for Claude Code. The hook concepts — pre-edit pattern check, post-edit quality gate, session triage, destructive command guard, pre-mortem on stop — are tool-agnostic. Adapting to other tools (Devin Desktop (formerly Windsurf) rules, Cursor `.cursorrules`, Aider conventions) requires mapping these trigger points to each tool's lifecycle hooks. The behavior handles and contracts are identical regardless of tooling.
 >
-> **What's actually deployed:** The ExampleCo project uses a subset of these hooks in production (see `.claude/settings.local.json`). The deployed hooks prioritise speed — command-type shell scripts over agent-type LLM calls. See [Deployed Hooks](#deployed-hooks) for the actual configuration.
+> **What's actually deployed:** The ExampleCo project uses a subset of these hooks in production (in that project's `.claude/settings.local.json`, which is not in this repository). The deployed hooks prioritise speed — command-type shell scripts over agent-type LLM calls. See [Deployed Hooks](#deployed-hooks) for the actual configuration.
 
 ## Design Principle
 

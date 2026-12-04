@@ -7,7 +7,7 @@
 
 Axis Engineering is strong at **reviewing** — looking back at existing artifacts. It's weaker at **looking forward** — generating architectures, designs, and plans. This asymmetry exists because LLMs are autoregressive: they commit to the first plausible path and then elaborate on it. Within the first few sentences of a design output, the model is locked into an architecture. Asking "now give me alternatives" produces variations anchored to the first choice, not genuinely independent options.
 
-The single-pass design generation experiment (ExampleVision) demonstrated ~90% architectural match from requirements alone — impressive, but it produced **one design**. The 4 gaps (missing output processor batch, missing NC indirection, missing separate schedulers, missing date sync trigger) weren't wrong — they were **different tradeoff decisions** that were never surfaced as explicit choices because the agent never explored them.
+The single-pass design generation experiment (ExampleVision) recorded a ~90% architectural match from requirements alone. That was one run with no control run, and the requirements were stripped from the real design docs, so naming or structure may have leaked into the input (see `experiment-results.md`). It also produced only **one design**. The 4 gaps (missing output processor batch, missing NC indirection, missing separate schedulers, missing date sync trigger) weren't wrong — they were **different tradeoff decisions** that were never surfaced as explicit choices because the agent never explored them.
 
 Human engineers know this instinctively: you sketch at least 3 options before committing. The Triangle Protocol brings that discipline to AI-assisted design.
 
@@ -83,7 +83,7 @@ STOP:         Andon — halt if a design choice creates a single point of failur
               or violates a hard constraint.
 ```
 
-**Observed tendency:** Well-separated modules with clear responsibilities, comprehensive error handling, but potentially more moving parts than necessary. May produce separate components for each concern, extensive config surface. Ships fast because it doesn't agonise over simplification — it builds the "right" thing and accepts the ops burden. First Principles drives decomposition; Pre-mortem catches failure modes that would delay delivery if discovered later. (In the ExampleVision experiment, TQ produced 10 functional classes + 4 schedulers — the most components of any agent.)
+**Observed tendency:** Well-separated modules with clear responsibilities, comprehensive error handling, but potentially more moving parts than necessary. May produce separate components for each concern, extensive config surface. Ships fast because it doesn't agonise over simplification — it builds the "right" thing and accepts the ops burden. First Principles drives decomposition; Pre-mortem catches failure modes that would delay delivery if discovered later. (In the ExampleVision experiment, TQ produced 10 functional classes + 4 schedulers — the most classes of any agent. By total component count CQ was slightly larger, ~112 against ~105; see the agent output summary below.)
 
 #### Agent TC — Time + Cost (sacrifice Quality)
 
@@ -127,15 +127,15 @@ STOP:         Andon — halt if a design choice introduces unnecessary operation
               or maintenance burden.
 ```
 
-**Observed tendency:** Clean architecture with minimal dependencies, explicit over implicit, boring technology choices. Tends to land between TQ and TC in component count, but this is emergent — not guaranteed. Muda eliminates unnecessary components; Kent Beck's Four Rules (passes tests, reveals intention, no duplication, fewest elements) drives toward the simplest correct design. The "do it once, do it right" approach. (In the ExampleVision experiment, CQ produced 7 functional classes — between TC's 5 and TQ's 10 — with the most thorough "Components NOT Built" justification section.)
+**Observed tendency:** Clean architecture with minimal dependencies, explicit over implicit, boring technology choices. Tends to land between TQ and TC in functional class count, but this is emergent — not guaranteed. Muda eliminates unnecessary components; Kent Beck's Four Rules (passes tests, reveals intention, no duplication, fewest elements) drives toward the simplest correct design. The "do it once, do it right" approach. (In the ExampleVision experiment, CQ produced 7 functional classes — between TC's 5 and TQ's 10 — with the most thorough "Components NOT Built" justification section.)
 
 ### Phase 2: Synthesize (1 Agent, Fresh Context)
 
-A fourth agent receives all three design outputs. It does **not** pick a winner. Its job is structured comparison.
+A fourth agent receives all three design outputs and the requirements document. The blind-spot step needs the requirements. It does **not** pick a winner. Its job is structured comparison.
 
 ```
 AXES:         Cynefin + MECE + First Principles
-TARGET:       Agent TQ output, Agent TC output, Agent CQ output
+TARGET:       Agent TQ output, Agent TC output, Agent CQ output, [same requirements document]
 TASK:         Compare and synthesize three architecture proposals.
               Do NOT pick a winner — the human decides.
               Do not use language like "best", "recommended", "preferred",
@@ -147,7 +147,8 @@ OUTPUT:
   0. EXECUTIVE SUMMARY — 10 lines max. How many convergence points, how many
      divergence points, and the single highest-stakes tradeoff the human must decide.
   1. CONVERGENCE — Where all three agents independently made the same choice.
-     (High-confidence decisions — likely correct regardless of constraint priority.)
+     (Agreement is a prompt to verify once against the real artefact. It is not proof:
+     all three agents share a model and the same inputs.)
   2. DIVERGENCE — Where agents made different choices, with each agent's rationale.
      (Genuine tradeoff zones requiring human judgment.)
   3. TRADEOFF MATRIX — For each divergence point: what you gain, what you lose,
@@ -168,6 +169,7 @@ OUTPUT:
        P0 = blocks architecture choice (e.g., requirements contradiction)
        P1 = must resolve before sprint planning
        P2 = can resolve during or after implementation
+       (This ranks decisions. It is separate from the severity scale for findings.)
      (These may indicate ambiguous requirements that need human clarification.)
   8. NEXT STEPS — Sequence the decisions the human needs to make.
      State prerequisites ("resolve blind spot X before choosing Y").
@@ -185,7 +187,7 @@ STOP:         Flag any case where an agent's output contradicts the requirements
 The synthesis output is a **decision aid**, not a decision. The human reviews:
 
 1. **P0 blind spots first** — resolve any requirements contradictions or ambiguities before making architecture decisions. When agents interpret the same requirement differently, that's a signal the requirement needs clarification, not that one agent is wrong.
-2. **Convergence points** — adopt these with confidence (all three agents agree)
+2. **Convergence points** — verify each one once against the real artefact, then adopt it. All three agents share a model and the same inputs, so agreement is not proof (see Limitations)
 3. **Divergence points** — make explicit tradeoff decisions based on project priorities
 4. **Hybrid options** — consider cherry-picking across designs where compatible
 
@@ -431,7 +433,7 @@ The Triangle Protocol was tested against the ExampleVision integration requireme
 - **Input:** `testing/corpus/examplevision-requirements-only.md` (271-line pure requirements document)
 - **Agents:** TQ, TC, CQ running in parallel as Claude Code subagents with full context isolation
 - **Synthesis:** Fourth agent comparing all three outputs
-- **Baseline comparison:** Original single-agent design (781 lines, ~90% architectural match with human-built solution, 4 silent gaps)
+- **Baseline comparison:** Original single-agent design (781 lines, ~90% architectural match with human-built solution, 4 silent gaps; one run, no control run, possible leakage from the stripped requirements)
 
 ### The 4 original gaps — did they surface?
 
@@ -491,9 +493,11 @@ Full outputs in `testing/corpus/triangle-example-rating-batch-*.md`. Full writeu
 
 Three experiments are written up above (N=3). Four later Triangle runs are recorded in `experiment-results.md`: three re-runs of these problems on other models, and one new problem (a deployment pipeline). That makes seven runs in all. The figures in this section cover the three written-up experiments only. They span two platforms (Salesforce/Apex and Azure Functions/Node.js) and three problem types (greenfield, extension, and cross-domain feature design). The structural consistency of output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids across all three experiments) and repeated ambiguity detection on both platforms confirm the protocol is platform-agnostic. The handle assignments and output skeleton transfer without modification to non-Salesforce targets. Remaining untested: frontend (React/Vue), data pipelines (Spark/Airflow), mobile, and non-English requirements.
 
+**Context-independence is not model- or input-independence.** The three agents are blind to each other. They still share the underlying model and read the same inputs. A shared assumption can pass all three agents and the synthesis. So agreement between the designs is a prompt to verify once against the real artefact. It is not proof. This is Known Limitation 5 in the [README](README.md#known-limitations).
+
 ## Related Work
 
-The Triangle Protocol combines several ideas — multi-agent generation, constraint-based divergence, structured synthesis — in a way that appears novel as of early 2026. The closest related work uses **debate and argumentation** mechanisms rather than **constraint-optimised independent generation**. The key difference: debate-based approaches have agents argue with each other; the Triangle Protocol has agents work independently under different constraints, with a separate synthesis agent comparing the results.
+The Triangle Protocol combines several ideas — multi-agent generation, constraint-based divergence, structured synthesis — in a way the author has not found described elsewhere (as of early 2026; no systematic literature search was done). The closest related work uses **debate and argumentation** mechanisms rather than **constraint-optimised independent generation**. The key difference: debate-based approaches have agents argue with each other; the Triangle Protocol has agents work independently under different constraints, with a separate synthesis agent comparing the results.
 
 ### Multi-Agent Debate for Requirements Engineering (MAD for RE)
 
@@ -515,12 +519,12 @@ Gu et al. (2026) introduce a benchmark for evaluating how AI agents handle under
 
 ### What the Triangle Protocol adds
 
-The specific combination appears to be novel:
+The author has not found this specific combination described elsewhere. No systematic literature search was done. The combination is:
 
 1. **Iron Triangle as forcing function** — using project management constraint pairs (not debate roles or personas) to generate genuinely different designs
 2. **Context isolation** — agents work independently with no knowledge of each other, preventing anchoring
 3. **Handle cocktails** — each constraint pair selects different Axis Engineering handles, activating different knowledge clusters in the model
-4. **Convergence/divergence synthesis** — a structured comparison that distinguishes high-confidence decisions (convergence) from genuine tradeoffs (divergence), rather than picking a winner
+4. **Convergence/divergence synthesis** — a structured comparison that separates agreement (convergence) from genuine tradeoffs (divergence), rather than picking a winner
 5. **Requirements ambiguity as emergent signal** — not a design goal, but a structural consequence of running three independent interpretations against the same input
 
 The closest conceptual ancestor is the Hegelian dialectic applied to information systems (Mason, 1969; Mitroff & Emshoff, 1979) — thesis, antithesis, synthesis — but the Triangle Protocol uses three positions rather than two, and the positions are defined by engineering constraints rather than opposing worldviews.

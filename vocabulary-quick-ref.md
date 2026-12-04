@@ -7,7 +7,7 @@
 | Handle | One-liner | Evidence | Domain | Avoid |
 |--------|-----------|----------|--------|-------|
 | Genba | Go to the source — verify, don't assume | File:line citations, grep results, verbatim snippets | any | Trivial config changes (overkill — verifying a boolean flip wastes cycles) |
-| Seven Factors | Mindful, investigative, energetic, engaged, calm, focused, unbiased | Explicit mention of each factor's application | any | Quick fixes, trivial tasks (overkill) |
+| Seven Factors | Mindful, investigative, energetic, engaged, calm, focused, unbiased | Each factor shows in the output as something done: what was checked, what was questioned, what was set aside and why | any | Quick fixes, trivial tasks (overkill) |
 | Kaizen | Small improvements, not big rewrites | Incremental change proposals with minimal blast radius | any | Architecture reviews (suppresses necessary big changes) |
 | Shoshin | Beginner's mind — read it fresh | Questions that reveal unstated assumptions | any | Iterative work on same file (you *should* carry context between edits) |
 | First Principles | Decompose to fundamentals | Chain of "why" questions to root cause | architecture | As the first tool on an urgent bug (too slow; start with Five Whys and use it if they hit a dead end) |
@@ -69,7 +69,7 @@
 Config change:       Poka-yoke + YAGNI
 Code review:         Shoshin + Genba + Fowler's Catalog + Pyramid Principle
 Architecture:        Cynefin + DDD + Hexagonal + Pre-mortem
-Security:            Red Team + STRIDE + Andon
+Security:            Red Team + STRIDE
 Bug investigation:   Genba + Five Whys + First Principles
 Legacy modification: Feathers' Legacy Code + Shoshin + Kaizen
 Design doc review:   Genba + MECE + Pre-mortem + Poka-yoke
