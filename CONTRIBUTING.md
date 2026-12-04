@@ -34,10 +34,12 @@ Include the **Scoring Rubric** at the bottom of your submission to ensure standa
 ### Review Rubric & Metrics
 - **P0 / P1 count:** [Number of critical and high findings]
 - **Rediscovery %:** [Overlap with previous/baseline runs]
-- **Model used:** [e.g., Claude 3.7 Sonnet, GPT-5.1-Codex Max High, Gemini 3.1 Pro High Thinking]
-- **Estimated Elapsed Time:** [e.g., 45 seconds, 3 minutes]
-- **Estimated Cost/Tokens:** [e.g., ~$0.10, ~120k tokens]
+- **Model used:** [exact model name and version, as the tool reports it]
+- **Elapsed time:** [recorded by the orchestrator, e.g. 3 minutes; "not recorded" if not measured]
+- **Cost / tokens:** [recorded by the orchestrator, e.g. ~120k tokens; "not recorded" if not measured]
 ```
+
+Elapsed time and token cost are recorded by the orchestrator (you, or the tool that launches the agents). Do not ask the agent for them: an agent's own report of a quantity is not trusted.
 
 ### 3. Submit a Pull Request
 

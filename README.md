@@ -915,7 +915,7 @@ See `experiment-results.md` Applications 17-26 for the complete Prism evidence b
 
 ## Known Limitations
 
-1. **Model specificity.** Controlled experiments used Claude Opus 4.6 (see `experiment-results.md`). Some real-world applications recorded there also ran on Claude 3.7 Sonnet, GPT-5.1-Codex and Gemini 3.1 Pro. Those runs are observations, not controlled comparisons, so cross-model transfer is unverified. Handle effectiveness on models not named in the results file (for example Haiku or GPT-4o) is untested. The co-occurrence cluster theory predicts cross-model transfer for handles with strong training signal (Genba, SOLID, Pre-mortem), but this is unverified. Handles with weaker training signal (Wu Wei, Wabi-sabi) may not activate reliably on smaller models. The hooks architecture is a Claude Code reference implementation — the concepts (pre-edit check, post-edit verify, session triage) are tool-agnostic but the JSON format is not.
+1. **Model specificity.** Controlled experiments used Claude Opus 4.6 (see `experiment-results.md`). Some real-world applications recorded there also ran on Claude 3.7 Sonnet, GPT-5.1-Codex and Gemini 3.1 Pro. Those runs are observations, not controlled comparisons, so cross-model transfer is unverified. Nothing in this repo has been re-run on the Claude 5 family. The model calibration table in `experiment-results.md` is dated 2026-03-29. Handle effectiveness on models not named in the results file (for example Haiku or GPT-4o) is untested. The co-occurrence cluster theory predicts cross-model transfer for handles with strong training signal (Genba, SOLID, Pre-mortem), but this is unverified. Handles with weaker training signal (Wu Wei, Wabi-sabi) may not activate reliably on smaller models. The hooks architecture is a Claude Code reference implementation — the concepts (pre-edit check, post-edit verify, session triage) are tool-agnostic but the JSON format is not.
 
 2. **Context window decay.** Handle effects weaken over long conversations. The two-pass strategy mitigates this by using fresh contexts, but single-pass reviews on very large codebases may see reduced handle adherence in later portions.
 
@@ -985,10 +985,12 @@ Append this table to the end of every `experiment-results.md` entry:
 ### Review Rubric & Metrics
 - **P0 / P1 count:** [Number of critical and high findings]
 - **Rediscovery %:** [Overlap with previous/baseline runs]
-- **Model used:** [e.g., Claude 3.7 Sonnet, GPT-5.1-Codex Max High, Gemini 3.1 Pro High Thinking]
-- **Estimated Elapsed Time:** [e.g., 45 seconds, 3 minutes]
-- **Estimated Cost/Tokens:** [e.g., ~$0.10, ~120k tokens]
+- **Model used:** [exact model name and version, as the tool reports it]
+- **Elapsed time:** [recorded by the orchestrator, e.g. 3 minutes; "not recorded" if not measured]
+- **Cost / tokens:** [recorded by the orchestrator, e.g. ~120k tokens; "not recorded" if not measured]
 ```
+
+Elapsed time and token cost are recorded by the orchestrator (you, or the tool that launches the agents). Do not ask the agent for them: an agent's own report of a quantity is not trusted.
 
 ### 2. Review Checklists
 To reduce stylistic drift and ensure consistency, use these standard checklists for different review modes.
@@ -1019,18 +1021,9 @@ To reduce stylistic drift and ensure consistency, use these standard checklists 
 - [ ] Unique catches subdivided three ways (complementary / hidden divergence / fluke)?
 - [ ] Rubric appended?
 
-### 3. Model Calibration (Current Observations)
-These are current observations from recent runs. Continue logging in `experiment-results.md` (or a dedicated `model-calibration.md`) and treat this table as directional until sample sizes are larger. The ratings are observations from a small number of runs, not controlled comparisons. Cross-model transfer is unverified (see [Known Limitations](#known-limitations)).
+### 3. Model Calibration
 
-| Model | Task Type | Axis V2 Compliance | Strengths / Tendencies |
-|-------|-----------|--------------------|------------------------|
-| **Claude 3.7** | Deep Code Review | **Medium.** Tends to be overly verbose. Prone to padding outputs with filler text ("hallucinated reasoning") even when instructed not to. | Broad SAST coverage, security focus, good at structural analysis. But requires aggressive prompting to stop it generating "fluff". |
-| **GPT-5.1 (Cascade)** | Architecture / Triangle | **High.** Strictly adheres to the v2 evidence contracts. Produces tight, code-topology-focused output without the verbosity. | Excellent at runtime failure modes, concurrency, and infra minimization. Zero hallucination of evidence in tests. |
-| **Gemini 3.1 Pro** | Document / Design Review | **High.** Forces agents to explicitly justify tradeoffs. Stops hallucinating filler text when constrained by v2 checklists. | Fast synthesis, exceptional at domain/concept retention, very good at mapping architectural divergence. |
-
-Latest snapshot (Application 13, Deployment Triangle): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
-
-*Note: The v2 scoring rubrics and checklists were introduced specifically to combat the "slop" and verbosity observed in early Claude runs. By forcing the model to cite exact `file:line` locations and append quantifiable rubrics, Axis Engineering extracts high-signal insights regardless of the underlying LLM's default chattiness. Revisit these observations quarterly as calibration data grows.*
+The model calibration table moved to `experiment-results.md` (section "Model Calibration"). It was last updated on 2026-03-29. Nothing in this repo has been re-run on the Claude 5 family.
 
 ## Regression Harnesses
 
