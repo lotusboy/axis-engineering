@@ -1,0 +1,92 @@
+{
+  "G01": {
+    "condition": "P2",
+    "run": "syn-p2-r2",
+    "n_findings": 17
+  },
+  "G02": {
+    "condition": "H2",
+    "run": "syn-h2-r3",
+    "n_findings": 21
+  },
+  "G03": {
+    "condition": "H1x2",
+    "run": "syn-h1x2-r3",
+    "n_findings": 19
+  },
+  "G04": {
+    "condition": "H2",
+    "run": "syn-h2-r2",
+    "n_findings": 19
+  },
+  "G05": {
+    "condition": "P1",
+    "run": "p1-r2",
+    "n_findings": 16
+  },
+  "G06": {
+    "condition": "C0",
+    "run": "c0-r2",
+    "n_findings": 14
+  },
+  "G07": {
+    "condition": "P1",
+    "run": "p1-r1",
+    "n_findings": 15
+  },
+  "G08": {
+    "condition": "C0",
+    "run": "c0-r1",
+    "n_findings": 16
+  },
+  "G09": {
+    "condition": "H1x2",
+    "run": "syn-h1x2-r1",
+    "n_findings": 17
+  },
+  "G10": {
+    "condition": "H1",
+    "run": "h1-r3",
+    "n_findings": 16
+  },
+  "G11": {
+    "condition": "P1",
+    "run": "p1-r3",
+    "n_findings": 15
+  },
+  "G12": {
+    "condition": "P2",
+    "run": "syn-p2-r1",
+    "n_findings": 21
+  },
+  "G13": {
+    "condition": "H2",
+    "run": "syn-h2-r1",
+    "n_findings": 22
+  },
+  "G14": {
+    "condition": "H1",
+    "run": "h1-r2",
+    "n_findings": 14
+  },
+  "G15": {
+    "condition": "H1x2",
+    "run": "syn-h1x2-r2",
+    "n_findings": 17
+  },
+  "G16": {
+    "condition": "P2",
+    "run": "syn-p2-r3",
+    "n_findings": 18
+  },
+  "G17": {
+    "condition": "C0",
+    "run": "c0-r3",
+    "n_findings": 15
+  },
+  "G18": {
+    "condition": "H1",
+    "run": "h1-r1",
+    "n_findings": 14
+  }
+}

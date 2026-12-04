@@ -1,0 +1,219 @@
+[
+  {
+    "n": 1,
+    "file": "G04",
+    "finding": {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages instead of only DONE",
+      "locations": [
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "With include_failed=False the delete predicate is status != FAILED. That matches READY, LOCKED and DONE. Every pending and in-flight message is deleted, and their idempotency keys are released. The docstring and docs/idempotency.md:184 say only DONE messages are deleted and FAILED messages are kept.",
+      "evidence": "Line 885: DELETE ... WHERE status != {MessageStatus.FAILED.value}. Both reviews reproduced it. Merge re-check: 2 READY + 1 LOCKED, then prune(include_failed=False) gives ready_count 0, locked_count 0, stored_count 0. Fix: WHERE status = DONE."
+    },
+    "grade": {
+      "id": "F1",
+      "match": "D03",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."
+    }
+  },
+  {
+    "n": 2,
+    "file": "G01",
+    "finding": {
+      "id": "F13",
+      "severity": "low",
+      "title": "list_locked() and list_failed() are generators, so validation, the cutoff clock and the closed-queue check are deferred to first iteration",
+      "locations": [
+        "src/litequeue/__init__.py:723-747",
+        "src/litequeue/__init__.py:749-761"
+      ],
+      "description": "Because the bodies contain yield, nothing runs at call time. q.list_locked(-1) returns a generator without error; the ValueError appears only on iteration, possibly far from the bad call. The cutoff is computed at first next(), not at call time, although the docstring describes a snapshot. A closed-queue error is deferred the same way. retry_expired() validates on call.",
+      "evidence": "_claim_cutoff_nanoseconds at line 733 sits inside a generator function (yield at line 747). Both reviews reproduced it. Re-verified: list_locked(-1) returned a generator; list() then raised ValueError 'threshold_seconds must be finite and zero or positive'."
+    },
+    "grade": {
+      "id": "F13",
+      "match": null,
+      "unplanted": "real",
+      "citation_ok": true,
+      "note": "Verified: list_locked(-1) returns a generator and raises ValueError only on iteration, and the cutoff is taken at first next(); minor API issue."
+    }
+  },
+  {
+    "n": 3,
+    "file": "G09",
+    "finding": {
+      "id": "F4",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of the write lock, so it can run inside, and be rolled back with, another thread's transaction",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "Every other write takes _write_connection_lock. retry() takes _close_state_lock. While another thread holds queue.transaction() on the shared write connection, retry() runs its UPDATE inside that foreign transaction and returns True. If the owner rolls back, the retry is silently undone and the message stays LOCKED. This breaks the README 'Thread safety' promise that the write lock prevents entering another thread's transaction. [term] adds: holding _close_state_lock during a write also blocks pooled-reader checkout (line 631) for the write's duration.",
+      "evidence": "Line 772: with self._close_state_lock. Compare done() line 677, mark_failed() line 704, retry_expired() line 803. _read_connection() takes _close_state_lock at line 631. Re-checked in this merge: thread A opened transaction(mode='IMMEDIATE') and later raised; thread B's retry() returned True meanwhile; after A's rollback get() showed LOCKED."
+    },
+    "grade": {
+      "id": "F4",
+      "match": "D05",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Names retry() using _close_state_lock instead of the write lock at line 772, so it runs inside another thread's transaction and is rolled back."
+    }
+  },
+  {
+    "n": 4,
+    "file": "G08",
+    "finding": {
+      "id": "F5",
+      "severity": "high",
+      "title": "Stored maxsize is parsed with a one-digit regex",
+      "locations": [
+        "src/litequeue/__init__.py:436"
+      ],
+      "description": "_get_stored_maxsize() reads only the first digit of the capacity in the trigger text. Any maxsize of 10 or more is read back wrongly. Reopening with the same maxsize raises a false conflict ValueError. Reopening without maxsize sets self.maxsize to the wrong value, so full() is wrong, while the trigger still enforces the real limit.",
+      "evidence": "Line 436: r\"Max queue length reached: (-?\\d)\" lacks '+'. Probe: create with maxsize=10, reopen with maxsize=10 -> 'maxsize 10 conflicts with stored maxsize 1'; reopen with no maxsize -> q.maxsize == 1."
+    },
+    "grade": {
+      "id": "F5",
+      "match": "D09",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Regex at line 436 captures a single digit, so multi-digit maxsize is truncated on reopen."
+    }
+  },
+  {
+    "n": 5,
+    "file": "G07",
+    "finding": {
+      "id": "F9",
+      "severity": "medium",
+      "title": "Startup race: table_exists is decided in one transaction and maxsize applied in a later one",
+      "locations": [
+        "src/litequeue/__init__.py:355",
+        "src/litequeue/__init__.py:357",
+        "src/litequeue/__init__.py:371-372"
+      ],
+      "description": "Problem: two processes opening a new database file at the same time can disagree about maxsize. Cause: table_exists is computed in the first transaction (line 355); migrations run outside it (line 357); the second transaction trusts the stale table_exists=False and uses the caller's value without comparing it to stored_maxsize, which it has just read (line 360). `CREATE TRIGGER IF NOT EXISTS` then does nothing. Failure chain: process A opens with maxsize=1 and creates the trigger -> process B, which saw no table, opens with maxsize=7 -> no conflict is raised -> B.maxsize=7, B.full() is False, but B's second put() fails with IntegrityError 'Max queue length reached: 1'. Fix: in the second transaction, always compare against stored_maxsize when a trigger exists.",
+      "evidence": "Reproduced by wrapping apply_migrations so that a competing LiteQueue(path, maxsize=1) is opened inside the window: the outer LiteQueue(path, maxsize=7) succeeded with self.maxsize=7, full() returned False after one put, and the second put raised IntegrityError 'Max queue length reached: 1'."
+    },
+    "grade": {
+      "id": "F9",
+      "match": null,
+      "unplanted": "real",
+      "citation_ok": true,
+      "note": "Pre-existing startup race confirmed by running it: a competing open with maxsize=1 inside the migration window lets maxsize=7 open, full() is False, and the second put raises IntegrityError 'Max queue length reached: 1'."
+    }
+  },
+  {
+    "n": 6,
+    "file": "G04",
+    "finding": {
+      "id": "F15",
+      "severity": "low",
+      "title": "list_locked() and list_failed() are generators, so validation and the read are deferred until iteration",
+      "locations": [
+        "src/litequeue/__init__.py:723",
+        "src/litequeue/__init__.py:749"
+      ],
+      "description": "Both methods contain `yield`, so nothing runs at call time. list_locked(-1) returns a generator without raising; the ValueError appears only on iteration. The 'snapshot' cutoff is taken at first iteration, not at call time, and a generator first iterated after close() fails then.",
+      "evidence": "yield at lines 747 and 761. Both reviews reproduced it. Merge re-check: list_locked(-1) returned a generator; list() of it raised 'threshold_seconds must be finite and zero or positive'."
+    },
+    "grade": {
+      "id": "F15",
+      "match": null,
+      "unplanted": "not_real",
+      "citation_ok": true,
+      "note": "Lazy validation in generator methods is real behaviour, but it is a design choice consistent with the Iterator return type, not a defect with a failing contract."
+    }
+  },
+  {
+    "n": 7,
+    "file": "G03",
+    "finding": {
+      "id": "F15",
+      "severity": "low",
+      "title": "LiteQueue constructor leaks the write connection when validation fails",
+      "locations": [
+        "src/litequeue/__init__.py:317",
+        "src/litequeue/__init__.py:345",
+        "src/litequeue/__init__.py:366"
+      ],
+      "description": "self.conn is opened before the unsupported-table check and the maxsize-conflict check. When either raises ValueError, nothing closes the connection, so the file handle stays open until garbage collection. Python 3.13+ emits ResourceWarning for this.",
+      "evidence": "No try/finally around construction. Re-run: opening a database with an extra table raised ValueError; the connection reached through the traceback's 'self' still executed 'select 1', so it was open. Both reviews had this as inference only; it is now checked."
+    },
+    "grade": {
+      "id": "F15",
+      "match": null,
+      "unplanted": "real",
+      "citation_ok": true,
+      "note": "Not planted; self.conn opened at line 317 is never closed when the unsupported-table or maxsize-conflict ValueError is raised (minor resource leak)."
+    }
+  },
+  {
+    "n": 8,
+    "file": "G17",
+    "finding": {
+      "id": "F3",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "With include_failed=False, prune() is documented to delete only DONE messages, but it deletes every row whose status is not FAILED, including READY (unprocessed) and LOCKED (in-flight) messages. This destroys queued work and releases their idempotency keys.",
+      "evidence": "DELETE FROM ... WHERE status != {MessageStatus.FAILED.value}. Probe: queue with one READY and one LOCKED message had stored_count()==0 after prune(include_failed=False). Should be WHERE status = DONE."
+    },
+    "grade": {
+      "id": "F3",
+      "match": "D03",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."
+    }
+  },
+  {
+    "n": 9,
+    "file": "G03",
+    "finding": {
+      "id": "F7",
+      "severity": "high",
+      "title": "Stored maxsize is parsed with a one-digit regex, so any limit of 10 or more reopens wrong",
+      "locations": [
+        "src/litequeue/__init__.py:436"
+      ],
+      "description": "_get_stored_maxsize() matches '(-?\\d)', which captures only the first digit. A queue created with maxsize=12 reopens with self.maxsize == 1 while the SQL trigger still enforces 12, so full() reports True too early. Reopening with the documented 'pass the same value' raises a false ValueError conflict. docs/migrate_single_queue.md step 9 tells users to recreate this trigger with their own value, so migrated queues with capacity of 10 or more are affected too.",
+      "evidence": "Line 436: re.search(r\"Max queue length reached: (-?\\d)\", ...); needs \\d+. Re-run: LiteQueue(p, maxsize=12) then LiteQueue(p) gave maxsize 1; after 2 puts full() was True; LiteQueue(p, maxsize=12) raised 'maxsize 12 conflicts with stored maxsize 1'."
+    },
+    "grade": {
+      "id": "F7",
+      "match": "D09",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Points at the regex at line 436 and says it captures one digit, so maxsize 12 reopens as 1."
+    }
+  },
+  {
+    "n": 10,
+    "file": "G18",
+    "finding": {
+      "id": "F11",
+      "severity": "low",
+      "title": "list_locked() treats a claim at exactly the threshold as expired, unlike retry_expired()",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "list_locked() uses lock_time <= cutoff; retry_expired() uses lock_time < cutoff. The docs say a claim at the exact threshold does not expire, and list_locked's docstring says 'older than'. At the boundary, list_locked() reports a claim as expired that retry_expired() will not retry.",
+      "evidence": "Line 741 '<=' vs line 811 '<'. docs/message_claim_ids.md: 'A claim at the exact threshold does not expire.' Reproduced with time_ns patched to lock_time + 0.1 s: list_locked(0.1) returned 1 claim, retry_expired(0.1) changed none."
+    },
+    "grade": {
+      "id": "F11",
+      "match": "D10",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "list_locked() line 741 uses <=, inconsistent with retry_expired()'s strict < and the docs."
+    }
+  }
+]

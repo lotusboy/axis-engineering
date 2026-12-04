@@ -1,0 +1,152 @@
+{
+ "summary": "FLAG: prune(include_failed=False) destroys ready and locked messages (data loss). Also a maxsize>=10 parsing bug, SQL injection in get/done, and several wrong-return/timestamp/locking defects.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "Docstring says it deletes DONE messages only. The SQL deletes every status except FAILED, so pending and in-flight messages are destroyed.",
+   "evidence": "Line 885: DELETE ... WHERE status != FAILED. Reproduced: put a,b,c; pop+done one; prune(include_failed=False) -> stored_count 0, ready_count 0.",
+   "lens": "Deliberately inject failures. Test resilience.",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "title": "Stored maxsize parsed with single-digit regex; maxsize >= 10 misread",
+   "locations": [
+    "src/litequeue/__init__.py:436",
+    "src/litequeue/__init__.py:440"
+   ],
+   "description": "Regex (-?\\d) captures one digit. A queue created with maxsize=10 reads back as 1, so reopening with the same value raises a conflict, and omitting it reopens with the wrong capacity.",
+   "evidence": "Reproduced: LiteQueue(f, maxsize=10), close, LiteQueue(f, maxsize=10) -> ValueError 'maxsize 10 conflicts with stored maxsize 1'.",
+   "lens": "Go to the source. Verify reality.",
+   "flagged": false
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL text. A quote in the id breaks the query or alters it. Reproduced: get(\"' OR '1'='1\") returned an unrelated message. done() can mark other messages done similarly.",
+   "evidence": "f\"... WHERE message_id = '{message_id}'\" at both lines; other methods use bound parameters.",
+   "lens": "Mistake-proof it. Make the wrong thing impossible.",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "retry_expired returns a bool-like result, not a count",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring promises the number of claims changed; return is cursor.rowcount > 0, so it is always 0/1 (False/True) typed as int.",
+   "evidence": "Line 816: return cursor.rowcount > 0 against -> int and docstring at 797-800.",
+   "lens": "Go to the source. Verify reality.",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "mark_failed stores float seconds in done_time, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Message docs say timestamps are integer ns. done_time for failed messages is time.time() seconds as a float, inconsistent with done() and the Message type.",
+   "evidence": "Reproduced: done_time=1796405477.466002 versus in_time=1796405477465745000.",
+   "lens": "Go to the source. Verify reality.",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry takes the close-state lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The shared write connection is used without _write_connection_lock, so retry can run concurrently with another thread's transaction on the same connection, and does not check closed state. Other writers use the write lock.",
+   "evidence": "Line 772: with self._close_state_lock; lines 677, 704, 803 use _write_connection_lock. INFERENCE for the race; not reproduced.",
+   "lens": "Deliberately inject failures. Test resilience.",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "Expiry comparison differs between list_locked and retry_expired",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "list_locked uses lock_time <= cutoff; retry_expired uses < cutoff. A claim can be listed as expired yet not retried (boundary only).",
+   "evidence": "<= at line 741, < at line 811.",
+   "lens": "Go to the source. Verify reality.",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Pop order differs between implementations and peek",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "_pop_returning and peek order by message_id; _pop_transaction (SQLite < 3.35) orders by rowid, so peek may not show what pop returns.",
+   "evidence": "ORDER BY message_id at 566/652 versus ORDER BY rowid at 585.",
+   "lens": "Go to the source. Verify reality.",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "maxsize=0 on reopen skips the conflict check",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) treats 0 as falsy, so passing maxsize=0 to an existing queue with another capacity does not raise, contrary to the docstring.",
+   "evidence": "Line 362 truthiness test.",
+   "lens": "Mistake-proof it. Make the wrong thing impossible.",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "uuid7 global state is not thread-safe",
+   "locations": [
+    "src/litequeue/__init__.py:65",
+    "src/litequeue/__init__.py:524"
+   ],
+   "description": "uuid7 mutates module globals with no lock and is called outside the write lock, so threads can produce duplicate counters or non-monotonic IDs.",
+   "evidence": "Globals at 35-36 and 97-98; call at 524 before the lock at 527. INFERENCE.",
+   "lens": "Deliberately inject failures. Test resilience.",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Docstrings accurately describe behaviour",
+   "status": "unknown",
+   "evidence": "Contradicted for prune, retry_expired (F1, F4)."
+  },
+  {
+   "statement": "Tests cover the library",
+   "status": "unknown",
+   "evidence": "Not run in full; defects above exist regardless."
+  },
+  {
+   "statement": "SQLite >= 3.35 so RETURNING path is used",
+   "status": "unknown",
+   "evidence": "Not checked; _pop_transaction path (F8) not exercised."
+  },
+  {
+   "statement": "F1, F2, F3, F5 reproduce",
+   "status": "verified",
+   "evidence": "Scratch script run with the provided python."
+  }
+ ]
+}

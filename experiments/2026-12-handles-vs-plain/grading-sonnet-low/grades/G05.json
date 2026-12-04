@@ -1,0 +1,13 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Names the single-digit regex at line 436 and multi-digit maxsize truncation on reopen."},
+{"id": "F3", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Argues injection in done() UPDATE most directly (line 683); also covers D02 in get() at line 662, but a finding matches only one defect."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed line 715 uses time.time() float seconds instead of integer nanoseconds."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired line 816 returns rowcount > 0 (bool) instead of the int count."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() at line 772 holds _close_state_lock instead of the write lock, so it is not serialized with other threads' transactions on the shared connection."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 conflict check is falsy for maxsize=0, so reopen with 0 skips the check."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Fallback pop line 585 orders by rowid while peek/pop RETURNING use message_id, so peek and pop can disagree."},
+{"id": "F9", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked uses <= (line 741, cited 742) vs retry_expired strict <, inconsistent at the boundary."},
+{"id": "F10", "match": null, "unplanted": "real", "citation_ok": true, "note": "Real but minor pre-existing issue: ValueError raised in __init__ (lines 341-366) after sqlite3.connect with no close of self.conn; citation 366 shows the raise."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Cited lines show the seconds round-trip, but this is the published migration history (tests document it) and sub-microsecond rounding has no concrete functional failure."}
+]}

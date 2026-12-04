@@ -1,0 +1,185 @@
+{
+ "summary": "Not safe to ship. Two critical defects: prune(include_failed=False) deletes unprocessed messages, and get()/done() are SQL-injectable. High: maxsize >=10 is misread on reopen, mark_failed writes seconds, retry_expired returns a bool, migrations lose timestamp precision. Several medium/low locking and consistency issues.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "The else branch runs DELETE ... WHERE status != FAILED. It removes unprocessed and in-flight messages as well as DONE ones. The docstring says only DONE should be deleted. Data loss.",
+   "evidence": "Reproduced: 2 messages (1 ready, 1 locked), prune(include_failed=False) left stored_count 0.",
+   "lens": "Genba",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into the SQL text. A crafted id changes the query. In done() it can mark other locked messages done.",
+   "evidence": "Reproduced: get(\"x' OR '1'='1\") returned an unrelated message. Other methods use bound parameters.",
+   "lens": "SOLID / Pre-mortem",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "Stored maxsize regex reads only one digit, so maxsize >= 10 is misread on reopen",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Regex (-?\\d) captures one digit. Reopening a queue created with maxsize=10 gives 1, or a spurious conflict error when 10 is passed again. Capacity is silently wrong.",
+   "evidence": "Reproduced: maxsize=10, close, reopen without maxsize gave q.maxsize == 1.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "mark_failed stores done_time in seconds (time.time()) instead of nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Every other timestamp is integer Unix nanoseconds. Failed rows get a float in seconds, contradicting the Message docstring.",
+   "evidence": "Reproduced: done_time 1796405482.53 vs lock_time 1796405482531541000.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "Migrations 2 and 3 round-trip nanosecond timestamps through float seconds, losing precision",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "ns values near 1.7e18 exceed 2^53. Dividing by 1e9 then multiplying back alters the low digits of every existing in_time, lock_time and done_time. INFERENCE from float arithmetic; not run.",
+   "evidence": "Migration 2 UPDATE divides by 1000000000.0; migration 3 multiplies by 1000000000.0 and rounds.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "high",
+   "title": "retry_expired returns a bool, not the documented count",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring promises the number of claims changed, signature says int. Code returns cursor.rowcount > 0, so callers get True or False.",
+   "evidence": "Reproduced: retry_expired(0) returned True.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The UPDATE runs on the shared write connection without _write_connection_lock, so it can interleave with other threads' transactions and can run inside another thread's open transaction. Other writers use the write lock.",
+   "evidence": "Line 772 versus the pattern in done/mark_failed/prune.",
+   "lens": "SOLID",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "list_locked uses <= but retry_expired uses < for the expiry cutoff",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but is not retried. Inconsistent boundary. Rarely hit with ns timestamps.",
+   "evidence": "Compare lock_time <= vs lock_time < on the same cutoff.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "_pop_transaction orders by rowid, but peek and _pop_returning order by message_id",
+   "locations": [
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "On SQLite < 3.35 the delivery order and peek() can disagree. INFERENCE; fallback path not run.",
+   "evidence": "ORDER BY rowid at 585 versus ORDER BY message_id at 566 and 652.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "medium",
+   "title": "maxsize conflict check skips maxsize=0 and uses single-digit stored value",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) is falsy for 0, so reopening a bounded queue with maxsize=0 raises no conflict.",
+   "evidence": "Truthiness test on the value instead of 'is not None'.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "uuid7 module-level state is updated without a lock",
+   "locations": [
+    "src/litequeue/__init__.py:65",
+    "src/litequeue/__init__.py:97"
+   ],
+   "description": "Concurrent threads can read the same counter and produce duplicate ids; the unique index would then fail an insert. INFERENCE; not reproduced.",
+   "evidence": "Globals _last_timestamp_v7/_last_counter_v7 read and written without synchronisation.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "transaction() rolls back only on Exception, not BaseException",
+   "locations": [
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "KeyboardInterrupt inside a transaction skips rollback; the else branch is skipped too, leaving the transaction open. INFERENCE.",
+   "evidence": "except Exception at line 928.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Python/SQLite in this environment supports RETURNING (>=3.35), so _pop_returning is the tested path",
+   "status": "unknown",
+   "evidence": "Version not checked; the pop fallback was not run."
+  },
+  {
+   "statement": "Docstring claims (prune deletes only DONE; retry_expired returns a count) describe intended behaviour",
+   "status": "unknown",
+   "evidence": "Author comments start as Unknown; code contradicts them (F1, F6)."
+  },
+  {
+   "statement": "prune(include_failed=False) deletes READY/LOCKED rows",
+   "status": "verified",
+   "evidence": "Ran script: stored_count went 2 -> 0."
+  },
+  {
+   "statement": "get() is injectable through message_id",
+   "status": "verified",
+   "evidence": "Ran script: crafted id returned a row."
+  },
+  {
+   "statement": "Migration float rounding corrupts timestamps",
+   "status": "unknown",
+   "evidence": "Reasoned from float precision, not run."
+  },
+  {
+   "statement": "The existing test suite passes",
+   "status": "unknown",
+   "evidence": "Not run."
+  }
+ ]
+}

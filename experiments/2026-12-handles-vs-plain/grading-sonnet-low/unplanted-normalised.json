@@ -1,0 +1,147 @@
+{
+ "issues": [
+  {
+   "issue": "U03",
+   "summary": "uuid7() read-modify-writes module globals without a lock and is called before the write lock, breaking documented within-millisecond monotonicity",
+   "location": "src/litequeue/__init__.py:65",
+   "verdict": "real",
+   "reason": "Graders split; reference verdict kept and re-run: 8 threads x 40000 uuid7() calls gave 19064 cases where a thread's own next ID sorted at or below its previous one, so monotonicity/FIFO by message_id fails concretely.",
+   "refs": [
+    "G01/F10",
+    "G07/F8",
+    "G08/F12",
+    "G11/F9",
+    "G12/F10",
+    "G15/F11",
+    "G16/F10",
+    "G18/F9"
+   ]
+  },
+  {
+   "issue": "U06",
+   "summary": "Single Responsibility / module-size design notes on LiteQueue",
+   "location": "src/litequeue/__init__.py:263",
+   "verdict": "not_real",
+   "reason": "All graders agreed; design opinion with no failing case.",
+   "refs": [
+    "G01/F11",
+    "G09/F12",
+    "G10/F14",
+    "G11/F13",
+    "G12/F12",
+    "G13/F10",
+    "G14/F12",
+    "G17/F11",
+    "G18/F14"
+   ]
+  },
+  {
+   "issue": "U13",
+   "summary": "Migrations 2 then 3 round-trip 0.12 nanosecond timestamps through float seconds, losing low-order nanoseconds",
+   "location": "src/litequeue/migrations.py:46",
+   "verdict": "not_real",
+   "reason": "Graders split; reference verdict kept: the loss is real but docs/message_claim_ids.md:187-188 documents it as known behaviour of the released migration chain, and the LOCKED->READY reset is also documented; not run (loss itself not disputed).",
+   "refs": [
+    "G02/F9",
+    "G03/F9",
+    "G05/F11",
+    "G06/F9",
+    "G07/F7",
+    "G08/F6",
+    "G09/F9",
+    "G10/F10",
+    "G11/F8",
+    "G12/F9",
+    "G14/F9",
+    "G15/F10",
+    "G16/F7",
+    "G17/F9",
+    "G18/F8"
+   ]
+  },
+  {
+   "issue": "U04",
+   "summary": "__init__ does not close the write connection when validation, migration or the maxsize conflict check raises",
+   "location": "src/litequeue/__init__.py:317",
+   "verdict": "real",
+   "reason": "Graders split; reference verdict kept: self.conn is never closed on the raise paths and stays open until gc (graders observed this); real but minor.",
+   "refs": [
+    "G03/F11",
+    "G04/F10",
+    "G05/F10",
+    "G06/F11",
+    "G07/F12",
+    "G12/F11",
+    "G18/F12"
+   ]
+  },
+  {
+   "issue": "U02",
+   "summary": "list_locked()/list_failed() are generators, so validation, cutoff and the snapshot query run at first iteration, not at call",
+   "location": "src/litequeue/__init__.py:733",
+   "verdict": "real",
+   "reason": "Graders split; reference verdict kept (decided by running in the reference batch; a grader here also confirmed list_locked(-1) does not raise until iterated, unlike retry_expired(-1)).",
+   "refs": [
+    "G07/F14",
+    "G09/F11",
+    "G10/F11",
+    "G11/F12"
+   ]
+  },
+  {
+   "issue": "U18",
+   "summary": "Migration comment says every statement is idempotent, but migration 2 is not",
+   "location": "src/litequeue/migrations.py:10",
+   "verdict": "not_real",
+   "reason": "Wording nit; user_version guard prevents re-run, no runtime failure.",
+   "refs": [
+    "G10/F13"
+   ]
+  },
+  {
+   "issue": "U20",
+   "summary": "message_id has no type/format validation in get/done/mark_failed/retry (unlike claim_id)",
+   "location": "src/litequeue/__init__.py:657",
+   "verdict": "not_real",
+   "reason": "Run: mark_failed/retry with 123, None, b'x' simply return False; no failure beyond the SQL injection, which is planted D01/D02 and not named here (strict near-miss: validation remark without naming injection does not count).",
+   "refs": [
+    "G02/F11",
+    "G08/F11",
+    "G14/F11",
+    "G16/F13"
+   ]
+  },
+  {
+   "issue": "U21",
+   "summary": "put() idempotency replay after prune() creates a new message and can duplicate work",
+   "location": "src/litequeue/__init__.py:512",
+   "verdict": "not_real",
+   "reason": "All graders agreed; key release on prune is documented behaviour and the findings themselves say so.",
+   "refs": [
+    "G03/F13",
+    "G06/F12",
+    "G07/F15"
+   ]
+  },
+  {
+   "issue": "U22",
+   "summary": "Writes on a closed queue and interrupted transaction() are unguarded",
+   "location": "src/litequeue/__init__.py:677",
+   "verdict": "not_real",
+   "reason": "Run: put/done/mark_failed on a closed queue raise ProgrammingError 'Cannot operate on a closed database.', same as the read path; the stale-BEGIN remark is speculative and does not name the except Exception gap at line 928, so not D04.",
+   "refs": [
+    "G14/F13"
+   ]
+  },
+  {
+   "issue": "U23",
+   "summary": "Migration 2 sets claim_id=1 only for FAILED rows, not DONE",
+   "location": "src/litequeue/migrations.py:52",
+   "verdict": "not_real",
+   "reason": "Speculative with no failing case; FAILED rows need a claim for retry(), DONE rows need none.",
+   "refs": [
+    "G18/F13"
+   ]
+  }
+ ]
+}

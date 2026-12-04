@@ -1,0 +1,18 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "get() line 662 interpolates message_id into SELECT, injection returns unrelated rows."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "done() line 683 interpolates message_id into UPDATE, crafted id completes other messages."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune(include_failed=False) line 885 deletes READY and LOCKED rows."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 uses _close_state_lock, so it runs inside another thread's transaction and is rolled back."},
+{"id": "F5", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures a single digit, so multi-digit maxsize is truncated on reopen."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of time_ns() integer nanoseconds."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the count."},
+{"id": "F8", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 truthiness check lets maxsize=0 bypass the conflict check on reopen."},
+{"id": "F9", "match": "D04", "unplanted": null, "citation_ok": true, "note": "transaction() line 928 catches only Exception; KeyboardInterrupt skips rollback and leaves the transaction open."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction line 585 orders by rowid while peek()/_pop_returning order by message_id."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Confirmed: LiteQueue(':memory:') constructs and put() works but qsize() raises 'no such table: Queue'; README says file-backed only, yet the constructor does not reject it (minor, pre-existing)."},
+{"id": "F12", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked() line 741 uses inclusive <=, inconsistent with retry_expired()'s strict <."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Generator semantics defer validation (confirmed), but no documented contract requires eager validation; this is a design choice, not a defect."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7() read-modify-writes module globals with no lock and is called before the write lock at 524/527; a preempted write-back can lower the counter and break per-thread monotonic ID order (rare race, pre-existing)."},
+{"id": "F15", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Confirmed pop() inside queue.transaction() raises OperationalError, but no doc promises pop joins a caller transaction (only keyed put is documented to); this is a missing feature that fails loudly."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "self.conn opened at 317 is not closed when the ValueErrors at 345/366 or migrations raise; a real but minor resource leak until GC."}
+]}

@@ -1,0 +1,13 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune include_failed=False branch at line 885 deletes READY and LOCKED rows."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Argues and reproduces injection in get() at 662; it also names done() at 683 (D01), but a finding matches at most one defect."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Single-digit regex at 436 truncates multi-digit stored maxsize on reopen."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of integer nanoseconds at 715."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the count at 816."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() holds _close_state_lock instead of the write lock and can interleave with another thread's transaction."},
+{"id": "F7", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction orders by rowid at 585, so pop can differ from peek/_pop_returning message_id order."},
+{"id": "F8", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Cites list_locked <= at 741 and says it is inconsistent with retry_expired's strict < at 811."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; running the 2->3 round-trip in SQLite turned ...968123 ns into ...968192 ns, so sub-microsecond precision is really lost (minor)."},
+{"id": "F10", "match": "D08", "unplanted": null, "citation_ok": true, "note": "maxsize=0 is falsy and skips the conflict check at 362."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Missing-validation remark with no concrete failing case beyond the injection already covered by D01/D02; parameterised paths bind any value safely."}
+]}

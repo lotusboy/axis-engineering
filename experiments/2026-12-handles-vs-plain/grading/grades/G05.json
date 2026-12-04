@@ -1,0 +1,18 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and shows message_id interpolated into the SELECT, disclosing other rows."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 and shows injection marking many LOCKED messages DONE."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 include_failed=False branch and says READY and LOCKED rows are deleted."},
+{"id": "F4", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772 using _close_state_lock instead of the write lock, so it joins and is rolled back with another thread's transaction."},
+{"id": "F5", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 using time.time() float seconds instead of time_ns() integer nanoseconds."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 returning rowcount > 0 (bool) instead of the count."},
+{"id": "F7", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex on line 436 and says a single digit is captured so multi-digit maxsize is truncated on reopen; line 362 citation is extra."},
+{"id": "F8", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at line 362 and says maxsize=0 is falsy and bypasses the conflict check on reopen."},
+{"id": "F9", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741 using <= while retry_expired uses strict <."},
+{"id": "F10", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Points at transaction() line 928 and says BaseException skips rollback, leaving the transaction open and later writes lost."},
+{"id": "F11", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction() line 585 ORDER BY rowid versus message_id in peek() and _pop_returning."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; reproduced: with maxsize=1, retry() returns a message to READY and qsize becomes 2, contradicting the docstring and README that maxsize limits ready messages (minor, pre-existing design gap)."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Generator behaviour is accurate and matches the Iterator return annotation; deferred validation breaks no stated contract, so this is a design remark rather than a defect."},
+{"id": "F14", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Speculative and unreproduced; concurrent puts have no defined ordering contract and uniqueness is preserved, so no concrete failure is shown."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; accurate that __init__ does not close self.conn when validation, migration or the maxsize check raises, a minor resource leak until garbage collection."},
+{"id": "F16", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Self-described Single Responsibility observation, not a defect."}
+]}

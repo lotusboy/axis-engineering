@@ -1,0 +1,12 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY/LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in both get() (662) and done() (683); matched to D01 because it argues done() can mark other rows done; also describes D02."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of integer nanoseconds."},
+{"id": "F4", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the int count."},
+{"id": "F5", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures a single digit, truncating multi-digit stored maxsize."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 uses _close_state_lock instead of _write_connection_lock and can run inside another thread's transaction."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Conflict check at line 362 is skipped for falsy maxsize=0 on reopen."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction line 585 orders by rowid while peek/_pop_returning order by message_id."},
+{"id": "F9", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Cites list_locked line 741 using <= versus retry_expired's strict <, the boundary inconsistency."},
+{"id": "F10", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Write connection is not closed explicitly on a constructor ValueError, but CPython closes it on dealloc (no ResourceWarning on 3.12, no lock held since the transaction rolls back), and the read pool is not yet created at those raise points, so no concrete failure."}
+]}

@@ -1,0 +1,15 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY/LOCKED rows are deleted."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in get() line 662 (D02) and also in done() line 683 (D01); matched to D02, the first-cited, D01 noted."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed line 715 uses time.time() float seconds instead of integer ns."},
+{"id": "F4", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit; maxsize 12 reopens as 1."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 uses _close_state_lock instead of _write_connection_lock, so it is not serialized with open transactions on the shared connection."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired line 816 returns rowcount > 0 (bool) instead of the documented int count."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 truthiness test lets maxsize=0 bypass the conflict check on reopen."},
+{"id": "F8", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked line 741 uses <= while retry_expired uses <, inconsistent at the boundary."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; ns->float seconds->ns round trip in migrations 2/3 does lose low digits (checked: 1796403233336915123 comes back 77 ns off), a real but minor precision loss."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Says _pop_transaction (line 585/586) orders by rowid while _pop_returning/peek order by message_id, so delivery order differs."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Restates the root cause of D01/D02 (unvalidated, interpolated message_id) at the get/done signatures rather than the changed SQL lines; F2 already covers it, so no separate match."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design/style opinion about class size with no concrete failure."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": false, "note": "Speculative: closed-queue writes raise sqlite3.ProgrammingError, the same error the read path raises deliberately (checked); does not cite transaction() line 928 or name the except Exception/BaseException gap, so not D04, and line 495 (put) does not show a stale BEGIN."}
+]}

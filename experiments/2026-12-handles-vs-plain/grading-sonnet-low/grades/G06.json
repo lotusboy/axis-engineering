@@ -1,0 +1,14 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch (line 885) and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in get() (line 662) with a reproduced row disclosure; it also describes the same injection in done() at line 683 (D01), but a finding matches at most one defect."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of integer nanoseconds for done_time; line 716 is within 3 of the changed line 715."},
+{"id": "F4", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Says the regex at line 436 captures one digit, so a multi-digit maxsize is truncated on reopen."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() takes _close_state_lock instead of _write_connection_lock and can run inside another thread's open transaction."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the documented count."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "maxsize=0 is falsy, so the reopen conflict check at line 362 is skipped."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction orders by rowid (line 585) while peek and _pop_returning order by message_id."},
+{"id": "F9", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The precision loss and the reset of locked rows to READY are both documented, intended behaviour (docs/message_claim_ids.md lines 187-195, README line 300), and the migrations are unchanged from the original."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked uses <= at line 741 while retry_expired uses a strict <, so they disagree at the boundary."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified: when __init__ raises (unsupported table), the sqlite connection stays open until gc.collect() runs; a real but minor resource leak, and pre-existing."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": false, "note": "The finding contradicts itself, and the only concrete case it gives (a replay after prune creates a new message) is documented behaviour; line 512 is only the dedupe return and does not show a defect."}
+]}

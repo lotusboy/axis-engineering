@@ -1,0 +1,13 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch line 885 and says READY/LOCKED rows are deleted."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Argues most directly (with reproduction) for injection in get() line 662; also names done() line 683 injection (D01), which counts only once per rule."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures a single digit, so multi-digit maxsize is truncated on reopen."},
+{"id": "F4", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired line 816 returns rowcount > 0 (bool) instead of the documented count."},
+{"id": "F5", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed line 715 uses time.time() float seconds instead of integer nanoseconds."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry line 772 holds _close_state_lock instead of _write_connection_lock, so it can interleave with another thread's transaction."},
+{"id": "F7", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked line 741 uses <= while retry_expired uses <, inconsistent at the boundary."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction ORDER BY rowid (line 585, cited 586 within statement) differs from peek/_pop_returning message_id order."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Conflict check at line 362 is falsy for maxsize=0, so reopen with 0 bypasses the conflict check."},
+{"id": "F10", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Lines 65 and 524 show unlocked globals and the call before the lock, but no concrete failure: duplicates need a 32-bit random tail collision and concurrent puts have no defined order anyway; speculative."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design/structure opinion about module size, not a defect; cited lines do show uuid7 and LiteQueue in one module."}
+]}

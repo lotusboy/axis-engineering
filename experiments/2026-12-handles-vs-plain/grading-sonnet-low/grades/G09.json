@@ -1,0 +1,14 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 and says include_failed=False deletes READY and LOCKED rows."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation into the UPDATE in done() (line 683) and its write-path impact; it also covers get() line 662, which is D02, but a finding matches at most one defect."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit, so a multi-digit stored maxsize is truncated on reopen."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed line 715 uses time.time() float seconds instead of time_ns() for done_time."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired line 816 returns rowcount > 0 (bool) instead of the documented count."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 holds _close_state_lock instead of _write_connection_lock and can interleave with another thread's transaction on the shared connection."},
+{"id": "F7", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked line 741 uses <= and is inconsistent with retry_expired's strict < at the boundary."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction line 585 orders by rowid while _pop_returning/peek order by message_id, so pop may differ from peek."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Pre-existing migrations 2/3 round-trip ns timestamps through float seconds; a run shows a value shifted by 11 ns, so precision loss is real but small (the claim-fencing remark is muddled)."},
+{"id": "F10", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 uses truthiness, so maxsize=0 on reopen bypasses the conflict check."},
+{"id": "F11", "match": null, "unplanted": "real", "citation_ok": true, "note": "Confirmed by running: list_locked(-1) does not raise until iterated because the method is a generator; minor pre-existing issue."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Architecture/style opinion with no concrete failing case; line 263 is the LiteQueue class."}
+]}

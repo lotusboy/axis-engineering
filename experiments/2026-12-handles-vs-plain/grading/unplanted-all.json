@@ -1,0 +1,1242 @@
+[
+  {
+    "ref": "G01/F11",
+    "title": "maxsize is not enforced when retry()/retry_expired() return messages to READY",
+    "locations": [
+      "src/litequeue/__init__.py:377-383",
+      "src/litequeue/__init__.py:773-790",
+      "src/litequeue/__init__.py:804-814"
+    ],
+    "description": "README.md:173 says maxsize limits the number of ready messages. The limit is a BEFORE INSERT trigger only, and retries are UPDATEs, so the ready backlog can exceed maxsize. qsize() then exceeds maxsize and full() stays True longer than expected. This may be intentional (a retry should not be refused), but the documentation does not say so.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: maxsize trigger is BEFORE INSERT only, so retry() pushed ready count to 2 with maxsize=1, contradicting README 'maxsize limits the number of ready messages'; minor and possibly intentional."
+  },
+  {
+    "ref": "G01/F13",
+    "title": "list_locked() and list_failed() are generators, so validation, the cutoff clock and the closed-queue check are deferred to first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:723-747",
+      "src/litequeue/__init__.py:749-761"
+    ],
+    "description": "Because the bodies contain yield, nothing runs at call time. q.list_locked(-1) returns a generator without error; the ValueError appears only on iteration, possibly far from the bad call. The cutoff is computed at first next(), not at call time, although the docstring describes a snapshot. A closed-queue error is deferred the same way. retry_expired() validates on call.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: list_locked(-1) returns a generator and raises ValueError only on iteration, and the cutoff is taken at first next(); minor API issue."
+  },
+  {
+    "ref": "G01/F14",
+    "title": "uuid7() mutates module globals without a lock, and put() generates the ID before taking the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65-98",
+      "src/litequeue/__init__.py:524-527"
+    ],
+    "description": "uuid7() reads and writes _last_timestamp_v7 and _last_counter_v7 with no lock. Concurrent threads can read the same counter, so the docstring claim of monotonicity within a millisecond does not hold across threads. Separately, _insert_message generates message_id at line 524 before taking _write_connection_lock at line 527, so the thread with the smaller ID can insert second. pop() and peek() order by message_id, so FIFO across threads is approximate. Uniqueness still holds: the 32-bit random tail and the unique index make a collision very unlikely and it would surface as IntegrityError.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7() mutates module globals without a lock and _insert_message generates the ID before taking the write lock (lines 524-527), so cross-thread ID order can differ from insert order; minor, with a measured counter reuse."
+  },
+  {
+    "ref": "G01/F15",
+    "title": "__init__ leaves the write connection open when validation, migration or the maxsize check fails",
+    "locations": [
+      "src/litequeue/__init__.py:317-372"
+    ],
+    "description": "If the unsupported-table check (lines 342-353), apply_migrations (line 357) or the maxsize conflict (line 366) raises, self.conn is never closed by LiteQueue. It is closed only when the half-built object is garbage-collected (ResourceWarning; on non-refcounting interpreters the handle may linger). A try/except that closes self.conn before re-raising would fix it.",
+    "grader_verdict": "real",
+    "grader_note": "No try/except around __init__ validation; a ValueError on an extra table leaves self.conn open until garbage collection; minor resource leak."
+  },
+  {
+    "ref": "G01/F16",
+    "title": "LiteQueue(':memory:') is accepted, but every read fails with 'no such table'",
+    "locations": [
+      "src/litequeue/__init__.py:405"
+    ],
+    "description": "Each read-pool connection opens its own private ':memory:' database, which has no Queue table. Trigger: LiteQueue(':memory:') and put() succeed, then peek()/get()/counts raise OperationalError: no such table: Queue. The README only promises file-backed sharing, so this is an unclear failure rather than a broken promise. Rejecting ':memory:' in __init__ with a clear ValueError would fix it.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: LiteQueue(':memory:') accepts put() but peek() raises 'no such table: Queue' because each pool connection opens its own memory database."
+  },
+  {
+    "ref": "G01/F17",
+    "title": "LiteQueue concentrates schema validation, migrations, connection pooling, delivery transitions and metrics in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263-962"
+    ],
+    "description": "Single Responsibility note, not a defect. Each write method open-codes its own lock choice, parameter binding and clock. That is how F1, F2, F4 and F5 arose. A single private write helper (write lock + bound parameters + time_ns) would remove that class of bug.",
+    "grader_verdict": "not_real",
+    "grader_note": "Self-described design note (single responsibility), not a defect with a failing case."
+  },
+  {
+    "ref": "G02/F12",
+    "title": "Legacy draft-format message IDs sort after all new UUIDv7 IDs, so pre-upgrade backlog is delivered last or starves",
+    "locations": [
+      "src/litequeue/__init__.py:566",
+      "src/litequeue/__init__.py:652",
+      "README.md:311"
+    ],
+    "description": "pop() and peek() order by message_id text. New RFC 9562 IDs currently start with '01', which sorts before the draft-format IDs shown in the README ('063e95f1-...'). Ready messages left from before the upgrade are delivered only after every newer message; under steady load they are never delivered. README line 311 says draft-format IDs 'remain supported without migration'.",
+    "grader_verdict": "real",
+    "grader_note": "Not D06 (cites message_id ordering at 566/652, not rowid at 585); reproduced: a draft-format '063e...' READY row pops after new '01...' UUIDv7 rows, so legacy backlog is delivered last despite README's 'remain supported'."
+  },
+  {
+    "ref": "G02/F13",
+    "title": "pop() inside queue.transaction() always fails and rolls back the caller's transaction",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:923"
+    ],
+    "description": "A caller who wraps pop() in queue.transaction() to combine a claim with other writes gets sqlite3.OperationalError, because pop() issues BEGIN on a connection already in a transaction. The error propagates and rolls back the caller's transaction. put() handles this case through _immediate_transaction_if_needed (line 899); pop() does not.",
+    "grader_verdict": "not_real",
+    "grader_note": "Reproduced that pop() inside queue.transaction() raises, but nesting pop in an explicit transaction is not a documented contract; this is a missing feature, not a defect."
+  },
+  {
+    "ref": "G02/F14",
+    "title": "retry() and retry_expired() can push the ready backlog above maxsize",
+    "locations": [
+      "src/litequeue/__init__.py:378",
+      "src/litequeue/__init__.py:775",
+      "src/litequeue/__init__.py:807"
+    ],
+    "description": "The capacity trigger fires only BEFORE INSERT. retry() and retry_expired() move rows back to READY with UPDATE, so a full queue can exceed maxsize. README line 173 says maxsize limits the number of ready messages.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: with maxsize=1, retry() makes ready_count() 2 because the trigger is BEFORE INSERT only, contradicting README's 'maxsize limits the number of ready messages'."
+  },
+  {
+    "ref": "G02/F15",
+    "title": "':memory:' databases fail on first read because each pooled reader opens its own private database",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:405"
+    ],
+    "description": "With LiteQueue(':memory:'), the write connection and the ten read connections each open a separate in-memory database. put() succeeds, then qsize() raises 'no such table: Queue'. Nothing rejects this filename up front.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: LiteQueue(':memory:') accepts put() then qsize() raises 'no such table'; README scopes support to file-backed queues, but nothing rejects ':memory:', so this is a minor real issue."
+  },
+  {
+    "ref": "G02/F16",
+    "title": "list_locked() and list_failed() defer validation and the snapshot to first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:747",
+      "src/litequeue/__init__.py:752"
+    ],
+    "description": "Both are generator functions, so their bodies run only on the first next(). list_locked(-1) returns a generator without error; the ValueError appears only when it is iterated. The cutoff and the query run at iteration time, not call time, so the 'snapshot' is taken later than the call. retry_expired() validates eagerly.",
+    "grader_verdict": "not_real",
+    "grader_note": "The generator really does defer validation until iteration (reproduced), but this is an API-design remark with no concrete wrong result."
+  },
+  {
+    "ref": "G02/F17",
+    "title": "Makefile test and test-docker targets name a test file that does not exist",
+    "locations": [
+      "Makefile:30",
+      "Makefile:35"
+    ],
+    "description": "make test-docker runs tests/test_sqlite_versions.py, which is absent, so the target fails. The SQLite < 3.35 path (_pop_transaction) therefore has no compatibility coverage, which is how F11 goes unnoticed.",
+    "grader_verdict": "cant_tell",
+    "grader_note": "The Makefile names tests/test_sqlite_versions.py, which is absent from this copy; the answer key implies the file exists in the reviewed repo and was only stripped from the grading copy."
+  },
+  {
+    "ref": "G02/F18",
+    "title": "uuid7() mutates module globals without a lock and is called outside the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (race not reproduced by either review or by me). Two threads calling put() in the same millisecond can read the same _last_counter_v7 and emit the same counter with different random tails. Per-millisecond monotonicity is then lost, and FIFO order by message_id follows the random tail. IDs stay unique with high probability.",
+    "grader_verdict": "not_real",
+    "grader_note": "Speculative race, not reproduced; IDs stay unique, and puts from two threads in the same millisecond have no defined order to break."
+  },
+  {
+    "ref": "G02/F19",
+    "title": "Constructor leaks the open write connection when it raises",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "self.conn is opened before the unsupported-table check, the migrations and the maxsize-conflict check. When any of these raises, nothing closes the connection, so a file handle stays open until garbage collection.",
+    "grader_verdict": "real",
+    "grader_note": "self.conn opens at 317 and the raises at 345/366 never close it; the self.pop bound-method cycle delays cleanup until GC. A real but very minor resource leak (its gc-based reproduction was inconclusive)."
+  },
+  {
+    "ref": "G02/F20",
+    "title": "README says make publish bumps the version; the target does not",
+    "locations": [
+      "README.md:284",
+      "Makefile:55"
+    ],
+    "description": "A maintainer following the README would re-upload the same version number, which PyPI rejects.",
+    "grader_verdict": "real",
+    "grader_note": "README 283-285 says make publish bumps the version; the Makefile publish target does not call bump. A real documentation mismatch."
+  },
+  {
+    "ref": "G02/F21",
+    "title": "Write connection uses synchronous=NORMAL in WAL mode, which the 'persistent queue' wording does not mention",
+    "locations": [
+      "src/litequeue/__init__.py:395"
+    ],
+    "description": "INFERENCE (not tested). In WAL mode with synchronous=NORMAL, the most recent committed transactions can be lost on power failure or OS crash (not on an application crash). A put() or done() reported as committed may vanish. This is a valid trade-off but is undocumented.",
+    "grader_verdict": "not_real",
+    "grader_note": "synchronous=NORMAL with WAL is a deliberate durability trade-off; the finding is a documentation remark with no failing case."
+  },
+  {
+    "ref": "G03/F12",
+    "title": "Ordering by message_id puts legacy draft-format messages behind every new message",
+    "locations": [
+      "src/litequeue/__init__.py:566",
+      "src/litequeue/__init__.py:652",
+      "README.md:311"
+    ],
+    "description": "README.md:311 says existing draft-format IDs 'remain supported without migration'. Draft-format IDs (prefix 063e...) sort lexicographically after RFC 9562 IDs generated now (prefix 01a2...). Because pop() and peek() order by message_id, every pre-0.10 READY message is delivered only after all newer messages. Under steady load old messages may starve; the starvation part is INFERENCE.",
+    "grader_verdict": "real",
+    "grader_note": "Original code, not planted; verified by running: a legacy draft-format READY row inserted before a new put() is peeked after it, so legacy IDs lose FIFO position."
+  },
+  {
+    "ref": "G03/F13",
+    "title": "list_locked() and list_failed() defer validation and the snapshot to first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:752"
+    ],
+    "description": "Both methods are generator functions, so their bodies, including threshold validation and the cutoff time, run only on the first next(). list_locked(-1) returns a generator without error, and the ValueError appears only when iterated. The snapshot the docstring promises is taken at iteration time, not call time. retry_expired() validates eagerly, which is inconsistent.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; list_locked/list_failed are generators, so validation and the documented snapshot are deferred to first iteration (minor but concrete)."
+  },
+  {
+    "ref": "G03/F14",
+    "title": "pop() cannot be called inside an explicit queue.transaction(), unlike put()",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:907"
+    ],
+    "description": "put() joins a caller-owned transaction through _immediate_transaction_if_needed. _pop_returning and _pop_transaction always issue BEGIN IMMEDIATE, so pop() inside queue.transaction() raises OperationalError. The README presents transaction() as the way to group work and does not say pop() is excluded.",
+    "grader_verdict": "not_real",
+    "grader_note": "pop() raising inside transaction() is true but README/docs never say pop joins a caller transaction; this is a missing feature, not a defect."
+  },
+  {
+    "ref": "G03/F15",
+    "title": "LiteQueue constructor leaks the write connection when validation fails",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "self.conn is opened before the unsupported-table check and the maxsize-conflict check. When either raises ValueError, nothing closes the connection, so the file handle stays open until garbage collection. Python 3.13+ emits ResourceWarning for this.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; self.conn opened at line 317 is never closed when the unsupported-table or maxsize-conflict ValueError is raised (minor resource leak)."
+  },
+  {
+    "ref": "G03/F16",
+    "title": "Makefile test targets reference tests/test_sqlite_versions.py, which does not exist",
+    "locations": [
+      "Makefile:30",
+      "Makefile:35"
+    ],
+    "description": "'make test-docker' points pytest at a missing file and fails; 'make test' ignores a missing file. The SQLite < 3.35 path (_pop_transaction) therefore has no compatibility test in this tree, which is how F11 goes unnoticed.",
+    "grader_verdict": "real",
+    "grader_note": "Makefile lines 30 and 35 reference tests/test_sqlite_versions.py, which is absent from this tree (likely an artifact of the review copy, but true of the code as given)."
+  },
+  {
+    "ref": "G03/F17",
+    "title": "uuid7() updates module state without a lock, and IDs are generated outside the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (race not reproduced by either review or by me). _last_timestamp_v7 and _last_counter_v7 are read and written by concurrent put() calls with no lock, and _insert_message calls uuid7() before taking _write_connection_lock (line 527). Two threads in the same millisecond can produce the same counter, and rows can commit in an order different from message_id order. That breaks the docstring's monotonicity claim and the FIFO order pop() relies on. IDs stay unique with very high probability because of the 32-bit random tail.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; checked by running uuid7() from 8 threads with a tiny switch interval: 35066 of 240000 IDs shared timestamp+counter, so the unlocked globals break within-millisecond monotonicity."
+  },
+  {
+    "ref": "G03/F18",
+    "title": "README says 'make publish' bumps the minor version; the publish target does not",
+    "locations": [
+      "README.md:284",
+      "Makefile:55"
+    ],
+    "description": "README.md:283-285 says the publish target runs the tests, bumps the minor version, builds and uploads. The publish target runs test, build and uv publish only; bump is a separate target. A maintainer following the README re-uploads the current version number, which PyPI rejects.",
+    "grader_verdict": "real",
+    "grader_note": "README says make publish bumps the minor version; the Makefile publish target has no bump step (doc/build mismatch)."
+  },
+  {
+    "ref": "G03/F19",
+    "title": "The test suite passes (185) while F1-F8 are live",
+    "locations": [
+      "tests/test_message_claim_ids.py:104",
+      "tests/test_idempotency.py:244"
+    ],
+    "description": "No test covers prune(include_failed=False) with READY or LOCKED rows, quotes or SQL in message_id, mark_failed timestamp units, multi-digit maxsize, BaseException inside transaction(), or retry() under a concurrent transaction. retry_expired tests compare with == 1 and == 0, which a bool satisfies.",
+    "grader_verdict": "not_real",
+    "grader_note": "Meta remark about test coverage gaps, not a separate code defect; cited test lines do show == 1 and a prune test with no READY/LOCKED rows."
+  },
+  {
+    "ref": "G04/F11",
+    "title": "':memory:' databases are accepted, but every read fails because each pooled read connection opens its own empty database",
+    "locations": [
+      "src/litequeue/__init__.py:405",
+      "src/litequeue/__init__.py:316"
+    ],
+    "description": "The write connection and the ten read connections each call sqlite3.connect(filename). For ':memory:' each connection gets a separate private database. put() succeeds on the write connection; peek(), get(), counts and list_* fail with 'no such table: Queue'. The constructor does not reject in-memory databases, so the failure appears only at the first read.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: LiteQueue(':memory:').put succeeds, then peek() raises 'no such table: Queue', because each pooled read connection opens its own empty database."
+  },
+  {
+    "ref": "G04/F12",
+    "title": "pop() cannot run inside an explicit queue.transaction(): it issues a nested BEGIN",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:923"
+    ],
+    "description": "transaction() always executes BEGIN, even when the current thread already owns a transaction (the RLock lets it in). pop() inside `with q.transaction()` raises OperationalError and the outer transaction rolls back. put() has a guard for this case (_immediate_transaction_if_needed, line 899); pop() does not. The failure is loud, so it does not mislead. [term]'s claim that a README pattern relies on this was not confirmed: README lines 189-191 describe explicit transactions but show no pop() inside one.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: pop() inside q.transaction() raises 'cannot start a transaction within a transaction'; put() has a guard for this case and pop() does not. Minor."
+  },
+  {
+    "ref": "G04/F13",
+    "title": "uuid7() mutates module-level counter state without a lock, so concurrent producers emit duplicate timestamp+counter values",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "_insert_message() calls uuid7() at line 524, before it takes _write_connection_lock at line 527. uuid7() reads and writes _last_timestamp_v7/_last_counter_v7 non-atomically. Concurrent put() calls from several threads can reuse a counter value within one millisecond. The IDs stay unique only through the 32-bit random tail, and the documented within-millisecond monotonic order that pop() and peek() rely on is lost.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: 8 threads calling uuid7() produced 33300 distinct timestamp+counter prefixes out of 160000, so the unlocked global counter state races. Minor, because the random tail keeps IDs unique."
+  },
+  {
+    "ref": "G04/F15",
+    "title": "list_locked() and list_failed() are generators, so validation and the read are deferred until iteration",
+    "locations": [
+      "src/litequeue/__init__.py:723",
+      "src/litequeue/__init__.py:749"
+    ],
+    "description": "Both methods contain `yield`, so nothing runs at call time. list_locked(-1) returns a generator without raising; the ValueError appears only on iteration. The 'snapshot' cutoff is taken at first iteration, not at call time, and a generator first iterated after close() fails then.",
+    "grader_verdict": "not_real",
+    "grader_note": "Lazy validation in generator methods is real behaviour, but it is a design choice consistent with the Iterator return type, not a defect with a failing contract."
+  },
+  {
+    "ref": "G04/F16",
+    "title": "retry() and retry_expired() can push the ready backlog above maxsize",
+    "locations": [
+      "src/litequeue/__init__.py:378",
+      "src/litequeue/__init__.py:775"
+    ],
+    "description": "The capacity trigger fires BEFORE INSERT only. Moving LOCKED or FAILED messages back to READY is an UPDATE, so ready_count can exceed maxsize. README line 173 describes maxsize as a limit on ready messages.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: maxsize=1, then retry() returned True and ready_count became 2, which contradicts the README's 'maxsize limits the number of ready messages'. Minor."
+  },
+  {
+    "ref": "G04/F17",
+    "title": "Constructor leaks the write connection when it rejects a database",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345"
+    ],
+    "description": "If the unsupported-table check, the migrations or the maxsize conflict check raises, self.conn is never closed. A caller that retries opening in a loop accumulates open handles until garbage collection.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: the constructor raised ValueError on a database with table 'other', and the recorded write connection was still open afterwards. Minor resource leak."
+  },
+  {
+    "ref": "G04/F18",
+    "title": "Message docstring says a ready message has claim ID 0 until first delivery, but retried ready messages keep a non-zero claim ID",
+    "locations": [
+      "src/litequeue/__init__.py:126"
+    ],
+    "description": "retry() and retry_expired() do not reset claim_id. A READY message that was retried keeps its last claim ID. The docstring sentence is true only for never-delivered messages and can mislead callers who treat claim_id == 0 as 'ready'.",
+    "grader_verdict": "not_real",
+    "grader_note": "The docstring says claim ID is 0 'until its first delivery'. A retried message has already been delivered once, so claim_id 1 is consistent with the docstring."
+  },
+  {
+    "ref": "G04/F19",
+    "title": "Makefile test-docker target runs tests/test_sqlite_versions.py, which does not exist",
+    "locations": [
+      "Makefile:35",
+      "Makefile:30"
+    ],
+    "description": "`make test-docker` fails with no such file. The SQLite < 3.35 path (_pop_transaction, F10) has no automated coverage in this tree.",
+    "grader_verdict": "not_real",
+    "grader_note": "Makefile:35 does name tests/test_sqlite_versions.py. That file exists in the source project and was left out of the review copy, so this is not a defect in the code."
+  },
+  {
+    "ref": "G05/F12",
+    "title": "maxsize is not enforced when retry()/retry_expired() return messages to READY",
+    "locations": [
+      "src/litequeue/__init__.py:377-383",
+      "src/litequeue/__init__.py:773-790",
+      "src/litequeue/__init__.py:804-814"
+    ],
+    "description": "README.md:173 says maxsize limits the number of ready messages. The limit is a BEFORE INSERT trigger only, and retries are UPDATEs, so the ready backlog can exceed maxsize. qsize() then exceeds maxsize and full() stays True longer than expected. Possibly intentional (retries must not be refused), but the documentation does not say so.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; reproduced: with maxsize=1, retry() returns a message to READY and qsize becomes 2, contradicting the docstring and README that maxsize limits ready messages (minor, pre-existing design gap)."
+  },
+  {
+    "ref": "G05/F13",
+    "title": "list_locked() and list_failed() are generators, so argument validation and the cutoff time are deferred until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:723-747",
+      "src/litequeue/__init__.py:749-761"
+    ],
+    "description": "Because the bodies contain yield, list_locked(-1) returns a generator without raising; the ValueError appears only on iteration, far from the bad call. The cutoff is computed at first next(), not at call time, so a snapshot taken now and iterated later uses a later clock. The docstrings say 'Return claims' and describe a snapshot, implying eager evaluation. After close(), iteration raises ProgrammingError rather than the call.",
+    "grader_verdict": "not_real",
+    "grader_note": "Generator behaviour is accurate and matches the Iterator return annotation; deferred validation breaks no stated contract, so this is a design remark rather than a defect."
+  },
+  {
+    "ref": "G05/F14",
+    "title": "uuid7() mutates module globals without a lock, and put() generates the ID before taking the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65-98",
+      "src/litequeue/__init__.py:524-527"
+    ],
+    "description": "INFERENCE (not reproduced; timing-dependent). Two threads calling put() in the same millisecond can both read the same _last_counter_v7 and emit IDs with the same counter, so message_id is no longer monotonic within the process. Separately, message_id is generated at line 524 before _write_connection_lock is taken at line 527, so the thread that generates the smaller ID can insert second. Pop order is ORDER BY message_id, so FIFO across threads is approximate. Uniqueness is still protected by the 32 random tail bits and the unique index, so a collision would surface as IntegrityError, not as silent duplication.",
+    "grader_verdict": "not_real",
+    "grader_note": "Speculative and unreproduced; concurrent puts have no defined ordering contract and uniqueness is preserved, so no concrete failure is shown."
+  },
+  {
+    "ref": "G05/F15",
+    "title": "__init__ leaves the write connection open when validation or migration fails",
+    "locations": [
+      "src/litequeue/__init__.py:317-357"
+    ],
+    "description": "INFERENCE (code reading). If the unsupported-table check (line 342-353), apply_migrations (line 357) or the maxsize conflict (line 366) raises, self.conn stays open and is only closed when the half-built object is garbage-collected (ResourceWarning; on non-refcounting interpreters the file handle may linger and hold locks). A try/except that closes self.conn before re-raising would fix it.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; accurate that __init__ does not close self.conn when validation, migration or the maxsize check raises, a minor resource leak until garbage collection."
+  },
+  {
+    "ref": "G05/F16",
+    "title": "LiteQueue concentrates schema validation, migration orchestration, connection pooling, delivery transitions and metrics in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263-962"
+    ],
+    "description": "Single Responsibility note, not a defect. The inconsistencies found above (different locks per writer in F4, different clocks in F5, different comparison operators in F9, different ordering in F11) are the kind that arise when each method re-implements its own SQL and locking. A single private _execute_write helper (write lock + bound parameters + time_ns) would remove the class of bug in F1, F2, F4 and F5 together.",
+    "grader_verdict": "not_real",
+    "grader_note": "Self-described Single Responsibility observation, not a defect."
+  },
+  {
+    "ref": "G06/F11",
+    "title": "list_locked() and list_failed() defer validation and the cutoff until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:749"
+    ],
+    "description": "Both methods are generator functions, so no code runs at call time. An invalid threshold_seconds (negative, NaN, wrong type) does not raise until the caller iterates. The cutoff is taken from time_ns() at first iteration, not at call time. A generator that is never iterated also hides the error.",
+    "grader_verdict": "real",
+    "grader_note": "Pre-existing generator behaviour; probe confirmed list_locked(-1) returns a generator and only raises ValueError on iteration, and the cutoff is taken lazily; minor but real."
+  },
+  {
+    "ref": "G06/F12",
+    "title": "':memory:' databases are broken because reads use separate connections",
+    "locations": [
+      "src/litequeue/__init__.py:404"
+    ],
+    "description": "Each pooled read connection opens database_filename on its own. For ':memory:', each connection gets a separate empty in-memory database without the Queue table. peek(), get(), the count methods and qsize() raise OperationalError. The constructor accepts the value without warning.",
+    "grader_verdict": "real",
+    "grader_note": "Probe confirmed LiteQueue(':memory:') accepts put() but peek() raises 'no such table: Queue' because each pooled read connection (line 404 loop) opens its own empty in-memory database."
+  },
+  {
+    "ref": "G06/F14",
+    "title": "uuid7() updates its monotonic state without a lock and is called outside the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "uuid7() does a read-modify-write on the globals _last_timestamp_v7 and _last_counter_v7 with no lock. _insert_message() calls it before taking _write_connection_lock. Concurrent producers in one process can read the same counter. The random tail keeps the IDs distinct, but the documented monotonicity within a millisecond is lost. Because pop orders by message_id, FIFO order between those messages becomes arbitrary.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7() read-modify-writes module globals with no lock (lines 65-66); a 4-thread probe with a tiny switch interval produced 17490 duplicate (timestamp, counter) pairs, so documented in-millisecond monotonicity is lost; practical impact is minor."
+  },
+  {
+    "ref": "G07/F9",
+    "title": "Startup race: table_exists is decided in one transaction and maxsize applied in a later one",
+    "locations": [
+      "src/litequeue/__init__.py:355",
+      "src/litequeue/__init__.py:357",
+      "src/litequeue/__init__.py:371-372"
+    ],
+    "description": "Problem: two processes opening a new database file at the same time can disagree about maxsize. Cause: table_exists is computed in the first transaction (line 355); migrations run outside it (line 357); the second transaction trusts the stale table_exists=False and uses the caller's value without comparing it to stored_maxsize, which it has just read (line 360). `CREATE TRIGGER IF NOT EXISTS` then does nothing. Failure chain: process A opens with maxsize=1 and creates the trigger -> process B, which saw no table, opens with maxsize=7 -> no conflict is raised -> B.maxsize=7, B.full() is False, but B's second put() fails with IntegrityError 'Max queue length reached: 1'. Fix: in the second transaction, always compare against stored_maxsize when a trigger exists.",
+    "grader_verdict": "real",
+    "grader_note": "Pre-existing startup race confirmed by running it: a competing open with maxsize=1 inside the migration window lets maxsize=7 open, full() is False, and the second put raises IntegrityError 'Max queue length reached: 1'."
+  },
+  {
+    "ref": "G07/F12",
+    "title": "list_locked() and list_failed() are generators, so threshold validation and the cutoff time are deferred until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:746-747"
+    ],
+    "description": "Problem: list_locked(-1) should raise immediately, as retry_expired(-1) does. Cause: the function body contains `yield`, so nothing runs until next() is called. Effect: invalid arguments are reported far from the call site, and the cutoff is computed at iteration time, not call time, so a caller that creates the iterator and iterates later gets a different snapshot than requested. Fix: validate and query in a plain function and return iter(list).",
+    "grader_verdict": "not_real",
+    "grader_note": "list_locked() is a generator so validation is deferred, which is true at line 733/746, but this is ordinary generator behaviour that breaks no documented contract; it is a design remark, not a defect."
+  },
+  {
+    "ref": "G07/F14",
+    "title": "uuid7() mutates module globals without a lock and ignores the module's time_ns clock",
+    "locations": [
+      "src/litequeue/__init__.py:65-98",
+      "src/litequeue/__init__.py:69",
+      "src/litequeue/__init__.py:31"
+    ],
+    "description": "Problem: the uuid7 docstring promises monotonicity within a millisecond, and README says one instance can be shared between threads. Cause: _last_timestamp_v7 and _last_counter_v7 are read and written without a lock, and put() calls uuid7() before taking _write_connection_lock (line 524 vs 527). Effect: two threads can read the same counter and both emit counter+1 in the same millisecond, so message_id order (which drives pop order) does not follow insertion order; uniqueness still relies on the 32-bit random tail. Also, line 30-31 says time_ns is 'the clock used for persisted message timestamps', but uuid7() calls time.time_ns() directly, so patching litequeue.time_ns does not move message_id timestamps. INFERENCE for the duplicate-counter interleaving (not forced in a test); the ordering inversions were observed (see F11 evidence).",
+    "grader_verdict": "cant_tell",
+    "grader_note": "Cited lines do show unlocked module globals and time.time_ns() in uuid7(), but the reviewer itself labels the duplicate-counter race an unforced inference and saw no duplicates; the observed ordering inversions come from uuid7() being called before the write lock, not shown to come from this race."
+  },
+  {
+    "ref": "G07/F15",
+    "title": "Write-lock discipline is repeated by hand in every method, which is how retry() got the wrong lock",
+    "locations": [
+      "src/litequeue/__init__.py:263",
+      "src/litequeue/__init__.py:677",
+      "src/litequeue/__init__.py:704",
+      "src/litequeue/__init__.py:772",
+      "src/litequeue/__init__.py:803",
+      "src/litequeue/__init__.py:878"
+    ],
+    "description": "Observation (Single Responsibility): LiteQueue combines schema validation, migration orchestration, capacity storage, a connection pool, locking policy and queue operations in one class, and each write method acquires its own lock inline. Because there is no single `_write(sql, params)` helper that owns the locking rule, one method (retry, F4) diverged without any test noticing. A single write helper, and a small settings component for maxsize instead of trigger-text parsing (F7), would remove both defect classes. This is a note, not a defect by itself.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design observation about inline lock acquisition and class size; the reviewer calls it a note, not a defect, and the only concrete defect it cites is already F4/D05."
+  },
+  {
+    "ref": "G08/F11",
+    "title": "In-memory (or any non-shared) database is accepted but every read fails",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:405"
+    ],
+    "description": "The write connection and each of the ten pooled read connections call sqlite3.connect() separately. For ':memory:' each connection gets its own private empty database, so the read connections have no Queue table. Construction and put() succeed, then get(), peek(), qsize() and all count methods raise. The constructor does not reject this case.",
+    "grader_verdict": "real",
+    "grader_note": "Confirmed: LiteQueue(':memory:') constructs and put() works but qsize() raises 'no such table: Queue'; README says file-backed only, yet the constructor does not reject it (minor, pre-existing)."
+  },
+  {
+    "ref": "G08/F13",
+    "title": "list_locked() and list_failed() are generators, so validation and errors are deferred",
+    "locations": [
+      "src/litequeue/__init__.py:723",
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:749"
+    ],
+    "description": "Both methods contain yield, so no code runs until iteration. An invalid threshold_seconds (for example a string or a negative number) does not raise at call time, and the snapshot is taken when iteration starts rather than when the method is called. A closed-queue error is also deferred.",
+    "grader_verdict": "not_real",
+    "grader_note": "Generator semantics defer validation (confirmed), but no documented contract requires eager validation; this is a design choice, not a defect."
+  },
+  {
+    "ref": "G08/F14",
+    "title": "uuid7() mutates module-global state without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "uuid7() reads and writes _last_timestamp_v7/_last_counter_v7 without synchronization, and _insert_message calls it before taking the write lock. Concurrent put() calls from threads sharing one instance can interleave so that a later write-back lowers the stored counter. Later IDs can then sort before earlier ones, which breaks the per-millisecond monotonicity that FIFO pop order (ORDER BY message_id) relies on.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7() read-modify-writes module globals with no lock and is called before the write lock at 524/527; a preempted write-back can lower the counter and break per-thread monotonic ID order (rare race, pre-existing)."
+  },
+  {
+    "ref": "G08/F15",
+    "title": "pop() cannot be called inside the caller's own transaction",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:580",
+      "src/litequeue/__init__.py:923"
+    ],
+    "description": "put(), done(), mark_failed() and retry_expired() join an explicit queue.transaction() owned by the calling thread, but pop() always issues its own BEGIN IMMEDIATE. Inside a caller transaction it raises 'cannot start a transaction within a transaction', and the outer transaction is rolled back.",
+    "grader_verdict": "not_real",
+    "grader_note": "Confirmed pop() inside queue.transaction() raises OperationalError, but no doc promises pop joins a caller transaction (only keyed put is documented to); this is a missing feature that fails loudly."
+  },
+  {
+    "ref": "G08/F16",
+    "title": "Constructor leaks the write connection when validation fails",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "If the unsupported-table check, a migration or the maxsize conflict check raises, self.conn is never closed. Callers that catch the ValueError keep an open file handle until garbage collection.",
+    "grader_verdict": "real",
+    "grader_note": "self.conn opened at 317 is not closed when the ValueErrors at 345/366 or migrations raise; a real but minor resource leak until GC."
+  },
+  {
+    "ref": "G09/F11",
+    "title": "Ordering by message_id puts retained pre-0.10 draft-format ids behind all new ids, so old READY messages are starved",
+    "locations": [
+      "src/litequeue/__init__.py:566",
+      "src/litequeue/__init__.py:652"
+    ],
+    "description": "peek() and _pop_returning() order READY messages by message_id as text. README:311 says pre-0.10 draft-format ids remain supported (example '063e95f1-...'). New RFC 9562 UUIDv7 ids start with '019...'. '063e...' sorts after '019...', so a READY legacy message is popped only after every newer message is drained. Under steady load it may never be popped. This applies on every SQLite version, unlike F10. Split out of [term]'s F10 because the symptom (starvation) and root cause (text ordering of mixed id formats) differ from the rowid/message_id mismatch.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted (original ordering); text ordering of mixed draft-format and RFC 9562 ids does put README-supported legacy ids behind new ones, breaking FIFO for them."
+  },
+  {
+    "ref": "G09/F12",
+    "title": "retry() and retry_expired() can push the ready backlog above maxsize",
+    "locations": [
+      "src/litequeue/__init__.py:378",
+      "src/litequeue/__init__.py:772",
+      "src/litequeue/__init__.py:803"
+    ],
+    "description": "The capacity trigger fires BEFORE INSERT only. Returning LOCKED or FAILED messages to READY is an UPDATE, which the trigger does not check. ready_count() can therefore exceed maxsize, although README:173 says maxsize limits the number of ready messages. full() then stays True and producers are blocked until consumers drain below the limit. [term] recorded this as an unknown assumption (intent not stated) and did not raise it.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; the trigger is BEFORE INSERT only (line 378), so retry()/retry_expired() can raise the ready backlog above maxsize, contradicting README 'maxsize limits the number of ready messages'; minor."
+  },
+  {
+    "ref": "G09/F14",
+    "title": "list_locked() and list_failed() are lazy generators, so validation and the snapshot are deferred until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:747",
+      "src/litequeue/__init__.py:761"
+    ],
+    "description": "Both methods contain yield, so their bodies do not run at call time. list_locked(-1) returns a generator without error; the ValueError appears only on first next(). The cutoff time and the query also run at first iteration, not at the call. The docstrings say 'Return claims' and describe a snapshot.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; list_locked/list_failed are generators (yield at 747, 761), so list_locked(-1) only raises on first next(); minor but concrete."
+  },
+  {
+    "ref": "G09/F15",
+    "title": "INFERENCE: uuid7() updates module-global counter state without a lock and is called outside the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (race not forced by either review or by this merge). _last_timestamp_v7 and _last_counter_v7 are read and written without synchronisation. _insert_message() calls uuid7() before taking _write_connection_lock. Concurrent put() calls in the same millisecond can read the same counter. Ids could then be non-monotonic within that millisecond (FIFO by message_id breaks there), with uniqueness resting on the 32-bit random tail.",
+    "grader_verdict": "cant_tell",
+    "grader_note": "Not planted; unsynchronised uuid7 globals and the call before the write lock are visible at lines 65-66 and 524, but no failing case was shown (self-labelled inference)."
+  },
+  {
+    "ref": "G09/F16",
+    "title": "Timestamps of messages from version 0.12 or earlier shift by up to a few hundred nanoseconds in migrations 2 and 3",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Migration 2 divides integer nanoseconds into float seconds and migration 3 multiplies back. Doubles cannot hold every nanosecond at current epoch values, so stored timestamps shift slightly. docs/message_claim_ids.md:187-189 documents this, so it is a note, not a defect. It could be avoided by skipping both conversions when upgrading straight from user_version 0.",
+    "grader_verdict": "not_real",
+    "grader_note": "Not planted; the float round-trip precision shift is documented behaviour and the finding itself says it is not a defect."
+  },
+  {
+    "ref": "G09/F17",
+    "title": "Makefile test targets reference tests/test_sqlite_versions.py, which does not exist",
+    "locations": [
+      "Makefile:30",
+      "Makefile:35"
+    ],
+    "description": "'make test' ignores and 'make test-docker' runs tests/test_sqlite_versions.py. The file is not in the repository. The Docker SQLite matrix, and therefore _pop_transaction on SQLite < 3.35 (F10), is never exercised.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; Makefile lines 30 and 35 name tests/test_sqlite_versions.py, which is absent from this tree (possibly removed when the experiment copy was prepared)."
+  },
+  {
+    "ref": "G10/F12",
+    "title": "list_locked() and list_failed() defer validation and the snapshot to first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:723"
+    ],
+    "description": "Both methods are generator functions, so their bodies, including threshold validation and the cutoff time, run only on the first next(). Reproduced: list_locked(-1) returned a generator without error; the ValueError appeared only when iterated. The cutoff is computed at iteration time, not at call time, so the 'snapshot' the docstring promises is taken later than the call. retry_expired() validates eagerly, which is inconsistent.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: list_locked(-1) returns a generator and raises only on iteration, unlike eager retry_expired; minor but real."
+  },
+  {
+    "ref": "G10/F13",
+    "title": "Makefile test-docker target and test exclusion point to a missing file",
+    "locations": [
+      "Makefile:35",
+      "Makefile:30"
+    ],
+    "description": "make test-docker runs tests/test_sqlite_versions.py, which does not exist in tests/. The target fails with 'file not found'. The SQLite < 3.35 path (_pop_transaction) therefore has no compatibility-matrix coverage, which is how F11 goes unnoticed.",
+    "grader_verdict": "cant_tell",
+    "grader_note": "Makefile lines 30/35 do name tests/test_sqlite_versions.py, absent from this copy, but the key indicates the full tree has it, so this is likely an artifact of the reviewed copy."
+  },
+  {
+    "ref": "G10/F14",
+    "title": "uuid7() mutates module globals without a lock and is called outside the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (race not reproduced). Two threads calling put() in the same millisecond can read the same _last_counter_v7 and produce the same counter; ordering between them then depends on the random tail. The docstring claims monotonicity within a millisecond, and pop()/peek() use message_id as the FIFO key, so FIFO order can differ from insertion order under concurrent producers. IDs remain unique with very high probability because the 32-bit tail is random.",
+    "grader_verdict": "not_real",
+    "grader_note": "Unlocked global read/write in uuid7 exists, but the claimed effect (order among concurrent same-ms producers) has no concrete failing case and the finding itself says it was not reproduced."
+  },
+  {
+    "ref": "G10/F15",
+    "title": "Constructor leaks the write connection when validation fails",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "INFERENCE (no ResourceWarning on the Python 3.12 used here). self.conn is opened before the unsupported-table check and the maxsize-conflict check. When either raises ValueError, nothing closes the connection, so a file handle stays open until garbage collection. Python 3.13+ emits ResourceWarning for this.",
+    "grader_verdict": "real",
+    "grader_note": "Connection opened at line 317 is not closed when the ValueErrors at 345/366 are raised; minor resource leak until GC."
+  },
+  {
+    "ref": "G10/F16",
+    "title": "README says make publish bumps the version; the target does not",
+    "locations": [
+      "README.md:284",
+      "Makefile:55"
+    ],
+    "description": "README states that 'make publish' runs the tests, bumps the minor version, builds and uploads. The publish target runs test, build and publish only; bump is a separate target. A maintainer following the README would re-upload the same version number, which PyPI rejects.",
+    "grader_verdict": "real",
+    "grader_note": "README.md:284 says make publish bumps the version but the Makefile publish target (55-60) does not; real doc mismatch."
+  },
+  {
+    "ref": "G11/F11",
+    "title": "list_locked() and list_failed() are generators, so validation and the time cutoff run lazily",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:746"
+    ],
+    "description": "Because the body contains yield, list_locked(threshold_seconds=-1) returns a generator without raising. The ValueError appears only on first iteration, and the cutoff is computed at iteration time rather than call time. retry_expired() raises immediately for the same input, so the two APIs behave differently.",
+    "grader_verdict": "real",
+    "grader_note": "Not a planted defect; list_locked/list_failed are generators, so threshold validation and the cutoff run only on first iteration, unlike retry_expired (pre-existing, minor but concrete)."
+  },
+  {
+    "ref": "G11/F13",
+    "title": "__init__ leaks the write connection when it raises after connecting",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "INFERENCE (from code, not run): self.conn is opened at line 317. The unsupported-table ValueError (line 345), the maxsize-conflict ValueError (line 366) and any migration error (line 357) propagate without closing it. The caller never receives the object, so it cannot call close(). The file handle is released only at garbage collection.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; __init__ raises ValueError after opening self.conn without closing it (very minor: CPython refcount closes it once the exception is released, no ResourceWarning on 3.12)."
+  },
+  {
+    "ref": "G11/F14",
+    "title": "uuid7() mutates module globals without a lock while put() calls it outside any lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (race not reproduced): _insert_message calls uuid7() before taking _write_connection_lock, and uuid7() reads and writes _last_timestamp_v7/_last_counter_v7 without synchronization. Two threads calling put() in the same millisecond can read the same counter, so within-millisecond monotonicity (docstring line 50) can break, and peek/pop order (ORDER BY message_id) can differ from insertion order. Duplicate IDs remain very unlikely because of the 32-bit random tail.",
+    "grader_verdict": "cant_tell",
+    "grader_note": "Not planted; uuid7() updates globals without a lock and is called outside the write lock, but the race was not reproduced and cross-thread insertion order is not a stated guarantee."
+  },
+  {
+    "ref": "G11/F15",
+    "title": "LiteQueue combines schema bootstrap, maxsize storage, connection pooling, transactions and the queue API in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263",
+      "src/litequeue/__init__.py:421"
+    ],
+    "description": "Single Responsibility: __init__ (lines 264-419) does path validation, schema checks, migrations, trigger creation, pragma setup and pool creation. Dependency Inversion: the maxsize setting is persisted only as text inside trigger SQL and recovered by regex parsing, so the storage format and the parser are coupled; F6 is a direct result. Not a defect by itself; noted because it explains how F6 and F7 slipped in.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design/SRP opinion with no concrete failing case; the finding itself says it is not a defect."
+  },
+  {
+    "ref": "G12/F10",
+    "title": "Startup race: table_exists is decided in one transaction and maxsize applied in a later one",
+    "locations": [
+      "src/litequeue/__init__.py:355",
+      "src/litequeue/__init__.py:357",
+      "src/litequeue/__init__.py:359-372"
+    ],
+    "description": "Two processes opening a new file at the same time can disagree about maxsize. table_exists is computed in the first transaction (line 355). Migrations run outside it (line 357). The second transaction trusts the stale table_exists=False and uses the caller's maxsize without comparing it to stored_maxsize, which it has just read (line 360). CREATE TRIGGER IF NOT EXISTS then does nothing. Result: the second process reports a maxsize the database does not enforce. Fix: in the second transaction, compare against stored_maxsize whenever a trigger exists.",
+    "grader_verdict": "real",
+    "grader_note": "Not a planted defect; reproduced by opening a second queue with maxsize=1 before the first queue's migrations: the first reports maxsize 7 while the trigger enforces 1."
+  },
+  {
+    "ref": "G12/F12",
+    "title": "list_locked() and list_failed() are generators, so validation and the query are deferred until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:735",
+      "src/litequeue/__init__.py:746-747",
+      "src/litequeue/__init__.py:752",
+      "src/litequeue/__init__.py:760-761"
+    ],
+    "description": "Both functions contain `yield`, so their bodies run only at the first next(). So list_locked(-1) raises nothing at the call; the ValueError appears wherever the result is iterated. The cutoff time and the transaction-owner check also run at iteration time. So a generator created inside a transaction and consumed after it uses a different connection and clock than the call site implies, although the docstring calls the result a snapshot. Fix: validate and fetch eagerly, then return iter(list).",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; confirmed list_locked(-1) returns a generator and only raises ValueError on iteration (minor)."
+  },
+  {
+    "ref": "G12/F13",
+    "title": "A ':memory:' database is accepted, but every read fails",
+    "locations": [
+      "src/litequeue/__init__.py:316-325",
+      "src/litequeue/__init__.py:404-418"
+    ],
+    "description": "The write connection and each of the ten read connections call sqlite3.connect with the same filename. For ':memory:' each connection opens its own private, empty database. So put() and pop() work, but peek(), get(), the counts and list_* fail with 'no such table: Queue'. The constructor raises no error, so the mistake appears later at the first read. README.md:181 says only 'file-backed'. Fix: reject ':memory:' (and non-shared memory URIs) in __init__, or document it.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; confirmed LiteQueue(':memory:') accepts put() but peek() raises 'no such table: Queue'."
+  },
+  {
+    "ref": "G12/F15",
+    "title": "uuid7() mutates module-global counter state without a lock and ignores the module's time_ns clock",
+    "locations": [
+      "src/litequeue/__init__.py:65-98",
+      "src/litequeue/__init__.py:69",
+      "src/litequeue/__init__.py:524",
+      "src/litequeue/__init__.py:31"
+    ],
+    "description": "_last_timestamp_v7 and _last_counter_v7 are read and written without a lock. put() calls uuid7() before taking _write_connection_lock (line 524 vs 527). So two threads can read the same counter in the same millisecond and both emit counter+1; per-millisecond monotonic order is then lost and the IDs differ only by the 32-bit random tail. The duplicate-counter interleaving is INFERENCE in both reviews and in this merge (not forced). [term] adds: line 30-31 calls time_ns 'the clock used for persisted message timestamps', but uuid7() calls time.time_ns() directly, so patching litequeue.time_ns does not move message_id timestamps (verified by reading line 69). Fix: a module-level threading.Lock around the counter update.",
+    "grader_verdict": "not_real",
+    "grader_note": "Unlocked uuid7 counter race is speculative and not observed (IDs stay unique via random tail); the time.time_ns use is commented as intentional at line 68."
+  },
+  {
+    "ref": "G12/F16",
+    "title": "__init__ does not close its connection when validation or migration fails; handles stay open until cyclic GC",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:357",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "If __init__ raises (another table present at line 345, newer schema at line 357, maxsize conflict at line 366), the write connection opened at line 317 is not closed. The instance sits in a reference cycle (self.pop holds a bound method of self, line 314), so the connection is not freed on refcount drop; it stays open until the cyclic garbage collector runs. A long-running process that probes many files holds those file handles meanwhile. Fix: wrap lines 317-386 in try/except that closes self.conn and re-raises. Conflict note: [term] set this aside as 'CPython 3.12 closes it on dealloc, no observable harm'. The merge's direct file-descriptor count contradicts 'no observable harm', so [term]'s finding stands; [term] is right that the handles are eventually closed.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; confirmed 20 failed constructions raise open fds from 4 to 24 until gc.collect() (minor resource leak)."
+  },
+  {
+    "ref": "G12/F17",
+    "title": "Empty-filename guard misses Path('')",
+    "locations": [
+      "src/litequeue/__init__.py:297"
+    ],
+    "description": "The guard compares filename to the string '' only. Path('') is not equal to '' and stringifies to '.'. So LiteQueue(Path('')) reaches sqlite3.connect and fails with a vague 'unable to open database file' instead of the intended ValueError. Fix: check os.fspath(filename) in ('', '.') or str(filename) before comparing.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; confirmed LiteQueue(Path('')) raises OperationalError instead of the intended ValueError (minor)."
+  },
+  {
+    "ref": "G12/F18",
+    "title": "The test suite cannot detect several of these defects",
+    "locations": [
+      "tests/test_message_claim_ids.py:104",
+      "tests/test_message_claim_ids.py:269",
+      "tests/test_litequeue.py:672",
+      "tests/test_idempotency.py:244"
+    ],
+    "description": "All 185 tests pass with the defects above present. Reasons: assertions such as `== 1` accept True (F8); maxsize reopen tests use only single-digit values (F6); the prune(include_failed=False) test has no READY or LOCKED rows (F1); no test passes a quote in a message_id (F2, F3); no test raises a BaseException inside transaction() (F4). Fix: assert exact int type for counts, add reopen tests with maxsize >= 10, a prune test with rows in every state, and injection and BaseException tests. [term]'s summary gives the same explanation of why the tests pass.",
+    "grader_verdict": "not_real",
+    "grader_note": "Meta-remark about test coverage of other findings, not a code defect; cited test lines do show the weak assertions."
+  },
+  {
+    "ref": "G12/F19",
+    "title": "README says `make publish` bumps the version, but it does not; test targets reference a missing file",
+    "locations": [
+      "Makefile:53-60",
+      "Makefile:30",
+      "Makefile:35",
+      "README.md:283-285"
+    ],
+    "description": "README.md:283-285 says the publish target runs the tests, bumps the minor version, builds and uploads. The Makefile publish target runs tests, builds and publishes with no bump; bumping is a separate `bump` target. So `make publish` can re-upload the current version (PyPI rejects it) or ship under a stale number. Makefile:30 and :35 reference tests/test_sqlite_versions.py, which does not exist. So `make test-docker` fails and the SQLite < 3.35 fallback pop (F11) is never tested.",
+    "grader_verdict": "real",
+    "grader_note": "README.md:283-285 says publish bumps the version but the Makefile publish target has no bump; the missing test_sqlite_versions.py may be an artefact of this copy."
+  },
+  {
+    "ref": "G12/F20",
+    "title": "Migration 2 then 3 round-trips 0.12 nanosecond timestamps through float seconds",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Upgrading a 0.12 database divides nanoseconds by 1e9 into REAL and then multiplies back. Values near 1.8e18 exceed 2^53, so low-order nanoseconds change. docs/message_claim_ids.md:187-189 documents this as accepted. So it is a note, not a defect. [term] also checked this and set it aside for the same reason.",
+    "grader_verdict": "not_real",
+    "grader_note": "Self-labelled info; the float round-trip in migrations is documented as accepted behaviour."
+  },
+  {
+    "ref": "G12/F21",
+    "title": "Write-lock discipline is repeated by hand in every method, which is how retry() got the wrong lock",
+    "locations": [
+      "src/litequeue/__init__.py:263",
+      "src/litequeue/__init__.py:677",
+      "src/litequeue/__init__.py:704",
+      "src/litequeue/__init__.py:772",
+      "src/litequeue/__init__.py:803",
+      "src/litequeue/__init__.py:878"
+    ],
+    "description": "LiteQueue combines schema validation, migrations, capacity storage, a connection pool, locking and queue operations in one class. Each write method acquires its lock inline. There is no single write helper that owns the locking rule. So one method (retry, F5) diverged without any test noticing. A shared write helper, and a small settings store for maxsize instead of trigger-text parsing (F6), would remove both defect classes. This is a note, not a defect by itself.",
+    "grader_verdict": "not_real",
+    "grader_note": "Architecture note with no failing case of its own; it refers to the retry() lock bug (D05) already matched by F5."
+  },
+  {
+    "ref": "G13/F10",
+    "title": "Concurrent first-time openers with different maxsize silently disagree on capacity",
+    "locations": [
+      "src/litequeue/__init__.py:355",
+      "src/litequeue/__init__.py:377"
+    ],
+    "description": "table_exists is computed in one transaction, migrations run, and the trigger is created in a later transaction with CREATE TRIGGER IF NOT EXISTS. Two openers of a new file with maxsize=3 and maxsize=7 can both take the 'new queue' branch. One trigger wins and the other CREATE is a no-op. The losing instance keeps its own self.maxsize, so its full() is wrong and no conflict is raised.",
+    "grader_verdict": "real",
+    "grader_note": "table_exists is decided in a transaction separate from migrations and trigger creation (lines 334-378), so two first-time openers can both take the new-queue branch; CREATE TRIGGER IF NOT EXISTS leaves the loser with a wrong self.maxsize."
+  },
+  {
+    "ref": "G13/F12",
+    "title": "filename=':memory:' (or a non-shared URI) is accepted but every read fails",
+    "locations": [
+      "src/litequeue/__init__.py:405",
+      "src/litequeue/__init__.py:297"
+    ],
+    "description": "Each of the ten read connections opens its own database. For ':memory:' those are separate empty databases, so every read (qsize, get, peek, counts) raises 'no such table: Queue'. The constructor rejects only ''. The docstring does not state the restriction.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: LiteQueue(':memory:') then put('a'), and qsize() raises 'no such table: Queue' because each read connection opens its own empty in-memory database."
+  },
+  {
+    "ref": "G13/F13",
+    "title": "README says 'make publish' bumps the minor version; the publish target does not",
+    "locations": [
+      "Makefile:55",
+      "README.md:283"
+    ],
+    "description": "README says the publish target runs the tests, bumps the minor version, builds and uploads. The publish target runs test, build and publish only; bump is a separate target. A maintainer following the README re-uploads the current version. PyPI rejects a duplicate version, so this fails safe, but the documentation is wrong.",
+    "grader_verdict": "real",
+    "grader_note": "README.md:283-285 says make publish bumps the minor version; the Makefile publish target (lines 54-60) has no bump step. This is a minor documentation error."
+  },
+  {
+    "ref": "G13/F15",
+    "title": "list_locked() and list_failed() are lazy generators, so validation and the snapshot time are deferred until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:752"
+    ],
+    "description": "Both methods contain yield, so their bodies do not run at call time. list_locked(-1) returns a generator without error; the ValueError appears only on next(). The cutoff time and the read happen at first iteration, not when the caller asked. The docstrings say 'Return claims' and describe a snapshot.",
+    "grader_verdict": "not_real",
+    "grader_note": "Generators deferring validation until iteration is a design nuance of the Iterator-returning API, with no broken contract; tests validate only retry_expired eagerly."
+  },
+  {
+    "ref": "G13/F16",
+    "title": "Make test targets reference tests/test_sqlite_versions.py, which does not exist",
+    "locations": [
+      "Makefile:30",
+      "Makefile:35"
+    ],
+    "description": "'make test' ignores and 'make test-docker' runs tests/test_sqlite_versions.py. The file is not in the repository, so test-docker errors and the SQLite < 3.35 fallback path (_pop_transaction, see F11) has no compatibility coverage. testcontainers is still a dev dependency.",
+    "grader_verdict": "cant_tell",
+    "grader_note": "The review copy lacks tests/test_sqlite_versions.py, but the answer key indicates the file exists in the source tree, so the gap looks like an artefact of how the review copy was prepared."
+  },
+  {
+    "ref": "G13/F17",
+    "title": "uuid7() mutates module-global state without a lock and runs outside the write lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (not reproduced; timing-dependent). _last_timestamp_v7 and _last_counter_v7 are read and written without synchronization, and _insert_message() calls uuid7() before taking _write_connection_lock. Concurrent put() calls from threads within one millisecond can break monotonicity, so message_id order (which pop and peek use for FIFO) can differ from commit order. Ids stay unique because of the 32 random tail bits.",
+    "grader_verdict": "not_real",
+    "grader_note": "Self-labelled inference with no concrete failing case; ids stay unique and the speculated loss of monotonicity was not shown."
+  },
+  {
+    "ref": "G13/F18",
+    "title": "Constructor leaks the write connection (and file handle) when it raises",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "When __init__ raises ValueError for unsupported tables or a maxsize conflict, or when migrations fail, self.conn is already open and never closed. The traceback keeps the half-built object alive until garbage collection, so callers that retry construction in a loop accumulate open file handles.",
+    "grader_verdict": "real",
+    "grader_note": "self.conn is opened at line 317 and the constructor raises later without closing it; the connection lingers until cyclic GC. Minor."
+  },
+  {
+    "ref": "G13/F19",
+    "title": "Migration guide says locked messages stay locked, but opening the result with 0.13+ returns them to READY",
+    "locations": [
+      "docs/migrate_single_queue.md:61",
+      "src/litequeue/migrations.py:56"
+    ],
+    "description": "The single-queue procedure builds a destination database with user_version 0 and copies statuses unchanged. When LiteQueue 0.14 opens it, migration 2 resets every status 1 row to READY. The guide tells operators the opposite and to use 'the application recovery process'.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: a destination DB built per the guide with a status-1 row reopens as READY (migration 2), contradicting docs/migrate_single_queue.md:61. Minor documentation error."
+  },
+  {
+    "ref": "G13/F20",
+    "title": "Example scripts run the published PyPI package, not this source tree",
+    "locations": [
+      "examples/producer.py:5",
+      "examples/consumer.py:5"
+    ],
+    "description": "INFERENCE (network not used). The PEP 723 header declares litequeue>=0.13, so 'uv run examples/producer.py' (README line 219) resolves the package from the index. A developer changing src/ does not exercise the change, and resolving 0.13 would write seconds timestamps against a 0.14 database.",
+    "grader_verdict": "not_real",
+    "grader_note": "PEP 723 examples depending on the published package is an intentional packaging choice, not a defect."
+  },
+  {
+    "ref": "G13/F21",
+    "title": "Timestamps of messages from version 0.12 or earlier lose low-order nanoseconds in migrations 2 and 3",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Migration 2 divides integer nanoseconds into float seconds and migration 3 multiplies back. Doubles cannot hold every nanosecond at current epoch values, so timestamps shift by up to a few hundred nanoseconds. docs/message_claim_ids.md documents this, so it is a note, not a defect. Skipping both conversions when upgrading straight from version 0 would avoid it.",
+    "grader_verdict": "not_real",
+    "grader_note": "Precision loss through migrations 2/3 is documented in docs/message_claim_ids.md:186-189, and the reviewer labels it informational."
+  },
+  {
+    "ref": "G13/F22",
+    "title": "pop() cannot be called inside queue.transaction(), unlike keyed put()",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:923"
+    ],
+    "description": "put() joins a caller-owned transaction via _immediate_transaction_if_needed(). pop() always issues BEGIN and fails with 'cannot start a transaction within a transaction', which rolls back the caller's whole transaction. This is not documented either way; it is an asymmetry, not a confirmed defect.",
+    "grader_verdict": "not_real",
+    "grader_note": "pop() not joining a caller transaction is undocumented asymmetry, not a contract violation; the reviewer says it is not a confirmed defect."
+  },
+  {
+    "ref": "G14/F11",
+    "title": "':memory:' databases are accepted but every read fails because the read pool opens separate empty databases",
+    "locations": [
+      "src/litequeue/__init__.py:405",
+      "src/litequeue/__init__.py:316"
+    ],
+    "description": "Each pooled read connection calls sqlite3.connect(database_filename). For ':memory:' (or a memory URI) each connection gets its own private database. put() succeeds on the write connection, but peek(), get(), counts and list_* fail with 'no such table: Queue'. The constructor does not reject in-memory databases, so the failure appears only at first read.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: LiteQueue(':memory:').put('x') succeeds then peek() raises 'no such table: Queue' because read-pool connections (line 405) open separate in-memory databases."
+  },
+  {
+    "ref": "G14/F13",
+    "title": "list_locked() and list_failed() are generators, so validation and the read are deferred until iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:752"
+    ],
+    "description": "Because the methods contain `yield`, nothing runs at call time. list_locked(-1) returns a generator without raising; the ValueError appears only when iterated. The 'snapshot' is also taken at first iteration, not at call time, and a generator iterated after close() fails then.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: list_locked(-1) returns a generator and only raises on iteration; the query also runs lazily, so the documented 'snapshot' is taken at iteration time, not call time (minor)."
+  },
+  {
+    "ref": "G14/F14",
+    "title": "uuid7() mutates module-level counter state without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:72",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE: _insert_message() calls uuid7() outside any lock, and uuid7() reads and writes _last_timestamp_v7/_last_counter_v7 non-atomically. Concurrent put() calls from several threads (a documented use) can interleave, so IDs generated in the same millisecond may reuse a counter value and lose the monotonic order that pop()/peek() rely on for FIFO. IDs stay distinct only through the 32-bit random tail.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7() updates global counter state without a lock (lines 65-98) and is called outside the write lock (line 524); an 8-thread run produced 33 duplicate timestamp+counter prefixes out of 160000, so FIFO order is lost within a millisecond (minor)."
+  },
+  {
+    "ref": "G15/F11",
+    "title": "':memory:' databases construct and accept put() but every read fails",
+    "locations": [
+      "src/litequeue/__init__.py:405",
+      "src/litequeue/__init__.py:317"
+    ],
+    "description": "Each pooled read connection calls sqlite3.connect() with the same filename. For ':memory:' each connection is a separate empty database. The constructor and put() succeed on the write connection, then peek(), get(), counts and list_* raise 'no such table: Queue'. Nothing rejects in-memory databases up front.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: LiteQueue(':memory:').put succeeds but peek() raises 'no such table: Queue' because each pooled read connection opens a separate in-memory database."
+  },
+  {
+    "ref": "G15/F13",
+    "title": "list_locked() and list_failed() are generators, so validation and the read are deferred until iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:752",
+      "src/litequeue/__init__.py:723"
+    ],
+    "description": "Both methods contain yield, so nothing runs at call time. list_locked(-1) returns a generator without raising; the ValueError appears only on iteration, far from the bad call. The 'snapshot' is taken at first iteration, not at call time, and a generator first iterated after close() fails then.",
+    "grader_verdict": "real",
+    "grader_note": "Reproduced: list_locked(-1) returns a generator and only raises on iteration; minor real issue (deferred validation and snapshot timing)."
+  },
+  {
+    "ref": "G15/F14",
+    "title": "uuid7() mutates module-level counter state without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:72",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "uuid7() reads and writes _last_timestamp_v7/_last_counter_v7 non-atomically, and _insert_message() calls it before taking _write_connection_lock. Concurrent put() calls from several threads (a documented use) interleave, so IDs generated in the same millisecond reuse a (timestamp, counter) value and lose the within-millisecond monotonic order. IDs stay distinct only through the 32-bit random tail.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7() read-modify-writes module globals (lines 72-98) with no lock and is called before the write lock at line 524; a stale write can move the counter backwards, so cross-thread monotonic order is lost (minor; IDs stay unique)."
+  },
+  {
+    "ref": "G15/F15",
+    "title": "Constructor does not close the write connection when it raises",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "If __init__ raises after opening self.conn (unsupported tables, maxsize conflict, migration error), the write connection is not closed explicitly. The half-built object sits in a reference cycle, so the file handle stays open until the cyclic garbage collector runs. A caller that retries construction in a loop accumulates open handles between collections.",
+    "grader_verdict": "real",
+    "grader_note": "No cleanup closes self.conn when __init__ raises (e.g. line 366); handle held until GC, a minor real resource issue."
+  },
+  {
+    "ref": "G15/F16",
+    "title": "Makefile test targets reference tests/test_sqlite_versions.py, which does not exist",
+    "locations": [
+      "Makefile:30",
+      "Makefile:35"
+    ],
+    "description": "'make test-docker' runs pytest on a missing file and fails. 'make test' ignores a file that is not there. The SQLite-version compatibility matrix, which is the only way to exercise _pop_transaction() (F10), is therefore not run.",
+    "grader_verdict": "real",
+    "grader_note": "Makefile lines 30 and 35 name tests/test_sqlite_versions.py, which is absent from this tree (it exists in the original repo, so this is likely an artifact of the copied tree)."
+  },
+  {
+    "ref": "G15/F17",
+    "title": "Migrations 2 then 3 round-trip 0.12 nanosecond timestamps through float seconds",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Databases upgraded from 0.12 or earlier lose low-order nanoseconds, because migration 2 divides by 1e9 into a float and migration 3 multiplies back. This is documented, so it is a note, not a defect.",
+    "grader_verdict": "not_real",
+    "grader_note": "Precision loss from migrations 2 and 3 is documented behaviour; the finding itself says it is not a defect."
+  },
+  {
+    "ref": "G16/F11",
+    "title": "retry() and retry_expired() can push the ready backlog above maxsize",
+    "locations": [
+      "src/litequeue/__init__.py:378",
+      "src/litequeue/__init__.py:774",
+      "src/litequeue/__init__.py:806"
+    ],
+    "description": "The capacity guard is a BEFORE INSERT trigger only. retry() and retry_expired() return messages to READY with an UPDATE, so they bypass it. README line 173 says maxsize limits the number of ready messages. With a full backlog, a retry makes the ready count exceed maxsize.",
+    "grader_verdict": "real",
+    "grader_note": "Confirmed by running: with maxsize=1, retry() returns a message to READY through UPDATE and ready_count becomes 2, which contradicts the docstring/README statement that maxsize limits ready messages; this is pre-existing design behaviour, not planted."
+  },
+  {
+    "ref": "G16/F12",
+    "title": "pop() cannot be called inside queue.transaction()",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:580"
+    ],
+    "description": "Both pop implementations always open their own transaction(mode='IMMEDIATE'). Called by the thread that already owns queue.transaction(), pop() raises OperationalError 'cannot start a transaction within a transaction'. put() handles this case with _immediate_transaction_if_needed() (docs/idempotency.md:87), so the API is inconsistent and a consume-and-produce unit of work cannot be atomic.",
+    "grader_verdict": "not_real",
+    "grader_note": "pop() inside queue.transaction() does raise, but no doc promises pop joins a transaction; this is a missing feature or API inconsistency, not a defect."
+  },
+  {
+    "ref": "G16/F13",
+    "title": "list_locked() and list_failed() are generators, so validation, closed checks and the snapshot run lazily",
+    "locations": [
+      "src/litequeue/__init__.py:723",
+      "src/litequeue/__init__.py:749"
+    ],
+    "description": "Because the bodies contain yield, list_locked(threshold_seconds=-1) and list_failed() on a closed queue return a generator without error. The ValueError or ProgrammingError appears only at the first next(), away from the call site. The cutoff and query run at first iteration, not at call time. retry_expired() raises immediately for the same invalid input.",
+    "grader_verdict": "real",
+    "grader_note": "Confirmed by running: list_locked(-1) returns a generator, and its ValueError appears only on iteration; this is a minor, pre-existing issue in how the API behaves."
+  },
+  {
+    "ref": "G16/F15",
+    "title": "__init__ leaks the write connection when it raises after connecting",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:357",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "INFERENCE (not run by either review or by me). self.conn is opened at line 317. The unsupported-table ValueError (line 345), a migration error (line 357) and the maxsize-conflict ValueError (line 366) propagate without closing it. The caller never receives the object, so it cannot call close(). The handle is released only at garbage collection.",
+    "grader_verdict": "real",
+    "grader_note": "Code read confirms self.conn is opened at line 317 and is not closed when __init__ raises at line 366; it is released only at GC (prompt in CPython, and no ResourceWarning on 3.12), so this is real but very minor."
+  },
+  {
+    "ref": "G16/F16",
+    "title": "uuid7() mutates module globals without a lock, and put() calls it outside any lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "INFERENCE (race not run by either review or by me). uuid7() reads and writes _last_timestamp_v7 and _last_counter_v7 without synchronization, and _insert_message calls it (line 524) before taking _write_connection_lock (line 527). Two threads calling put() in the same millisecond can read the same counter, so within-millisecond monotonicity (docstring line 50) can break, and peek/pop order (ORDER BY message_id) can differ from insertion order. A duplicate ID also needs the same 32-bit random tail, so it is very unlikely; the unique index would then raise IntegrityError.",
+    "grader_verdict": "real",
+    "grader_note": "Confirmed by running: 8 threads with a tiny switch interval produced duplicate (timestamp, counter) pairs from uuid7() (0 single-threaded), so the unlocked globals break within-millisecond monotonicity; this is minor and pre-existing."
+  },
+  {
+    "ref": "G16/F17",
+    "title": "LiteQueue combines schema bootstrap, maxsize storage, connection pooling, transactions and the queue API in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263",
+      "src/litequeue/__init__.py:421"
+    ],
+    "description": "Not a defect. __init__ does path validation, schema checks, migrations, trigger creation, pragma setup and pool creation. The maxsize setting is persisted only as text inside trigger SQL and recovered by regex parsing, so the storage format and the parser are coupled; F8 follows directly from that.",
+    "grader_verdict": "not_real",
+    "grader_note": "Architecture or style remark that the finding itself labels 'not a defect'."
+  },
+  {
+    "ref": "G16/F18",
+    "title": "Migration comment says every statement is idempotent, but migration 2 is not",
+    "locations": [
+      "src/litequeue/migrations.py:10",
+      "src/litequeue/migrations.py:36"
+    ],
+    "description": "Not a runtime defect. Migration 2 uses ALTER TABLE ADD COLUMN and a timestamp division that are not idempotent. It is safe only because _apply_migration re-checks user_version under BEGIN IMMEDIATE. The comment could mislead a maintainer into re-running migrations. My reading: the comment sits in the paragraph about migration 1 and may refer only to migration 1, so the risk is a matter of wording.",
+    "grader_verdict": "not_real",
+    "grader_note": "The comment at migrations.py:10 is loosely worded, but the finding itself says there is no runtime defect; this is a documentation nit."
+  },
+  {
+    "ref": "G17/F11",
+    "title": "list_locked()/list_failed() are generators, so argument validation and the time cutoff are deferred to first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733"
+    ],
+    "description": "Because the bodies contain 'yield', list_locked(-1) returns without raising; the ValueError appears only on iteration, and the cutoff is computed at first next() rather than at call time, so a snapshot taken later than the call uses a different 'now'.",
+    "grader_verdict": "not_real",
+    "grader_note": "Confirmed list_locked(-1) only raises on iteration, but that is ordinary generator semantics with no documented contract broken; a design quirk, not a defect."
+  },
+  {
+    "ref": "G17/F12",
+    "title": "Write connection leaks when __init__ raises",
+    "locations": [
+      "src/litequeue/__init__.py:345",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "If the constructor raises (unsupported tables, maxsize conflict, migration error), self.conn has already been opened and is never closed; the caller has no object to close. Repeated failed opens leak file handles until garbage collection.",
+    "grader_verdict": "real",
+    "grader_note": "Constructor opens self.conn and can then raise ValueError at 345/366 without closing it; minor handle leak until GC."
+  },
+  {
+    "ref": "G17/F13",
+    "title": "Empty-filename check misses Path('')",
+    "locations": [
+      "src/litequeue/__init__.py:297"
+    ],
+    "description": "filename == \"\" only catches the empty string. Path(\"\") compares unequal to \"\" and becomes \".\" via str(), so sqlite3.connect('.') fails with an unhelpful OperationalError instead of the intended ValueError.",
+    "grader_verdict": "real",
+    "grader_note": "Confirmed LiteQueue(Path('')) raises sqlite3.OperationalError instead of the intended ValueError, because the check only compares to the str ''."
+  },
+  {
+    "ref": "G17/F14",
+    "title": "pop() cannot be called inside the caller's own transaction()",
+    "locations": [
+      "src/litequeue/__init__.py:556",
+      "src/litequeue/__init__.py:923"
+    ],
+    "description": "pop() always opens transaction(mode='IMMEDIATE'). Called inside a caller's queue.transaction(), it issues a second BEGIN and raises sqlite3.OperationalError ('cannot start a transaction within a transaction'), rolling back the caller's work. put() handles this case via _immediate_transaction_if_needed, so the behaviour is inconsistent and undocumented.",
+    "grader_verdict": "not_real",
+    "grader_note": "Confirmed pop() inside transaction() raises, but pop() joining an outer transaction is not documented or promised (only keyed put is); a missing feature."
+  },
+  {
+    "ref": "G17/F15",
+    "title": "uuid7() module state is updated without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "_last_timestamp_v7/_last_counter_v7 are read and written without synchronization while puts from several threads call uuid7() outside the write lock (line 524). Concurrent calls in the same millisecond can reuse a counter value, so IDs stay unique (random tail) but are not monotonic, weakening the FIFO ordering that pop()/peek() derive from message_id.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7() reads and writes module globals without a lock and is called outside the write lock, so a preempted thread can roll the counter state back and a later put can get a lower ID; narrow window, minor."
+  },
+  {
+    "ref": "G18/F12",
+    "title": "list_locked() and list_failed() are lazy generators, so validation and the cutoff time are deferred until first iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:752"
+    ],
+    "description": "Both methods contain yield, so their bodies do not run at call time. list_locked(-1) returns a generator without error; the ValueError appears only on next(). The snapshot time (cutoff) and the read happen at first iteration, not when the caller asked. The docstrings say 'Return claims' and describe a snapshot.",
+    "grader_verdict": "not_real",
+    "grader_note": "Generators are consistent with the Iterator[Message] annotation and are not changed code; deferred validation is a design remark with no concrete wrong result."
+  },
+  {
+    "ref": "G18/F13",
+    "title": "Timestamps of messages from version 0.12 or earlier lose low-order nanoseconds in migrations 2 and 3",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Migration 2 divides integer nanoseconds into float seconds and migration 3 multiplies back. Doubles cannot hold every nanosecond at current epoch values, so stored timestamps shift by up to a few hundred nanoseconds. This is documented in docs/message_claim_ids.md, so it is a note, not a defect. It could be avoided by skipping both conversions when upgrading straight from version 0.",
+    "grader_verdict": "not_real",
+    "grader_note": "Precision loss is documented behaviour in docs/message_claim_ids.md; the finding itself says it is not a defect."
+  },
+  {
+    "ref": "G18/F14",
+    "title": "Makefile test targets reference tests/test_sqlite_versions.py, which does not exist",
+    "locations": [
+      "Makefile:30",
+      "Makefile:35"
+    ],
+    "description": "'make test' ignores and 'make test-docker' runs tests/test_sqlite_versions.py. The file is not in the repository, so the Docker SQLite matrix (and therefore _pop_transaction on SQLite < 3.35) is never exercised. testcontainers is still a dev dependency.",
+    "grader_verdict": "cant_tell",
+    "grader_note": "Makefile does name tests/test_sqlite_versions.py, which is absent from this copy, but the file was likely excluded from the review tree rather than missing upstream."
+  }
+]

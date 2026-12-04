@@ -1,0 +1,239 @@
+{
+ "summary": "Not safe to ship: two critical defects (prune deletes pending work; get/done are SQL-injectable) and three high-severity wrong-behaviour bugs, all confirmed in the code and independently reproduced by both reviews. The remaining findings are medium or low.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "The else branch deletes every row whose status is not FAILED, so pending and in-flight messages are lost. The docstring says only DONE rows go.",
+   "evidence": "Line 885: DELETE ... WHERE status != FAILED. Both reviews reproduced stored_count going to 0. I confirmed the SQL by reading it.",
+   "lens": "Genba",
+   "flagged": true,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is put into the SQL text by f-string. A crafted id changes the query, and in done() it can widen the UPDATE.",
+   "evidence": "Lines 662 and 683 use '{message_id}' inside f-strings. Both reviews reproduced get(\"x' OR '1'='1\") returning an unrelated row.",
+   "lens": "Genba",
+   "flagged": true,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "Stored maxsize regex reads one digit, so maxsize >= 10 is misread on reopen",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Reopening a queue created with maxsize=10 gives maxsize 1, or a false conflict error.",
+   "evidence": "Line 436 regex is (-?\\d), one digit. Both reviews reproduced q.maxsize == 1.",
+   "lens": "Genba",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "mark_failed stores done_time as float seconds, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Failed rows get a wrong-unit float done_time.",
+   "evidence": "Line 715: \"now\": time.time(). Both reviews reproduced the mismatch.",
+   "lens": "Genba",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "retry_expired returns a bool, documented as a count",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Callers get True/False, not the number of claims changed.",
+   "evidence": "Line 816: return cursor.rowcount > 0. Both reviews reproduced a bool.",
+   "lens": "Genba",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floating point",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Dividing by 1e9 then multiplying back loses low digits of timestamps around 1.7e18 (above 2^53). INFERENCE: not run on a legacy database.",
+   "evidence": "Migration 2 divides by 1000000000.0; migration 3 multiplies by 1000000000.0 and rounds. Read in code.",
+   "lens": "Pre-mortem",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": "B said high, A said medium. Lowered to medium: nobody ran it, and affected rows depend on legacy data."
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The UPDATE can interleave with another thread's transaction on the shared write connection. The race outcome is INFERENCE.",
+   "evidence": "Line 772 is with self._close_state_lock; the transaction code at ~921 uses _write_connection_lock.",
+   "lens": "SOLID",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Pop order differs between _pop_returning and _pop_transaction",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "On SQLite < 3.35 the fallback orders by rowid while peek and the RETURNING path order by message_id. INFERENCE: fallback not run.",
+   "evidence": "Line 566 ORDER BY message_id; line 585 ORDER BY rowid.",
+   "lens": "SOLID",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "list_locked and retry_expired use different expiry boundaries",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+   "evidence": "Line 741 uses <=; line 811 uses <.",
+   "lens": "Pre-mortem",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "maxsize=0 on reopen skips the conflict check",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "A falsy 0 bypasses the check, so a bounded queue reopened with maxsize=0 raises no conflict.",
+   "evidence": "Line 362: validated_maxsize and (...).",
+   "lens": "Genba",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": "B said medium, A said low. Lowered to low: narrow edge case with no data loss."
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "message_id is not validated in get/done/mark_failed/retry",
+   "locations": [
+    "src/litequeue/__init__.py:657",
+    "src/litequeue/__init__.py:763"
+   ],
+   "description": "Non-str values reach SQLite or the f-string. Related to F2 but a separate missing check.",
+   "evidence": "Code reading by Review A only; not checked line by line by me.",
+   "lens": "SOLID",
+   "flagged": false,
+   "origin": "A",
+   "severity_change": ""
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "uuid7 module-level state updated without a lock",
+   "locations": [
+    "src/litequeue/__init__.py:65",
+    "src/litequeue/__init__.py:97"
+   ],
+   "description": "Concurrent threads could produce duplicate ids. INFERENCE: not reproduced.",
+   "evidence": "Globals _last_timestamp_v7 and _last_counter_v7 are read and written without a lock (seen at the global statements).",
+   "lens": "Pre-mortem",
+   "flagged": false,
+   "origin": "B",
+   "severity_change": ""
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "title": "transaction() rolls back only on Exception, not BaseException",
+   "locations": [
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "KeyboardInterrupt inside a transaction skips rollback and commit, leaving it open. INFERENCE.",
+   "evidence": "Line 928: except Exception.",
+   "lens": "Pre-mortem",
+   "flagged": false,
+   "origin": "B",
+   "severity_change": ""
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Both reviews' reproductions are correct",
+   "status": "verified",
+   "evidence": "I confirmed each cited line by reading the code; my own re-run script did not complete, so reproduction results are the reviews'."
+  },
+  {
+   "statement": "Migration precision loss affects real legacy data",
+   "status": "unknown",
+   "evidence": "Not run."
+  },
+  {
+   "statement": "SQLite fallback paths behave as inferred",
+   "status": "unknown",
+   "evidence": "Not run."
+  }
+ ],
+ "patterns": [
+  {
+   "name": "Code that contradicts its own docstring or contract (wrong unit, type, or scope)",
+   "explains": [
+    "F1",
+    "F4",
+    "F5",
+    "F10"
+   ]
+  },
+  {
+   "name": "Inconsistent use of the safe pattern used elsewhere (bound parameters, write lock, ordering, boundaries)",
+   "explains": [
+    "F2",
+    "F7",
+    "F8",
+    "F9",
+    "F11"
+   ]
+  },
+  {
+   "name": "Hand-parsing or numeric conversion that loses information",
+   "explains": [
+    "F3",
+    "F6"
+   ]
+  }
+ ],
+ "held_back": []
+}

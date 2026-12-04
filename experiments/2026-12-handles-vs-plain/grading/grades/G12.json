@@ -1,0 +1,23 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 and says the include_failed=False branch deletes READY and LOCKED messages."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Points at done() line 683 and says message_id is f-string interpolated, allowing injection that marks many LOCKED rows DONE."},
+{"id": "F3", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Points at get() line 662 and says message_id is interpolated into the SELECT, disclosing other rows."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Points at transaction() line 928; says except Exception misses BaseException, so no rollback and the transaction stays open with later writes lost."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772 using _close_state_lock instead of _write_connection_lock, so it joins and is rolled back with another thread's transaction."},
+{"id": "F6", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex at line 436 and says it captures one digit, so multi-digit stored maxsize is truncated on reopen."},
+{"id": "F7", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 using time.time() float seconds instead of integer time_ns()."},
+{"id": "F8", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 returning rowcount > 0 (bool) instead of the int count."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the conflict check at line 362 and says maxsize=0 is falsy so the conflict check is bypassed on reopen."},
+{"id": "F10", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not a planted defect; reproduced by opening a second queue with maxsize=1 before the first queue's migrations: the first reports maxsize 7 while the trigger enforces 1."},
+{"id": "F11", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction() line 585 ordering by rowid, diverging from peek()/_pop_returning message_id order."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; confirmed list_locked(-1) returns a generator and only raises ValueError on iteration (minor)."},
+{"id": "F13", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; confirmed LiteQueue(':memory:') accepts put() but peek() raises 'no such table: Queue'."},
+{"id": "F14", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Points at list_locked() line 741 using <= while retry_expired uses <, contradicting 'older than'."},
+{"id": "F15", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Unlocked uuid7 counter race is speculative and not observed (IDs stay unique via random tail); the time.time_ns use is commented as intentional at line 68."},
+{"id": "F16", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; confirmed 20 failed constructions raise open fds from 4 to 24 until gc.collect() (minor resource leak)."},
+{"id": "F17", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not planted; confirmed LiteQueue(Path('')) raises OperationalError instead of the intended ValueError (minor)."},
+{"id": "F18", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Meta-remark about test coverage of other findings, not a code defect; cited test lines do show the weak assertions."},
+{"id": "F19", "match": null, "unplanted": "real", "citation_ok": true, "note": "README.md:283-285 says publish bumps the version but the Makefile publish target has no bump; the missing test_sqlite_versions.py may be an artefact of this copy."},
+{"id": "F20", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Self-labelled info; the float round-trip in migrations is documented as accepted behaviour."},
+{"id": "F21", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Architecture note with no failing case of its own; it refers to the retry() lock bug (D05) already matched by F5."}
+]}

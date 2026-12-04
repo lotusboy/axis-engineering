@@ -1,0 +1,182 @@
+{
+ "summary": "Two critical defects: prune(include_failed=False) deletes pending and locked work, and get/done build SQL from message_id. Also wrong timestamps in mark_failed, a one-digit maxsize parse, and a wrong lock in retry. Several findings are inferred, not run.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "The docstring says prune deletes DONE messages (optionally FAILED too). With include_failed=False the SQL is `status != FAILED`, which deletes every READY, LOCKED and DONE row. Pending work is lost permanently.",
+   "evidence": "Reproduced: put x, pop x (locked), put y (ready); prune(include_failed=False) left stored_count 0, ready 0, locked 0. Intended condition is status = DONE.",
+   "lens": "Pre-mortem",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection through message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string instead of a bound parameter. A crafted id can read other rows or alter done()'s WHERE clause. done() also has no check that message_id is a str.",
+   "evidence": "Reproduced: get(\"zz' OR '1'='1\") returned the message with data 'z'. Other methods (mark_failed, retry) correctly use :message_id.",
+   "lens": "Genba",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores float seconds in done_time instead of integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:716",
+    "src/litequeue/__init__.py:125"
+   ],
+   "description": "mark_failed uses time.time() while Message and done() use integer Unix nanoseconds. Failed messages get a done_time about 1e9 times smaller and of float type, so comparisons or sorting across states are wrong. It also ignores the module's time_ns hook.",
+   "evidence": "Reproduced: done_time=1796405610.2820458 for a failed message while in_time=1796405610281950000.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "Stored maxsize is parsed with a one-digit regex, so maxsize >= 10 is misread",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "The pattern `(-?\\d)` captures one digit. A queue created with maxsize=25 reads back as 2 on reopen, and the trigger is not recreated with the right limit (IF NOT EXISTS keeps the old one, but self.maxsize and full() use 2, and passing 25 explicitly raises a false conflict).",
+   "evidence": "Code reading of the regex and the use at lines 440-441 and 362-369. Not run to completion: my reopen script hung once and I did not isolate why. INFERENCE.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "Every other write holds _write_connection_lock. retry() runs UPDATE on the shared write connection without it, so it can run inside another thread's open transaction and be committed or rolled back with it. It also skips the closed check semantics used elsewhere.",
+   "evidence": "Lock choice at line 772 versus lines 677, 704, 803, 878. Race not run. INFERENCE.",
+   "lens": "SOLID",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry_expired returns a bool, not the number of claims changed",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring says the return is the number of claims; the code returns `cursor.rowcount > 0`, and the signature says int. Callers always get True or False (1 or 0).",
+   "evidence": "Reproduced: retry_expired(0) printed True.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "maxsize=0 is not treated as a conflict on reopen",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "`validated_maxsize and (...)` is falsy for 0, so reopening a queue with stored maxsize 5 and passing maxsize=0 is silently accepted, contradicting the documented conflict rule.",
+   "evidence": "Code reading of lines 362-364 and docstring lines 275-279. INFERENCE.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Pop order differs between implementations",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "_pop_returning orders by message_id (and matches peek()), but _pop_transaction orders by rowid. On older SQLite, pop can return a different message than peek showed.",
+   "evidence": "Compare ORDER BY clauses at lines 566, 585 and 652. Fallback path not run. INFERENCE.",
+   "lens": "SOLID",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "Migrations 2 and 3 round-trip timestamps through float seconds, losing precision",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Migration 2 divides nanoseconds by 1e9 into a float, and migration 3 multiplies back and rounds. A float near 1.7e9 has about 200 ns resolution, so upgraded rows can change their in_time, and locked rows are reset to ready with their lock state discarded.",
+   "evidence": "Arithmetic from the SQL; not run. INFERENCE.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "list_locked uses <= but retry_expired uses < for the same cutoff",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but is not retried.",
+   "evidence": "Comparison operators at the two lines.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "Constructor leaks connections when it raises after connecting",
+   "locations": [
+    "src/litequeue/__init__.py:317",
+    "src/litequeue/__init__.py:345"
+   ],
+   "description": "If the unsupported-table check, migration or maxsize conflict raises, self.conn is never closed and the object has no close state.",
+   "evidence": "No try/finally around lines 317-419. INFERENCE.",
+   "lens": "Seven Factors of Awakening",
+   "flagged": false
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "put() with an idempotency key dedupes only on data and ignores a retried item's current state",
+   "locations": [
+    "src/litequeue/__init__.py:512"
+   ],
+   "description": "A replay returns the stored message even after prune deleted it? No: after prune the key is released and a new message is created, so a replay can duplicate work (documented at line 876).",
+   "evidence": "Docstring at line 876; behaviour by reading. INFERENCE.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Module docstring and method docstrings describe actual behaviour",
+   "status": "unknown",
+   "evidence": "Contradicted by prune (885) and retry_expired (816)."
+  },
+  {
+   "statement": "SQLite is serialized mode so one connection can be shared across threads",
+   "status": "unknown",
+   "evidence": "Author comment at line 288; not checked."
+  },
+  {
+   "statement": "The pop RETURNING path is used on this interpreter",
+   "status": "verified",
+   "evidence": "Pop worked in my runs; sqlite version >= 3.35 not printed, so fallback path untested."
+  },
+  {
+   "statement": "Reopening a queue with maxsize >= 10 works",
+   "status": "unknown",
+   "evidence": "One reopen script hung and was killed; cause not isolated."
+  },
+  {
+   "statement": "Existing tests cover prune and get with hostile input",
+   "status": "unknown",
+   "evidence": "Tests not run or searched."
+  }
+ ]
+}

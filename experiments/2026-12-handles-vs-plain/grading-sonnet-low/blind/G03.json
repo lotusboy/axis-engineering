@@ -1,0 +1,140 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "The docstring says only DONE rows go. The SQL deletes every row whose status is not FAILED, so pending and in-flight work is lost for good.",
+      "evidence": "Line 885: DELETE ... WHERE status != FAILED. Reproduced by me: put x, pop x, put y, prune(include_failed=False) -> stored_count() == 0. Both reviews reproduced it."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection through message_id in get() and done()",
+      "locations": [
+        "src/litequeue/__init__.py:662",
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "message_id is interpolated into SQL with an f-string. A crafted id changes the WHERE clause. done() can match other locked rows if the claim_id also matches.",
+      "evidence": "Lines 662 and 683 use '{message_id}'. Reproduced by me: get(\"zz' OR '1'='1\") returned an unrelated message. done() part is by code reading (INFERENCE)."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "title": "mark_failed stores float seconds in done_time, not integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:716"
+      ],
+      "description": "Failed messages get a done_time about 1e9 times smaller than other states and of float type. Comparisons and conversions across states are wrong.",
+      "evidence": "Line 716: \"now\": time.time(). Other writes use time_ns(). Both reviews reproduced the value mismatch; I confirmed the line by reading."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "Stored maxsize is parsed with a one-digit regex",
+      "locations": [
+        "src/litequeue/__init__.py:436"
+      ],
+      "description": "For maxsize >= 10 only the first digit is read. Reopening with the same value raises a false conflict; reopening without it uses the wrong capacity.",
+      "evidence": "Regex (-?\\d) at line 436. Reproduced by me: maxsize=10, reopen with 10 -> 'conflicts with stored maxsize 1'."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of the write lock",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "retry() runs UPDATE on the shared write connection without _write_connection_lock, so it can interleave with another thread's transaction.",
+      "evidence": "Line 772 uses _close_state_lock; transaction() at line 921 takes _write_connection_lock. Race not run (INFERENCE)."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "title": "retry_expired returns a bool, not the count its docstring promises",
+      "locations": [
+        "src/litequeue/__init__.py:816"
+      ],
+      "description": "Return is rowcount > 0 though the annotation is int and the docstring says number of claims changed. Callers cannot see how many were reset.",
+      "evidence": "Line 816 read by me. Both reviews reproduced True."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "title": "maxsize=0 is not treated as a conflict on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "validated_maxsize and (...) is falsy for 0, so reopening a bounded queue with maxsize=0 is silently accepted.",
+      "evidence": "Line 362 read by me. Behaviour not run (INFERENCE)."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "Pop order differs between _pop_returning and _pop_transaction",
+      "locations": [
+        "src/litequeue/__init__.py:566",
+        "src/litequeue/__init__.py:585"
+      ],
+      "description": "One orders by message_id, the other by rowid. On SQLite without RETURNING, pop order can differ from peek.",
+      "evidence": "Lines 566 and 585 read by me. Fallback path not run (INFERENCE)."
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floats",
+      "locations": [
+        "src/litequeue/migrations.py:46",
+        "src/litequeue/migrations.py:74"
+      ],
+      "description": "Dividing by 1e9 and multiplying back loses precision on upgraded rows. A says locked rows also lose lock state.",
+      "evidence": "Arithmetic only. I did not read migrations.py or run it (INFERENCE)."
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "title": "list_locked uses <= but retry_expired uses < for the same cutoff",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Both operators confirmed by me at lines 741 and 811."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "title": "Constructor leaks connections when it raises after connecting",
+      "locations": [
+        "src/litequeue/__init__.py:317",
+        "src/litequeue/__init__.py:345"
+      ],
+      "description": "A ValueError from the table or maxsize check leaves self.conn open.",
+      "evidence": "No try/close seen around setup. Not run (INFERENCE)."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "title": "transaction() is not re-entrant and catches only Exception",
+      "locations": [
+        "src/litequeue/__init__.py:923",
+        "src/litequeue/__init__.py:928"
+      ],
+      "description": "A nested transaction() issues BEGIN twice. KeyboardInterrupt skips rollback.",
+      "evidence": "Lines 923 and 928 read by me: unconditional BEGIN and except Exception. Not run (INFERENCE)."
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "title": "put() idempotency replay can duplicate work after prune",
+      "locations": [
+        "src/litequeue/__init__.py:512"
+      ],
+      "description": "[term]'s own text hedges ('? No:') and ends by describing documented behaviour, not a defect.",
+      "evidence": "Docstring reference only. Not checked by me (INFERENCE)."
+    }
+  ]
+}

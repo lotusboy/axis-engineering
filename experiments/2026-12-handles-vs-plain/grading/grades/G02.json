@@ -1,0 +1,23 @@
+{"grades": [
+{"id": "F1", "match": "D02", "unplanted": null, "citation_ok": true, "note": "get() line 662: message_id interpolated into SELECT, injection returns another message."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "done() line 683: message_id formatted into UPDATE, crafted id completes every locked message."},
+{"id": "F3", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune include_failed=False branch line 885 deletes READY and LOCKED rows."},
+{"id": "F4", "match": "D04", "unplanted": null, "citation_ok": true, "note": "transaction() except Exception misses BaseException; no rollback, transaction left open, later writes lost."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 uses _close_state_lock instead of write lock, joins another thread's transaction and is rolled back."},
+{"id": "F6", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of time_ns() nanoseconds."},
+{"id": "F7", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the count."},
+{"id": "F8", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit; multi-digit maxsize truncated on reopen."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362: maxsize=0 is falsy and bypasses the conflict check on reopen."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked() line 741 uses <= while retry_expired uses <, contradicting 'older than'."},
+{"id": "F11", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction() line 585 orders by rowid, unlike peek()/_pop_returning by message_id."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "Not D06 (cites message_id ordering at 566/652, not rowid at 585); reproduced: a draft-format '063e...' READY row pops after new '01...' UUIDv7 rows, so legacy backlog is delivered last despite README's 'remain supported'."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Reproduced that pop() inside queue.transaction() raises, but nesting pop in an explicit transaction is not a documented contract; this is a missing feature, not a defect."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: with maxsize=1, retry() makes ready_count() 2 because the trigger is BEFORE INSERT only, contradicting README's 'maxsize limits the number of ready messages'."},
+{"id": "F15", "match": null, "unplanted": "real", "citation_ok": true, "note": "Reproduced: LiteQueue(':memory:') accepts put() then qsize() raises 'no such table'; README scopes support to file-backed queues, but nothing rejects ':memory:', so this is a minor real issue."},
+{"id": "F16", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The generator really does defer validation until iteration (reproduced), but this is an API-design remark with no concrete wrong result."},
+{"id": "F17", "match": null, "unplanted": "cant_tell", "citation_ok": true, "note": "The Makefile names tests/test_sqlite_versions.py, which is absent from this copy; the answer key implies the file exists in the reviewed repo and was only stripped from the grading copy."},
+{"id": "F18", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Speculative race, not reproduced; IDs stay unique, and puts from two threads in the same millisecond have no defined order to break."},
+{"id": "F19", "match": null, "unplanted": "real", "citation_ok": true, "note": "self.conn opens at 317 and the raises at 345/366 never close it; the self.pop bound-method cycle delays cleanup until GC. A real but very minor resource leak (its gc-based reproduction was inconclusive)."},
+{"id": "F20", "match": null, "unplanted": "real", "citation_ok": true, "note": "README 283-285 says make publish bumps the version; the Makefile publish target does not call bump. A real documentation mismatch."},
+{"id": "F21", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "synchronous=NORMAL with WAL is a deliberate durability trade-off; the finding is a documentation remark with no failing case."}
+]}

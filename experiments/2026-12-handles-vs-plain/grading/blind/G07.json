@@ -1,0 +1,172 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes all READY and LOCKED messages (data loss)",
+      "locations": [
+        "src/litequeue/__init__.py:885",
+        "src/litequeue/__init__.py:871-876"
+      ],
+      "description": "Problem: prune(include_failed=False) should delete only DONE messages. Cause: the else branch runs `DELETE FROM Queue WHERE status != 3` (FAILED), which matches READY (0), LOCKED (1) and DONE (2). Effect: every unprocessed and in-flight message is permanently deleted. Failure chain: an operator keeps failed messages for inspection and calls prune(include_failed=False) -> pending backlog and active claims are deleted -> workers holding claims get False from done() -> work is lost with no error. The idempotency keys of deleted messages are also released, so a producer replay creates a new message instead of returning the original. Fix: `WHERE status = {MessageStatus.DONE.value}`.",
+      "evidence": "Line 885: `f\"DELETE FROM {self.table} WHERE status != {MessageStatus.FAILED.value}\"`. Docstring line 873 says 'Delete `DONE` messages'. Reproduced: put 3 messages, pop 2, done 1 -> counts ready=1 locked=1 done=1; after prune(include_failed=False) -> ready=0 locked=0 done=0 stored=0. tests/test_idempotency.py:244 calls prune(include_failed=False) only when the sole row is FAILED, so the suite does not catch it."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection in done(): message_id is interpolated into the UPDATE",
+      "locations": [
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "Problem: done() is a write path and must match message_id and claim_id exactly. Cause: message_id is placed into the SQL text with an f-string (`WHERE message_id = '{message_id}'`) instead of a bound parameter. Effect: a message_id containing a quote rewrites the WHERE clause. Failure chain: a worker receives a message_id from an untrusted source (HTTP callback, another queue) -> passes `x' OR status=1 --` -> the comment removes the claim_id condition -> every LOCKED message is marked DONE -> other workers' claims are completed without processing, and the claim-ID fencing described in docs/message_claim_ids.md is bypassed. A message_id with an apostrophe also simply errors. Fix: use `:message_id` as mark_failed() and retry() already do.",
+      "evidence": "Line 683: `WHERE message_id = '{message_id}'`; compare line 710 in mark_failed: `WHERE message_id = :message_id`. Reproduced: two messages popped (both LOCKED, claim 1); q.done(\"x' OR status=1 --\", claim_id=1) returned True and both messages became DONE."
+    },
+    {
+      "id": "F3",
+      "severity": "critical",
+      "title": "SQL injection in get(): message_id is interpolated into the SELECT",
+      "locations": [
+        "src/litequeue/__init__.py:662"
+      ],
+      "description": "Problem: get() should return at most the one message with the given ID. Cause: the query is built with an f-string around message_id. Effect: a crafted ID can read any row or aggregate the whole table. Failure chain: an API exposes 'get message by ID' to a caller -> caller sends `x' UNION SELECT group_concat(data), ... FROM Queue --` -> the returned Message.data contains every message payload in the queue. The read pool's PRAGMA query_only=ON and sqlite3's one-statement rule limit this to reads, so this is a disclosure hole, not a write hole. Fix: bind `:message_id`.",
+      "evidence": "Line 662: `f\"SELECT * FROM {self.table} WHERE message_id = '{message_id}'\"`. Reproduced: get(\"x' OR '1'='1\") returned the first message ('secret-1'); a UNION payload returned 'm0,m1,m2' (all three payloads). A stacked `; DELETE` raised ProgrammingError (one statement at a time), and a direct DELETE on a pool connection raised 'attempt to write a readonly database'."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of _write_connection_lock, so it runs inside another thread's transaction",
+      "locations": [
+        "src/litequeue/__init__.py:772",
+        "src/litequeue/__init__.py:921-934"
+      ],
+      "description": "Problem: every write on self.conn must hold _write_connection_lock so it cannot run inside another thread's open transaction. Cause: retry() holds _close_state_lock (the read-pool checkout lock) instead. Effect: while thread A is inside queue.transaction(), thread B's retry() executes on the same connection and becomes part of A's transaction. Failure chain: A opens a transaction -> B calls retry() and gets True -> A raises and rolls back -> B's retry is undone -> the message stays LOCKED although B was told it returned to READY. Second effect: while retry() waits on SQLite (busy timeout from another process), it holds _close_state_lock, which blocks every reader in _read_connection (line 631). This contradicts README.md:185 ('A reentrant write lock prevents ... entering another thread's transaction'). Fix: use `with self._write_connection_lock:`.",
+      "evidence": "Line 772: `with self._close_state_lock:` followed by `self.conn.execute(UPDATE ...)`; done() (677), mark_failed() (704) and retry_expired() (803) use `self._write_connection_lock`. Reproduced: thread A held transaction(IMMEDIATE) and then rolled back; thread B's retry() returned True during it; afterwards get() showed status LOCKED."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "mark_failed() stores done_time as float seconds instead of integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "Problem: the module contract (Message docstring line 125, README 'Message timestamps use integer Unix nanoseconds') requires integer nanoseconds. Cause: mark_failed binds `time.time()` (float seconds) instead of `time_ns()`. Effect: FAILED rows have done_time about 1.8e9 (REAL) while lock_time is about 1.8e18 (INTEGER). Failure chain: a metrics job computes done_time - lock_time for failed tasks -> gets a large negative duration; Message.done_time is typed int but holds a float. This also reintroduces the 0.13 seconds unit that migration 3 was written to remove, and migration 3 will not run again to fix new rows.",
+      "evidence": "Line 715: `\"now\": time.time(),`; compare done() line 675 `now = time_ns()`. Reproduced: after pop + mark_failed, lock_time=1796403889606675000, done_time=1796403889.6067278 (type float)."
+    },
+    {
+      "id": "F6",
+      "severity": "high",
+      "title": "retry_expired() returns a bool, not the number of retried claims",
+      "locations": [
+        "src/litequeue/__init__.py:816",
+        "tests/test_message_claim_ids.py:104"
+      ],
+      "description": "Problem: the docstring (line 799), README ('retried_count = q.retry_expired(...)') and docs/message_claim_ids.md:119 promise the number of changed messages. Cause: the method returns `cursor.rowcount > 0`. Effect: callers that log or alert on the count always see True (1) or False (0). Failure chain: a recovery job retries 500 expired claims after a worker crash -> logs 'retried 1' -> operators underestimate the incident. The tests miss it because they only check == 1 and == 0, which True and False satisfy. Fix: `return cursor.rowcount`.",
+      "evidence": "Line 816: `return cursor.rowcount > 0` under a `-> int` annotation (line 794). Reproduced: 3 messages popped, retry_expired(0) returned True (repr 'True', not 3)."
+    },
+    {
+      "id": "F7",
+      "severity": "high",
+      "title": "Stored maxsize regex captures only one digit, so maxsize >= 10 is misread on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:436",
+        "src/litequeue/__init__.py:362-370"
+      ],
+      "description": "Problem: the immutable maxsize is recovered by parsing the trigger's SQL text. Cause: the pattern `(-?\\d)` matches a single digit, so 'Max queue length reached: 10' yields 1. Effect on reopen: (a) LiteQueue(path, maxsize=10) raises ValueError 'conflicts with stored maxsize 1', although README.md:175 says passing the same value is allowed; (b) LiteQueue(path) sets self.maxsize = 1, so full() returns True after one ready message while the database trigger still allows 10. Failure chain: service restarts with its configured maxsize=100 -> constructor raises -> the service cannot start (outage for that queue). Fix: `(-?\\d+)`. Design note: storing a setting by encoding it into trigger SQL and recovering it with a regex is the root cause; a dedicated setting (for example PRAGMA application_id or a column-free metadata row) would avoid parsing.",
+      "evidence": "Line 436: `re.search(r\"Max queue length reached: (-?\\d)\", trigger_sql)`. Reproduced: create with maxsize=10 and close; reopen without maxsize -> self.maxsize == 1; reopen with maxsize=10 -> ValueError 'maxsize 10 conflicts with stored maxsize 1'. No test uses a stored maxsize >= 10."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "Reopening with maxsize=0 is never treated as a conflict",
+      "locations": [
+        "src/litequeue/__init__.py:362-364"
+      ],
+      "description": "Problem: README.md:175 and the docstring (line 278) say a conflicting maxsize raises ValueError. Cause: `validated_maxsize and (...)` treats 0 as falsy, so maxsize=0 short-circuits to 'no conflict'. Effect: LiteQueue(path, maxsize=0) on a queue stored with maxsize=5 or with no limit silently opens with the stored value. A caller who asked for a closed queue (0 = 'cannot accept messages') gets an open one and no error. Fix: `validated_maxsize is not None and validated_maxsize != stored_maxsize`.",
+      "evidence": "Line 362: `maxsize_conflicts = validated_maxsize and (validated_maxsize != stored_maxsize)`. Reproduced: stored maxsize=5, reopen with maxsize=0 -> self.maxsize == 5, no error; unlimited queue reopened with maxsize=0 -> self.maxsize is None, no error."
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "title": "Startup race: table_exists is decided in one transaction and maxsize applied in a later one",
+      "locations": [
+        "src/litequeue/__init__.py:355",
+        "src/litequeue/__init__.py:357",
+        "src/litequeue/__init__.py:371-372"
+      ],
+      "description": "Problem: two processes opening a new database file at the same time can disagree about maxsize. Cause: table_exists is computed in the first transaction (line 355); migrations run outside it (line 357); the second transaction trusts the stale table_exists=False and uses the caller's value without comparing it to stored_maxsize, which it has just read (line 360). `CREATE TRIGGER IF NOT EXISTS` then does nothing. Failure chain: process A opens with maxsize=1 and creates the trigger -> process B, which saw no table, opens with maxsize=7 -> no conflict is raised -> B.maxsize=7, B.full() is False, but B's second put() fails with IntegrityError 'Max queue length reached: 1'. Fix: in the second transaction, always compare against stored_maxsize when a trigger exists.",
+      "evidence": "Reproduced by wrapping apply_migrations so that a competing LiteQueue(path, maxsize=1) is opened inside the window: the outer LiteQueue(path, maxsize=7) succeeded with self.maxsize=7, full() returned False after one put, and the second put raised IntegrityError 'Max queue length reached: 1'."
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "title": "transaction() does not roll back on BaseException, leaving the shared connection inside an open transaction",
+      "locations": [
+        "src/litequeue/__init__.py:928-934"
+      ],
+      "description": "Problem: the context manager must end the transaction on every exit path. Cause: it catches only Exception; KeyboardInterrupt, SystemExit or GeneratorExit skip both rollback() and commit(), while finally resets _transaction_owner. Effect: the write connection stays in an open transaction with no owner. Failure chain: a worker thread is interrupted inside queue.transaction() -> every later pop(), keyed put() or transaction() fails with 'cannot start a transaction within a transaction', and plain writes (done(), unkeyed put()) silently join the orphaned transaction and are never committed. migrations.py:109 already uses `except BaseException`. Fix: catch BaseException for the rollback.",
+      "evidence": "Line 928: `except Exception:`. Reproduced: raising KeyboardInterrupt inside `with q.transaction():` -> q.conn.in_transaction is True afterwards and the next q.pop() raised OperationalError 'cannot start a transaction within a transaction'."
+    },
+    {
+      "id": "F11",
+      "severity": "medium",
+      "title": "The two pop implementations are not substitutable: _pop_transaction orders by rowid, peek/_pop_returning by message_id",
+      "locations": [
+        "src/litequeue/__init__.py:585",
+        "src/litequeue/__init__.py:566",
+        "src/litequeue/__init__.py:652",
+        "src/litequeue/__init__.py:459-466"
+      ],
+      "description": "Problem: _select_pop_func treats _pop_returning and _pop_transaction as interchangeable implementations of pop(). Cause: _pop_transaction selects `ORDER BY rowid` while _pop_returning and peek() use `ORDER BY message_id`. Effect (Liskov substitution violation): on SQLite < 3.35, peek() can show one message while pop() returns another, and FIFO order depends on the SQLite version. Rowid and message_id orders do diverge in practice because message_id is generated before the write lock is taken (line 524 vs 527) and because legacy draft-format IDs are kept. Fix: use `ORDER BY message_id` in _pop_transaction.",
+      "evidence": "Line 585 `ORDER BY rowid`; line 566 and 652 `ORDER BY message_id`. Reproduced: two rows inserted with rowid order opposite to message_id order -> peek() returned 'first', _pop_transaction() returned 'second'. Separately, 4 threads x 300 put() produced 188 adjacent rowid/message_id order inversions out of 1199. Only _pop_returning is live in this environment (SQLite 3.54.0), so the defect affects SQLite < 3.35 users and the benchmark's forced _pop_transaction run."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "title": "list_locked() and list_failed() are generators, so threshold validation and the cutoff time are deferred until first iteration",
+      "locations": [
+        "src/litequeue/__init__.py:733",
+        "src/litequeue/__init__.py:746-747"
+      ],
+      "description": "Problem: list_locked(-1) should raise immediately, as retry_expired(-1) does. Cause: the function body contains `yield`, so nothing runs until next() is called. Effect: invalid arguments are reported far from the call site, and the cutoff is computed at iteration time, not call time, so a caller that creates the iterator and iterates later gets a different snapshot than requested. Fix: validate and query in a plain function and return iter(list).",
+      "evidence": "Reproduced: q.list_locked(-1) returned a generator without raising; list(...) then raised ValueError 'threshold_seconds must be finite and zero or positive'."
+    },
+    {
+      "id": "F13",
+      "severity": "low",
+      "title": "list_locked() uses <= while retry_expired() uses <, so they disagree at the exact threshold",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "Problem: docs/message_claim_ids.md:136 says a claim at the exact threshold does not expire, and the list_locked docstring says 'older than the specified age'. Cause: list_locked uses `lock_time <= :cutoff`; retry_expired uses `lock_time < :cutoff`. Effect: at the boundary list_locked reports a claim as expired that retry_expired will not retry. A recovery loop that uses list_locked to decide whether to call retry_expired can spin. Fix: use `<` in list_locked.",
+      "evidence": "Reproduced with litequeue.time_ns patched to lock_time + 5 s: list_locked(5) returned 1 message; retry_expired(5) returned False (0)."
+    },
+    {
+      "id": "F14",
+      "severity": "low",
+      "title": "uuid7() mutates module globals without a lock and ignores the module's time_ns clock",
+      "locations": [
+        "src/litequeue/__init__.py:65-98",
+        "src/litequeue/__init__.py:69",
+        "src/litequeue/__init__.py:31"
+      ],
+      "description": "Problem: the uuid7 docstring promises monotonicity within a millisecond, and README says one instance can be shared between threads. Cause: _last_timestamp_v7 and _last_counter_v7 are read and written without a lock, and put() calls uuid7() before taking _write_connection_lock (line 524 vs 527). Effect: two threads can read the same counter and both emit counter+1 in the same millisecond, so message_id order (which drives pop order) does not follow insertion order; uniqueness still relies on the 32-bit random tail. Also, line 30-31 says time_ns is 'the clock used for persisted message timestamps', but uuid7() calls time.time_ns() directly, so patching litequeue.time_ns does not move message_id timestamps. INFERENCE for the duplicate-counter interleaving (not forced in a test); the ordering inversions were observed (see F11 evidence).",
+      "evidence": "Lines 65-66 `global _last_timestamp_v7` / `global _last_counter_v7` with no lock; line 69 `nanoseconds = time.time_ns()`; line 524 `message_id = str(uuid7())` before line 527 `with self._write_connection_lock:`. No duplicate IDs were seen in 1200 concurrent puts."
+    },
+    {
+      "id": "F15",
+      "severity": "info",
+      "title": "Write-lock discipline is repeated by hand in every method, which is how retry() got the wrong lock",
+      "locations": [
+        "src/litequeue/__init__.py:263",
+        "src/litequeue/__init__.py:677",
+        "src/litequeue/__init__.py:704",
+        "src/litequeue/__init__.py:772",
+        "src/litequeue/__init__.py:803",
+        "src/litequeue/__init__.py:878"
+      ],
+      "description": "Observation (Single Responsibility): LiteQueue combines schema validation, migration orchestration, capacity storage, a connection pool, locking policy and queue operations in one class, and each write method acquires its own lock inline. Because there is no single `_write(sql, params)` helper that owns the locking rule, one method (retry, F4) diverged without any test noticing. A single write helper, and a small settings component for maxsize instead of trigger-text parsing (F7), would remove both defect classes. This is a note, not a defect by itself.",
+      "evidence": "Lines 677, 704, 803, 878, 895 use `with self._write_connection_lock:`; line 772 uses `with self._close_state_lock:`. The whole class spans lines 263-962 of a 966-line module."
+    }
+  ]
+}
