@@ -1303,7 +1303,7 @@ This table was last updated on 2026-03-29. The table rows were moved here from t
 
 - The ratings are observations from a small number of runs. They are not controlled comparisons.
 - Cross-model transfer is unverified.
-- Only the December 2026 code-review test (`experiments/2026-12-handles-vs-plain/`) has run on the Claude 5 family. This table says nothing about how those models behave.
+- Only the December 2026 code-review tests (`experiments/2026-12-handles-vs-plain/` and `experiments/2026-12-real-code/`) have run on the Claude 5 family. This table says nothing about how those models behave.
 - No review schedule is in place. Treat every row as a record of the models named, at that date.
 
 | Model | Task Type | Axis V2 Compliance | Strengths / Tendencies |

@@ -3,11 +3,16 @@
 Everything needed to check or re-run this experiment is in this folder: the code, the planted defects and
 their answer key, every prompt, every review, every grade, and the script that computes the results.
 
+## Context
+
+Axis was written in early 2026. This experiment asks whether its prompts find more defects than plain prompts
+on current Claude models.
+
 ## Result in one paragraph
 
 Six ways of prompting a code review were run 3 times each on the same small Python library, which had 12
 planted defects. **Every prompt found 11 of the 12 planted defects** (one bare-prompt run found 10). So the
-main measure shows **no measurable difference** between handle names and plain words, between a bare prompt
+main measure shows no measurable difference between handle names and plain words, between a bare prompt
 and the Axis Contract, or between Two-Pass and a single pass. The planted defects were too easy for this
 model: every condition hit the same ceiling. On a second measure, real defects found that were not planted,
 Two-Pass found more than a single pass, but two independent single passes merged together found about as
@@ -191,7 +196,7 @@ prompt, a new random blinding (seed 20261205). This repeat was decided after the
 - It does **not** show that handles or Two-Pass never help. On Opus the main measure hit a ceiling. On Sonnet
   it did not, but 3 runs per condition can only show large differences. Harder defects, larger code, or
   design-level problems were not tested.
-- It does not test Prism, Triangle or Seesaw.
+- It does not test the other Axis protocols.
 - Earlier Axis evidence came from Claude Opus 4.6. A possible reading (not tested here) is that newer models
   already do by default much of what the handles were meant to prompt.
 

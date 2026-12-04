@@ -1,13 +1,18 @@
 # Axis against a bare prompt on real code (December 2026)
 
+## Context
+
+Axis was written in early 2026. This experiment asks whether its prompts find more real issues than a plain
+prompt on current Claude models, on real production code.
+
 ## Result in one paragraph
 
 The handles-vs-plain experiment ([../2026-12-handles-vs-plain](../2026-12-handles-vs-plain/README.md)) used a small
 library with planted defects. This experiment asks the same question on real production code with natural defects.
 Two private codebases were reviewed: a Node.js Azure Functions service (T1) and its deployment tooling (T2: Bash,
 Bicep and a CI pipeline). Each was reviewed by four kinds of prompt, 3 times each, on Claude Opus 5.5 at high
-effort. **No Axis prompt found more real issues than a bare "review this code" prompt, on either target.** An Axis
-single pass (handles + contract) was level with the bare prompt on T1 and the lowest of the four on T2. Two-Pass was
+effort. On both targets, the Axis prompts found about as many real issues as a bare "review this code" prompt. An Axis
+single pass (handles + contract) was level with the bare prompt on T1, and on T2 a little lower, with overlapping ranges. Two-Pass was
 level with a bare prompt run twice and merged, at the same cost. Running the bare prompt twice and merging was
 level with running it once by the pre-registered rule; on T1 the ranges only touched.
 
@@ -67,8 +72,8 @@ Handle names against plain words were not re-tested; the earlier experiment foun
    exactly once.
 3. **Verdicts:** Opus agents, with read access to the code only, judged each issue real, not real or unsure, and
    gave real issues a severity P0–P3 ([grading-prompts/verdict.md](grading-prompts/verdict.md)).
-4. **Spot-check:** an independent expert reviewer set-up (a different model, briefed as a senior engineer in the
-   target's field, blind to the first verdicts) re-judged 15 issues per target, drawn at random with seed 42.
+4. **Spot-check:** an AI agent, not a person: Claude Fable 5.2, a different model from the graders, briefed as a
+   senior engineer in the target's field and blind to the first verdicts. It re-judged 15 issues per target, drawn at random with seed 42.
 5. **Measures per result:** real issues (primary; distinct issues a result's findings belong to that were judged
    real); lenient real issues (also counting secondary causes a finding names); real P0/P1 issues; not-real
    findings; precision; tokens. [scripts/analyse2.py](scripts/analyse2.py) computes them.
@@ -85,9 +90,10 @@ Handle names against plain words were not re-tested; the earlier experiment foun
 | H1, Axis Pass 1 | 34–39 | 40–46 | 15–17 | 0 | 1.0 | 35–41 | 225k |
 | H2, Axis Two-Pass | 38–43 | 46–51 | 16–19 | 0 | 1.0 | 39–45 | 610k |
 
-- 488 findings grouped into 68 issues: 64 real, 3 not real, 1 unsure. 60 real issues were found by at least one result.
-- Spot-check: the expert agreed with 14 of 15 verdicts and 12 of 15 severities. The one disagreement was an issue
-  the grader judged not real and the expert judged real at P3.
+- 488 findings grouped into 68 issues: 64 real, 3 not real, 1 unsure. 60 real issues were found by at least one result as
+  the main cause of a finding; the other 4 appear only as a secondary ("also") cause, so they count only in the lenient column.
+- Spot-check: the expert agent (Claude Fable 5.2) agreed with 14 of 15 verdicts and 12 of 15 severities. The one
+  disagreement was an issue the grader judged not real and the expert agent judged real at P3.
 
 ### T2, deployment tooling
 
@@ -98,9 +104,10 @@ Handle names against plain words were not re-tested; the earlier experiment foun
 | H1, Axis Pass 1 | 36–47 | 48–55 | 10–13 | 0 | 1.0 | 37–48 | 186k |
 | H2, Axis Two-Pass | 42–53 | 52–60 | 14 | 0 | 1.0 | 43–54 | 569k |
 
-- 585 findings grouped into 88 issues: 81 real, 3 not real, 4 unsure. 75 real issues were found by at least one result.
-- Spot-check: the expert agreed with 14 of 15 verdicts and 13 of 15 severities. The one disagreement was an issue
-  the grader marked unsure and the expert judged real at P2.
+- 585 findings grouped into 88 issues: 81 real, 3 not real, 4 unsure. 75 real issues were found by at least one result as
+  the main cause of a finding; the other 6 appear only as a secondary ("also") cause, so they count only in the lenient column.
+- Spot-check: the expert agent (Claude Fable 5.2) agreed with 14 of 15 verdicts and 13 of 15 severities. The one
+  disagreement was an issue the grader marked unsure and the expert agent judged real at P2.
 
 Merged results cost the two inputs plus the merge. Per-run figures are in [results/](results/).
 
@@ -108,7 +115,7 @@ Merged results cost the two inputs plus the merge. Per-run figures are in [resul
 
 | Question | T1 | T2 |
 |---|---|---|
-| Q1, H1 against C0 | 34–39 against 32–42: overlap, no difference | 36–47 against 45–53: overlap (45–47), no difference; H1 lowest |
+| Q1, H1 against C0 | 34–39 against 32–42: overlap, no difference | 36–47 against 45–53: overlap (45–47), no difference |
 | Q2, H2 against C0×2 | 38–43 against 41–50: overlap, no difference | 42–53 against 49–53: overlap, no difference |
 | Q3, C0×2 against C0 | 41–50 against 32–42: ranges touch at 41–42, no difference. Lenient: 49–51 against 43–46, no overlap | 49–53 against 45–53: overlap, no difference |
 
@@ -140,7 +147,7 @@ All ranges overlap. On each target, one March finding was found by none of the 1
 - It shows that nearly every issue reported by any condition was real (precision 0.96–1.0). On this code the
   prompts differ in how many real issues they list, not in how many false alarms they raise.
 - It does **not** show that Axis never helps. Three runs per condition can show only large differences. Design
-  review, Prism, Triangle and Seesaw were not tested. The value of the handles as a vocabulary for the person
+  review and the other Axis protocols were not tested. The value of the handles as a vocabulary for the person
   writing the prompt is not measured here.
 
 ## 5. Limits and deviations
