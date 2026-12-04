@@ -23,7 +23,7 @@ Three pairs, three sacrifices:
 | **TC** | Time + Cost | Quality | "Ship it fast and ship it cheap — accept the tech debt" | YAGNI, Theory of Constraints |
 | **CQ** | Cost + Quality | Time | "Build it right and build it to last — take as long as it needs" | Muda, Kent Beck's Four Rules |
 
-The handle assignments are initial pairings validated in a single experiment (N=1). They produced genuine divergence on that test case, but different handle assignments may work better for different problem domains. The constraint pairing (TQ/TC/CQ) is the load-bearing mechanism — the handles amplify it but aren't the only valid combination.
+The handle assignments are initial pairings. They were used in the three experiments written up below (N=3) and produced genuine divergence in each, but different handle assignments may work better for different problem domains. The constraint pairing (TQ/TC/CQ) is the load-bearing mechanism — the handles amplify it but aren't the only valid combination.
 
 Each pair produces a **viable, shippable design** — not a thought experiment. The sacrifice is what creates divergence:
 
@@ -489,7 +489,7 @@ Full outputs in `testing/corpus/triangle-example-rating-batch-*.md`. Full writeu
 
 ### Limitations
 
-This is N=3 across two platforms (Salesforce/Apex and Azure Functions/Node.js) and three problem types (greenfield, extension, and cross-domain feature design). The structural consistency of output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids across all three experiments) and repeated ambiguity detection on both platforms confirm the protocol is platform-agnostic. The handle assignments and output skeleton transfer without modification to non-Salesforce targets. Remaining untested: frontend (React/Vue), data pipelines (Spark/Airflow), mobile, and non-English requirements.
+Three experiments are written up above (N=3). Four later Triangle runs are recorded in `experiment-results.md`: three re-runs of these problems on other models, and one new problem (a deployment pipeline). That makes seven runs in all. The figures in this section cover the three written-up experiments only. They span two platforms (Salesforce/Apex and Azure Functions/Node.js) and three problem types (greenfield, extension, and cross-domain feature design). The structural consistency of output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids across all three experiments) and repeated ambiguity detection on both platforms confirm the protocol is platform-agnostic. The handle assignments and output skeleton transfer without modification to non-Salesforce targets. Remaining untested: frontend (React/Vue), data pipelines (Spark/Airflow), mobile, and non-English requirements.
 
 ## Related Work
 

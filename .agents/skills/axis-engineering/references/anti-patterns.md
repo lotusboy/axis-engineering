@@ -10,7 +10,9 @@ STRIDE, Cynefin, Kaizen, First Principles, and Hexagonal Architecture.
 
 The model will name-drop all of them without going deep on any.
 
-**Rule of thumb: 2-3 handles per prompt, max 4 in a single pass.**
+**Rule: 2-3 handles per prompt, 4 at most.** Recipes and two-pass strategies may name more handles in total, but they are split across passes. No single prompt should activate more than 4.
+
+**Evidence:** In the controlled experiments, one prompt with 8 handles applied them superficially. It produced the most structured output and missed the runtime analysis that a focused pass found. Prompts with 5 to 7 handles were not tested. The limit of 4 is a working rule, not a measured threshold.
 
 ## Wrong Hammer for the Nail
 
@@ -109,3 +111,14 @@ On long tasks, the model drifts back to its default "helpful assistant" persona.
 When adversarial handles are applied too aggressively, the model may fabricate plausible-sounding failure modes that cannot actually occur.
 
 **Mitigation:** Pair adversarial handles with Genba (verify against source). The contract's EVIDENCE field forces the model to cite real code paths.
+
+## Adversarial-Curdle on People/Process Docs
+
+```
+# BAD — agent produces a cold character verdict instead of a plan critique
+"Pre-mortem: This mentoring plan will fail because Person X is lazy/disengaged."
+```
+
+Pointing Pre-mortem or Chaos Engineering at a mentoring plan or people/process document without a safety rail can produce findings that read as cold character verdicts ("Person X is disengaged") rather than process/plan critiques ("the check-in cadence has no date and will slip").
+
+**Mitigation:** Every Pre-mortem finding on human systems or soft docs must evaluate the *plan*, never the *person*. Every finding must complete the sentence: "The plan fails here because..." If a finding names a person's behavior/character as the root failure, reframe it to target the structural or process issue instead.

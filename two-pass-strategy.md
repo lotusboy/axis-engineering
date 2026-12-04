@@ -16,24 +16,27 @@ Each missed things the others caught.
 
 **Purpose:** Comprehensive structured analysis across all dimensions.
 
-**Handles:**
+**Handles (standard set — v2, tested):**
 - Dispositional: Seven Factors of Awakening + Genba
-- Pattern-oriented: Fowler's Refactoring Catalog + SOLID
-- Adversarial: Pre-mortem + Muda
-- Structural: MECE + Pyramid Principle
+- Pattern-oriented: SOLID
+- Adversarial: Pre-mortem
+- Plus the Axis Contract. The contract is applied alongside the handles; it is not a handle.
 
 **What it catches:** Completeness gaps, consistency issues, SOLID violations, waste, per-document quality scoring, authority hierarchy, runtime risk scenarios.
 
 **What it misses:** Process adherence gaps (does the code follow the project's own stated rules?), trigger chain side effects, systemic integration issues.
 
-### Pass 2: Focused Verification (Genba + Andon)
+### Pass 2: Focused Verification (Genba + Chaos Engineering + Poka-yoke)
 
 **Purpose:** Verify the actual implementation against the project's own rules and patterns. Catch what the structured review missed.
 
-**Handles:**
-- Dispositional: Genba (go to the source) + Shoshin (read fresh, don't trust Pass 1)
-- Adversarial: Andon (stop on first critical finding) + Chaos Engineering (what if this field is null? this list empty? this API down?)
+**Handles (standard set — v2, tested):**
+- Dispositional: Genba (go to the source)
+- Adversarial: Chaos Engineering (what if this field is null? this list empty? this API down?)
 - Contextual: Poka-yoke (are mistake-proofing guards in place?)
+- Plus the Axis Contract. Its STOP line carries the Andon rule, which is defined once in [`contract-template.md`](.agents/skills/axis-engineering/assets/contract-template.md). Andon is a contract rule here, not a handle on this list.
+
+*v1, superseded:* Pass 1 = Seven Factors + Genba + Fowler's Catalog + SOLID + Pre-mortem + Muda + MECE + Pyramid Principle; Pass 2 = Genba + Shoshin + Andon + Chaos Engineering + Poka-yoke, both without the contract (see `experiment-results.md`).
 
 **What it catches:** Process compliance (logging, CRUD checks, sharing rules), trigger cascade effects, null/empty edge cases, missing guards, governor limit risks.
 
@@ -49,7 +52,7 @@ Even a blind review may be given **checked facts about how the system runs** —
 
 ## Why Two Passes Instead of One Bigger Cocktail
 
-Over-stacking handles (7+) causes the agent to name-drop all of them superficially. Two focused passes with 3-4 handles each produces deeper analysis than one pass with 8 handles.
+The limit is 2-3 handles per prompt, 4 at most (see Anti-patterns § Over-stacking in the README). In the experiments, one pass with 8 handles applied them superficially, and two focused passes with 3-4 handles each went deeper. Prompts with 5 to 7 handles were not tested.
 
 The passes are also cognitively different:
 - Pass 1 is **analytical** (compare docs to code, categorise findings)
@@ -115,7 +118,7 @@ project.
 The synthesis step needs deterministic rules to avoid drift:
 
 - **Dedupe key:** `(artifact, symptom, root-cause-class)`. Two findings about the same artifact with the same root cause merge into one.
-- **Severity:** start at `max(pass1_severity, pass2_severity)`, so nothing is lowered silently. The synthesis may then move a finding's severity **down or up**, but only after checking the evidence itself, and it states the reason in one line (e.g. "lowered P0 → P1: affects scale, not correctness"). Field runs used this authority in both directions: one milestone review lowered an adversarial-pass P0 that was about scale rather than correctness; another synthesis verified 22 findings itself and raised 3 of them. A pass's severity is an input to the synthesis, not a verdict binding on it.
+- **Severity:** both passes use the one scale in [`contract-template.md`](.agents/skills/axis-engineering/assets/contract-template.md) (P0 = critical, P1 = high, P2 = medium, P3 = low, info). Start at `max(pass1_severity, pass2_severity)`, so nothing is lowered silently. The synthesis may then move a finding's severity **down or up**, but only after checking the evidence itself, and it states the reason in one line (e.g. "lowered P0 → P1: affects scale, not correctness"). Field runs used this authority in both directions: one milestone review lowered an adversarial-pass P0 that was about scale rather than correctness; another synthesis verified 22 findings itself and raised 3 of them. A pass's severity is an input to the synthesis, not a verdict binding on it.
 - **Conflicts:** If Pass 2 contradicts Pass 1, prefer Pass 2 if it has stronger evidence: a reproduction beats a citation; between equals, more file:line citations and verbatim snippets. Pass 2 reads code fresh without anchoring on Pass 1.
 - **Unique findings:** Anything found by only one pass is included as-is with source attribution.
 - **Patterns:** After merging, the synthesis names **at most 3 systemic patterns** — a cause that shows up as several findings in different places — and lists the findings each one explains. In one field run, five separate gate findings shared one cause (each gate counted objects instead of measuring content); the synthesis named it "one bug with five faces" and warned that fixing the instances alone "guarantees a sixth face". In a **later round**, the synthesis reports each previously named pattern as *closed*, *still open*, or *new instance found*. **Sibling sweep:** for each named pattern, and each defect class fixed since the last round, list its sibling sites (same pattern, same input on another path, a parallel command or field) and check each. A pattern is *closed* only when its siblings have been checked. In field runs the most serious finding was repeatedly a defect already fixed one step away — one was "structurally identical to one fixed earlier the same day", in a sibling command; another was "a fourth instance" of a bug whose first three had been found.

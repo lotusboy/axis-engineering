@@ -89,7 +89,7 @@ All three agents share the Cynefin baseline. The Salesforce-specific domain mapp
 
 ## Salesforce-Specific Divergence Patterns
 
-Based on the ExampleVision experiment (N=1), these are the divergence patterns observed when running the Triangle Protocol against a Salesforce integration:
+Based on one experiment (ExampleVision, the first of the three Triangle experiments written up in `triangle-protocol.md`), these are the divergence patterns observed when running the Triangle Protocol against a Salesforce integration:
 
 ### 1. Async Architecture: Monolith vs Separated Batches
 

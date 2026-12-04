@@ -200,7 +200,7 @@ No single axis cocktail is optimal. The cognitive separation — analytical firs
 
 2. **Different handles find different bugs.** Muda finds waste. Chaos Engineering finds null paths. SOLID finds architectural debt. Pre-mortem finds production risks. The handle selection determines the finding profile.
 
-3. **Over-stacking handles (7+) causes breadth at the expense of depth.** The single-pass cocktail (C) produced the most structured output but missed the deep runtime analysis that the focused adversarial pass (E) found.
+3. **Over-stacking handles caused breadth at the expense of depth.** The single-pass cocktail (C, 8 handles in one prompt) produced the most structured output but missed the deep runtime analysis that the focused adversarial pass (E) found. Prompts with 5 to 7 handles were not tested.
 
 4. **Two sequential passes > one larger pass.** The cognitive separation (analytical then adversarial) produces the most comprehensive review. Pass 2's "do NOT read Pass 1" instruction is critical — Shoshin (beginner's mind) prevents anchoring on prior findings.
 
@@ -461,7 +461,7 @@ v3 Pass 2 produced genuinely independent findings. It did not simply echo Pass 1
 
 2. **Different handles find different bugs.** Muda finds waste. Chaos Engineering finds null paths. SOLID finds architectural debt. Pre-mortem finds production risks. The handle selection determines the finding profile. This holds across all versions.
 
-3. **Over-stacking handles (7+) causes breadth at the expense of depth.** The single-pass cocktail (C) produced the most structured output but missed the deep runtime analysis that the focused adversarial pass (E) found.
+3. **Over-stacking handles caused breadth at the expense of depth.** The single-pass cocktail (C, 8 handles in one prompt) produced the most structured output but missed the deep runtime analysis that the focused adversarial pass (E) found. Prompts with 5 to 7 handles were not tested.
 
 4. **Two sequential passes > one larger pass.** The cognitive separation (analytical then adversarial) produces the most comprehensive review. This is confirmed by all three versions (v1, v2, v3). The combined output is strictly stronger than either pass alone in every case.
 

@@ -105,7 +105,7 @@ Each agent receives:
 - The same industry + stack config
 - The same requirement statement
 
-Agents must not see each other's output. Each produces three artefacts independently (see Phase 2). A separate synthesis agent then performs Phase 2 across all outputs.
+Agents must not see each other's output. Each produces four artefacts independently (see Phase 2). A separate synthesis agent then performs Phase 2 across all outputs.
 
 ### Phase 2: Synthesis
 
@@ -179,7 +179,7 @@ Practical corollaries (apply to broad rate):
 
 ### Phase 3: Sign-Off (the human gate)
 
-The model fragment + seesaw log + open questions are reviewed by:
+The model fragment + seesaw log + open questions + mermaid diagram are reviewed by:
 - **Domain expert** — confirms actor lens output reflects real stakeholder needs
 - **Tech lead** — confirms implementation lens output is correctly scoped
 - **Product owner** — answers open questions or escalates them
@@ -301,7 +301,7 @@ The Prism Protocol is part of the same family as the Triangle Protocol, the Two-
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │                     Axis Engineering                           │
-│           (vocabulary of 34 named handles)                     │
+│           (vocabulary of 36 named handles)                     │
 ├────────────────────────────────────────────────────────────────┤
 │                                                                │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
@@ -433,7 +433,8 @@ For multi-agent mode, launch parallel Agent invocations in a single message. Eac
 ```
 # Phase 1b — parallel refraction (single message, multiple Agent calls):
 Agent A: "Run Prism Protocol on [requirement]. Use [industry] + [stack] config.
-          Materials: [...]. Produce model fragment + seesaw log + open questions."
+          Materials: [...]. Produce model fragment + seesaw log + open questions
+          + mermaid diagram."
 Agent B: [identical prompt]
 
 # Phase 2 — synthesis (after both return):

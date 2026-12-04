@@ -1,6 +1,6 @@
 # Domain Examples
 
-The core methodology (34 handles, four protocols) is domain-agnostic — nothing here is required reading. This folder holds companion docs that show the methodology applied to a specific platform: what each handle actually checks, and what its findings look like, in that domain's own terms.
+The core methodology (36 handles, four protocols) is domain-agnostic — nothing here is required reading. This folder holds companion docs that show the methodology applied to a specific platform: what each handle actually checks, and what its findings look like, in that domain's own terms.
 
 ## Current
 

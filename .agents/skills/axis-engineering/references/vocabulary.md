@@ -54,7 +54,7 @@ Terms that activate critical/destructive testing instincts.
 | **STRIDE** | Microsoft | Spoofing, Tampering, Repudiation, Info Disclosure, DoS, Elevation. | Threat categorized by STRIDE dimension | security |
 | **Chaos Engineering** | Netflix | Deliberately inject failures. Test resilience. | Failure injection scenarios + system response | ops, code |
 | **Muda** | Toyota | Find waste: dead code, premature abstraction, etc. | Named waste type + location + removal | code |
-| **Andon** | Toyota | Stop the line immediately on critical defect. | Explicit stop recommendation with trigger condition | any |
+| **Andon** | Toyota | Stop the line on a serious defect. Flag it at once and do not pass broken work downstream. In a review, keep reviewing after the flag. | Finding flagged at the top of the report with its trigger condition | any |
 | **Devil's Advocate** | Catholic Church | Argue against the solution. Surface counterarguments. | Structured counterargument with evidence | any |
 
 ## Axis 5: Contextual — How to Size the Problem

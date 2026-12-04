@@ -60,13 +60,15 @@ See `references/vocabulary.md` for the full 36-handle reference.
 Use this for any non-trivial task:
 
 ```
-AXES:         [2-3 named handles from recipes above]
+AXES:         [2-3 named handles]
 TARGET:       [specific artifacts — files, endpoints, docs]
 STRUCTURE:    [output format — Pyramid, MECE, BLUF]
-EVIDENCE:     [every finding must cite file:line; reproduce it where it can be run, else label it INFERENCE]
-ASSUMPTIONS:  [maintain a Verified/Unknown ledger; author comments, notes and earlier-session claims start as Unknown]
-STOP:         [Andon — halt on data-loss or security vuln]
+EVIDENCE:     [every finding must cite file:line; reproduce it where it can be run, else label it INFERENCE; critical findings include verbatim snippet]
+ASSUMPTIONS:  [maintain a Verified/Unknown ledger of all assumptions made; author comments, notes and earlier-session claims start as Unknown]
+STOP:         [Andon — flag a critical or high finding of data loss or a security hole at the top of the report and keep reviewing; the artefact does not ship until it is resolved]
 ```
+
+This block is a copy of the template in `assets/contract-template.md`. That file also holds the one definition of the Andon rule and the one severity scale (P0-P3 and info). The contract is applied alongside the handles; it is not a handle and does not go on the AXES line.
 
 ## Execution Strategies
 
@@ -94,7 +96,7 @@ You're leveraging the model's latent structure, not teaching it something new. T
 
 ## Anti-patterns
 
-- **Over-stacking:** Using 5+ handles in one prompt causes superficial application
+- **Over-stacking:** Use 2-3 handles per prompt, 4 at most. More than that risks superficial application
 - **Wrong hammer:** Using DDD for a checkbox field (use Cynefin to size first)
 - **Keyword cargo-culting:** Name-dropping handles without evidence
 - **Verification theatre:** Saying "I checked" without citing file:line

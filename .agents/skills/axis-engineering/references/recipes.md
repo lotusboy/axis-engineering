@@ -19,20 +19,25 @@ Output using Pyramid Principle.
 
 Pass 1 (Analytical):
 ```
-AXES: Shoshin + Genba + Fowler's Catalog + SOLID
+AXES: Seven Factors of Awakening + Genba + SOLID + Pre-mortem
 TARGET: [specific files]
 STRUCTURE: Pyramid Principle
-EVIDENCE: Every finding cites file:line
+EVIDENCE: Every finding cites file:line; reproduce it where it can be run, else label it INFERENCE
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
 
-Pass 2 (Adversarial):
+Pass 2 (Adversarial). Run it in a new conversation or a separate subagent. Pass 1's output must not be in its context; the instruction alone is not isolation.
 ```
-AXES: Chaos Engineering + Pre-mortem + Andon
-TARGET: [same files as Pass 1 — do NOT read Pass 1 output]
+AXES: Genba + Chaos Engineering + Poka-yoke
+TARGET: [same files as Pass 1]
 STRUCTURE: BLUF with severity-ordered risks
-EVIDENCE: Failure scenarios with triggering conditions
-STOP: Andon — halt if data-loss or security vulnerability found
+EVIDENCE: Failure scenarios with triggering conditions; every finding cites file:line
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
+
+This is the standard handle set (v2, the set tested with the contract). The lines under AXES are the Axis Contract; the contract is applied alongside the handles and is not a handle. The Andon rule and the severity scale are defined once, in `assets/contract-template.md`. The v1 set (8 handles in Pass 1, 5 in Pass 2) is superseded.
 
 By default, save the run to `axis/runs/<YYYY-MM-DD>-<subject>-two-pass/` as you go —
 `00-contract.md`, `01-pass1-prompt.md`, `02-pass2-prompt.md`, `03-synthesis-prompt.md`,
@@ -67,7 +72,8 @@ ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
 
 **Standard security review:**
 ```
-Red Team this using STRIDE. Apply Andon — stop on the first critical finding.
+Red Team this using STRIDE. Apply Andon — flag any critical or high finding of
+data loss or a security hole at the top, and keep reviewing.
 ```
 
 **Deep security review (four-pass):**
@@ -86,7 +92,7 @@ AXES: Genba + Five Whys + Andon
 TARGET: Error logs, stack traces, relevant source files
 STRUCTURE: Five Whys chain + BLUF recommendation
 EVIDENCE: Log entries with timestamps, code snippets
-STOP: Andon if data corruption or ongoing system damage
+STOP: Andon (see assets/contract-template.md); also flag ongoing system damage at the top
 ```
 
 ## Legacy Code
@@ -126,9 +132,10 @@ Trace deviations to root causes. Assess whether the deviation was justified.
 
 **Architecture with trade-offs:**
 
+Run three agents, each in a fresh, isolated context. Each prompt carries only its own constraint. Do not name the protocol, the other agents or their constraints in any agent's prompt. The labels TQ, TC and CQ are for you, not for the agents.
+
 Agent TQ:
 ```
-You are Agent TQ in the Triangle Protocol.
 CONSTRAINT: Optimize Time + Quality, sacrifice Cost
 [Task description]
 OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
@@ -136,17 +143,15 @@ OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
 
 Agent TC:
 ```
-You are Agent TC in the Triangle Protocol.
 CONSTRAINT: Optimize Time + Cost, sacrifice Quality
-[Same task, fresh session — do NOT read TQ output]
+[Same task description]
 OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
 ```
 
 Agent CQ:
 ```
-You are Agent CQ in the Triangle Protocol.
 CONSTRAINT: Optimize Cost + Quality, sacrifice Time
-[Same task, fresh session — do NOT read TQ/TC outputs]
+[Same task description]
 OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
 ```
 
@@ -190,10 +195,12 @@ SEESAW (during refraction, watch for):
   - Lifecycle imbalance (Day-1 model breaks under Year-3 / Year-5)
   Each imbalance is a ticket to log, not a problem to paper over.
 
-OUTPUT (three distinct artefacts, not interleaved):
+OUTPUT (four distinct artefacts, not interleaved):
   1. Model fragment — objects, fields, relationships, status state machines
   2. Seesaw log — imbalances surfaced, with signal and forced action
   3. Open questions — real ambiguities, each with audience for resolution
+  4. Mermaid model diagram — a spatial view of the model fragment for the
+     human gate, with risk markers at the Seesaw imbalance points
 
 STOP: Andon — halt if a requirement is genuinely contradictory across two
       actor lenses (requirements-level ambiguity; resolve before continuing).
@@ -213,12 +220,14 @@ You will not see other agents' output. Synthesis happens after all complete.
 
 ```
 AXES: MECE + First Principles
-TARGET: N agent outputs (model fragments + seesaw logs + open questions)
+TARGET: N agent outputs (model fragments + seesaw logs + open questions
+        + mermaid diagrams)
 TASK: Compare and synthesise. Do NOT pick a winner — the human decides.
 STRUCTURE:
   - Convergence (multiple agents agreed — high confidence)
   - Divergence (genuine architectural choices the human must decide)
   - Unique catches (an edge case caught by only one agent)
+  - Mermaid comparison (where the agents' diagrams agree and differ)
   - Meta-findings (signals about the protocol's behaviour itself)
 EVIDENCE: Cite each agent's output for every comparison point.
           Read all agent outputs in full before writing comparison.
@@ -247,11 +256,16 @@ The Seesaw Principle is a **diagnostic that fires inside other protocols**, not 
 **Response (always the same):**
 
 ```
-1. Stop. Name the subtype.
-2. Log a ticket — what the imbalance is, which pole struggled, why.
-3. Fix the middle pole (design / model). Do not work around at the easier pole.
-4. Reference the commit that closes the ticket.
+1. Identify which end is heavy. Name the subtype.
+2. Find the fulcrum — the design contract (spec, ticket, wireframe, model fragment).
+3. Raise a ticket — always. Say what the imbalance is and which pole struggled.
+4. Move the weight — fix upstream, not downstream. Fix the code, not the test.
+   Fix the design, not the workaround. Fix the model, not the test that papers over it.
+5. Close the ticket with the fix. Reference the commit.
+6. Re-balance — re-run the test, re-test with a user, or re-refract. Did it get easier?
 ```
+
+These are the six steps of "The Response" in [seesaw-principle.md](https://github.com/lotusboy/axis-engineering/blob/main/seesaw-principle.md) (not bundled in the installed skill).
 
 **Don't paper over.** Seesaw's discipline is that the visible struggle is *signal* about the upstream artefact, not a problem to suppress with a workaround.
 
@@ -271,7 +285,8 @@ STOP: Pre-mortem findings about people should target the plan, not the person.
 
 **People / mentoring / 1:1 review:**
 ```
-AXES: Genba + Pre-mortem + Seesaw
+AXES: Genba + Pre-mortem
+NOTE: Seesaw is a diagnostic, not a handle. Apply the Seesaw response above if the plan keeps needing workarounds.
 CAUTION: Adversarial-curdle risk. Pre-mortem fires on the plan, not on character.
 Every finding should complete: "The plan fails here because..." not "Person X is..."
 If the artefact has a people-rules layer, cite it as a counterweight to adversarial findings.
@@ -310,7 +325,7 @@ python scripts/axis-validate.py <review.json> --repo-path .
 2. **Citation resolution:** Cited files exist; line numbers in range
 3. **Handle firing:** Every handle in `contract.axes` owns ≥1 finding (guards against cargo-culting)
 4. **Ledger integrity:** Assumptions array present; tracks unknown vs verified
-5. **Andon rule:** Critical/high defects must have `stop_triggered: true`
+5. **Andon rule:** Critical/high `data-loss`/`security` defects must have `stop_triggered: true`
 
 **Exit codes:**
 - `0` — All checks passed (conformant)
