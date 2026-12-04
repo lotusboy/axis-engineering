@@ -11,14 +11,16 @@ main measure shows **no measurable difference** between handle names and plain w
 and the Axis Contract, or between Two-Pass and a single pass. The planted defects were too easy for this
 model: every condition hit the same ceiling. On a second measure, real defects found that were not planted,
 Two-Pass found more than a single pass, but two independent single passes merged together found about as
-many. So the gain came from reviewing twice, not from the different lenses. Two-Pass costs about 3 times as
-many tokens as one pass.
+many. So the gain came from reviewing twice, not from the different lenses. Two-Pass costs about the same as
+any two passes merged (292k and 286k tokens), which is about 3 times one pass. An Axis single pass costs
+7–15% more tokens than the bare prompt (94k–101k against 88k).
 
 **Repeat on Claude Sonnet 5.5 at low effort**, to see whether a weaker setting leaves room for the prompts to
 matter. Scores dropped to 8–10 of 12, so there was no ceiling. Handle names still made no measurable
 difference, and the bare prompt did as well as any Axis single pass. The one clear gain again came from
 reviewing twice: two runs of the same Pass 1 merged (H1x2) found 10 in every run, above a single Pass 1 (9).
-Two-Pass (9–10) did not beat that.
+Two-Pass (9–10) did not beat that, at about the same cost (189k and 186k tokens). An Axis single pass cost 3%
+more tokens than the bare prompt (66k against 64k).
 
 ## 1. What was asked (written before any run)
 
