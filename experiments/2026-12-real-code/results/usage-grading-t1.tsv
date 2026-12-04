@@ -1,0 +1,6 @@
+step	agent	tokens	tool_uses	duration_ms
+catalogue	aa67b3ac53643b976	135315	13	282559
+verdict-b3	ad4eeb7965f8d201f	102383	22	147142
+expert	a69db2c014f874270	91402	9	125037
+verdict-b2	ab45b9fe5e2e7e262	145922	29	200200
+verdict-b1	a7e4133bbb368033c	142854	24	208870
