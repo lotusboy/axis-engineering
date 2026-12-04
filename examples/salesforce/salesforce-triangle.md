@@ -165,7 +165,7 @@ ASSUMPTIONS:  Maintain Verified/Unknown ledger.
               Include ANDON conditions — hard platform constraints that would halt
               the project (e.g., IPs not callable from Apex, Named Creds can't send
               custom auth headers).
-STOP:         Andon — halt if a design choice creates a single point of failure
+STOP:         Halt if a design choice creates a single point of failure
               or violates a hard constraint.
 ```
 
@@ -193,7 +193,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               are lost and where they can still be found (e.g., API logs).
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
               Include ANDON conditions.
-STOP:         Andon — halt if a simplification would violate a hard constraint
+STOP:         Halt if a simplification would violate a hard constraint
               or make the system unshippable.
 ```
 
@@ -220,7 +220,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               reveal intention? Is there duplication? Are there fewer elements possible?
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
               Include ANDON conditions.
-STOP:         Andon — halt if a design choice introduces unnecessary operational fragility
+STOP:         Halt if a design choice introduces unnecessary operational fragility
               or maintenance burden.
 ```
 

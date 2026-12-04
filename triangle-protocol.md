@@ -79,7 +79,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               For each major choice, state how the Time+Quality priority influenced it.
               If a choice would be the same regardless of constraint, say so.
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
-STOP:         Andon — halt if a design choice creates a single point of failure
+STOP:         Halt if a design choice creates a single point of failure
               or violates a hard constraint.
 ```
 
@@ -101,7 +101,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               For each major choice, state how the Time+Cost priority influenced it.
               Every simplification must state what quality it sacrifices and why that's acceptable.
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
-STOP:         Andon — halt if a simplification would violate a hard constraint
+STOP:         Halt if a simplification would violate a hard constraint
               or make the system unshippable.
 ```
 
@@ -123,7 +123,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               For each major choice, state how the Cost+Quality priority influenced it.
               Every component must justify its existence — if it's waste (Muda), cut it.
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
-STOP:         Andon — halt if a design choice introduces unnecessary operational fragility
+STOP:         Halt if a design choice introduces unnecessary operational fragility
               or maintenance burden.
 ```
 

@@ -90,7 +90,7 @@ SEESAW:       During refraction, watch for three imbalance types:
                   Don't ship Day-1 model; refactor before sign-off.
               Each imbalance is a signal to surface, not a problem to paper over.
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
-STOP:         Andon — halt and surface if a requirement is genuinely contradictory
+STOP:         Halt and surface if a requirement is genuinely contradictory
               across two actor lenses. This is requirements-level ambiguity that
               must be resolved by the customer before modelling continues.
 ```
