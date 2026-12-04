@@ -5,7 +5,7 @@ license: CC-BY-4.0
 compatibility: Designed for Claude Code, Devin Desktop (formerly Windsurf/Cascade), Cursor, and similar agentic tools
 metadata:
   author: Steven Loftus
-  version: "2.2.0"
+  version: "2.3.0"
 tags: [framework, thinking, methodology, prism, triangle, seesaw, two-pass, genba, pre-mortem, stride]
 ---
 
