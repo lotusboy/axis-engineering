@@ -2,16 +2,18 @@
 """
 axis-validate: Deterministic linter for Axis Engineering review output.
 
-Validates contract conformance for structured review output.
-Converts the Axis Contract from a prompt instruction (soft) into an enforced invariant (hard).
+Validates the format of structured review output against the Axis Contract.
+It checks form, not truth: a citation that resolves is not a citation that
+supports the claim.
 
 Usage:
-    python axis-validate.py <review.json|review.md> [--repo-path PATH]
+    python axis-validate.py <review.json|review.md> [--repo-path PATH] [--require-schema]
 
 Exit codes:
     0 - All checks passed
-    1 - Hard failures (must fix)
-    2 - Advisory warnings only
+    1 - At least one hard failure, or the review file could not be read
+    2 - No hard failure, but the schema shape was not checked (advisory);
+        also a command-line usage error
 """
 
 import argparse
@@ -107,13 +109,30 @@ def validate_schema_version(data: Dict[str, Any]) -> Tuple[bool, str, List[Dict]
     return True, f"Schema version: {version}", []
 
 
-def check_citation_coverage(findings: List[Dict[str, Any]]) -> Tuple[bool, str, List[Dict]]:
+def normalise_findings(raw: Any) -> Tuple[List[Dict[str, Any]], List[Dict]]:
+    """
+    Return (usable findings, shape failures).
+    The checks below need a list of objects. Anything else is reported as a
+    failure here, so the run ends in a report and not a traceback when
+    jsonschema is absent.
+    """
+    if not isinstance(raw, list):
+        return [], [{"issue": "findings must be a list (missing or wrong type)"}]
+    usable = [f for f in raw if isinstance(f, dict)]
+    dropped = len(raw) - len(usable)
+    if dropped:
+        return usable, [{"issue": f"{dropped} entry(ies) in findings are not objects"}]
+    return usable, []
+
+
+def check_citation_coverage(findings: List[Dict[str, Any]], shape_failures: List[Dict] = ()) -> Tuple[bool, str, List[Dict]]:
     """
     Check 1: Citation coverage.
     Every 'defect' and 'fact' finding must have ≥1 citation.
     'recommendation' and 'absence' findings are exempt.
+    shape_failures (from normalise_findings) fail this check.
     """
-    failures = []
+    failures = list(shape_failures)
     total_defect_fact = 0
     cited_defect_fact = 0
     
@@ -155,8 +174,21 @@ def check_citation_resolution(findings: List[Dict[str, Any]], repo_path: str) ->
         citations = finding.get("citations") or []
         finding_id = finding.get("id", "unknown")
 
+        if not isinstance(citations, list):
+            failures.append({
+                "finding_id": finding_id,
+                "issue": "citations must be a list"
+            })
+            continue
+
         for citation in citations:
             total_citations += 1
+            if not isinstance(citation, dict):
+                failures.append({
+                    "finding_id": finding_id,
+                    "issue": "citation must be an object with file and line"
+                })
+                continue
             file_path = citation.get("file", "")
             line_num = citation.get("line", 0)
             
@@ -233,37 +265,56 @@ def check_handle_firing(contract: Dict[str, Any], findings: List[Dict[str, Any]]
     Every handle named in contract.axes must own ≥1 finding.
     Guards against cargo-culting ("I said STRIDE but produced zero security findings").
     """
-    contract_handles = set(contract.get("axes", []))
+    axes = contract.get("axes", [])
+    if not isinstance(axes, list) or not all(isinstance(h, str) for h in axes):
+        return False, "Handle firing: contract.axes is not a list of handle names", [
+            {"issue": "contract.axes must be a list of strings"}
+        ]
+    contract_handles = set(axes)
     fired_handles = set()
-    
+    shape_failures = []
+
     for finding in findings:
         handle = finding.get("handle")
-        if handle:
+        if handle and not isinstance(handle, str):
+            shape_failures.append({
+                "finding_id": finding.get("id", "unknown"),
+                "issue": "handle must be a string"
+            })
+        elif handle:
             fired_handles.add(handle)
-    
+
     unfired_handles = contract_handles - fired_handles
-    
+
+    if shape_failures:
+        return False, f"Handle firing: {len(shape_failures)} finding(s) with a handle that is not a string", shape_failures
+
     if unfired_handles:
         handle_list = ", ".join(sorted(unfired_handles))
-        return False, f"Handle firing: {len(fired_handles)}/{len(contract_handles)} (unfired: {handle_list})", [
+        fired_in_contract = contract_handles & fired_handles
+        return False, f"Handle firing: {len(fired_in_contract)}/{len(contract_handles)} (unfired: {handle_list})", [
             {"handle": h, "issue": "Named in contract but no findings produced"} for h in unfired_handles
         ]
     
-    return True, f"Handle firing: {', '.join(sorted(fired_handles))}", []
+    # Print only contract handles that fired. Other fired handles are not part of this check.
+    return True, f"Handle firing: {', '.join(sorted(contract_handles & fired_handles))}", []
 
 
-def check_ledger_integrity(assumptions: List[Dict[str, Any]]) -> Tuple[bool, str, List[Dict]]:
+def check_ledger_integrity(assumptions: Any) -> Tuple[bool, str, List[Dict]]:
     """
     Check 4: Ledger integrity.
-    Assumptions array must be present.
-    Track unknown assumptions (warn if silently dropped between runs - not implemented for single-run check).
+    The assumptions list must be present. An empty list passes.
+    The caller passes the raw value with no default, so a missing key arrives as None.
     """
-    if assumptions is None:
-        return False, "Ledger integrity: Missing assumptions array", [{"issue": "assumptions field is required"}]
-    
-    unknown_count = sum(1 for a in assumptions if a.get("status") == "unknown")
-    verified_count = sum(1 for a in assumptions if a.get("status") == "verified")
-    refuted_count = sum(1 for a in assumptions if a.get("status") == "refuted")
+    if not isinstance(assumptions, list):
+        return False, "Ledger integrity: assumptions list is missing", [
+            {"issue": "assumptions is required and must be a list (use [] if there are none)"}
+        ]
+
+    statuses = [a.get("status") for a in assumptions if isinstance(a, dict)]
+    unknown_count = statuses.count("unknown")
+    verified_count = statuses.count("verified")
+    refuted_count = statuses.count("refuted")
     
     return True, f"Ledger integrity: {unknown_count} unknown, {verified_count} verified, {refuted_count} refuted", []
 
@@ -274,13 +325,18 @@ ANDON_CATEGORIES = {"data-loss", "security"}
 def check_andon_rule(findings: List[Dict[str, Any]], contract: Dict[str, Any]) -> Tuple[bool, str, List[Dict]]:
     """
     Check 5: Andon rule.
+    contract.stop must be "Andon" or "None". A missing stop rule fails.
     If contract.stop == "Andon" and any finding has severity "critical" or "high"
     AND type "defect" AND category is "data-loss" or "security", then stop_triggered must be true.
     If category is omitted, falls back to conservative (triggers Andon).
     """
-    # Short-circuit if Andon is not enabled
-    if contract.get("stop") != "Andon":
-        return True, "Andon rule: not enabled (stop != Andon)", []
+    stop = contract.get("stop")
+    if stop == "None":
+        return True, "Andon rule: not enabled (contract.stop is None)", []
+    if stop != "Andon":
+        return False, "Andon rule: contract has no valid stop rule", [
+            {"issue": f"contract.stop must be \"Andon\" or \"None\", got {json.dumps(stop)}"}
+        ]
 
     violations = []
 
@@ -315,6 +371,8 @@ def check_schema_conformance(data: Dict[str, Any], script_dir: Path, require_sch
     """
     schema_path = script_dir.parent / "assets" / "review-schema.json"
     if not schema_path.exists():
+        if require_schema:
+            return False, "Schema conformance: schema required but review-schema.json not found", [], False
         msg = "Schema conformance: schema file not found (skipped)"
         return False, msg, [], True  # not passed, advisory
     try:
@@ -332,6 +390,20 @@ def check_schema_conformance(data: Dict[str, Any], script_dir: Path, require_sch
                     for e in errors]
         return False, f"Schema conformance: {len(errors)} violation(s)", failures, False
     return True, "Schema conformance: valid", [], False
+
+
+def count_failures(results: List[Tuple[str, bool, str, List[Dict]]], schema_advisory: bool = False) -> Tuple[int, int]:
+    """Return (hard failures, advisory warnings). Only schema_conformance can be advisory."""
+    hard_failures = 0
+    advisory_warnings = 0
+    for check_name, passed, _, _ in results:
+        if passed:
+            continue
+        if check_name == "schema_conformance" and schema_advisory:
+            advisory_warnings += 1
+        else:
+            hard_failures += 1
+    return hard_failures, advisory_warnings
 
 
 def format_conformance_report(results: List[Tuple[str, bool, str, List[Dict]]], schema_advisory: bool = False) -> str:
@@ -369,12 +441,15 @@ def format_conformance_report(results: List[Tuple[str, bool, str, List[Dict]]], 
 
     lines.append("")
 
-    if passed_count == total:
-        lines.append("All checks passed. Contract is conformant.")
-    elif passed_count >= total - 1:
-        lines.append("Minor issues detected. Review recommended.")
+    # The closing line follows the exit code: hard failures first, then advisory.
+    hard_failures, _ = count_failures(results, schema_advisory)
+    if hard_failures > 0:
+        lines.append(f"{hard_failures} hard failure(s). Failures must be resolved before review is accepted.")
+    elif passed_count < total:
+        lines.append("No hard failures, but the schema shape was not checked. Format not fully verified.")
     else:
-        lines.append("Failures must be resolved before review is accepted.")
+        lines.append("All checks passed. Format conformant.")
+    lines.append("Note: this checks form, not truth. A citation that resolves is not a citation that supports the claim.")
     
     return "\n".join(lines)
 
@@ -384,11 +459,17 @@ def main():
     
     # Load review data
     data = load_review_data(args.review_path)
-    
-    # Extract components
-    contract = data.get("contract", {})
-    findings = data.get("findings", [])
-    assumptions = data.get("assumptions", [])
+    if not isinstance(data, dict):
+        print("ERROR: Review document must be a JSON object", file=sys.stderr)
+        sys.exit(1)
+
+    # Extract components. No defaults: a missing part must fail its check,
+    # with or without jsonschema.
+    contract = data.get("contract")
+    if not isinstance(contract, dict):
+        contract = {}  # check_andon_rule then fails on the missing stop rule
+    findings, findings_shape_failures = normalise_findings(data.get("findings"))
+    assumptions = data.get("assumptions")
     
     # Run all checks
     results = []
@@ -405,7 +486,7 @@ def main():
     schema_conformance_advisory = advisory  # store advisory status
 
     # Check 1: Citation coverage
-    passed, message, failures = check_citation_coverage(findings)
+    passed, message, failures = check_citation_coverage(findings, findings_shape_failures)
     results.append(("citations", passed, message, failures))
 
     # Check 2: Citation resolution
@@ -429,19 +510,10 @@ def main():
     print(report)
 
     # Determine exit code
-    # Exit 2 = advisory warnings only (e.g., schema version drift)
-    # Exit 1 = hard failures (citations, handles, andon violations)
+    # Exit 1 = at least one hard failure
+    # Exit 2 = no hard failure, but the schema shape was not checked (advisory)
     # Exit 0 = all passed
-    hard_failures = 0
-    advisory_warnings = 0
-
-    for check_name, passed, message, _ in results:
-        if not passed:
-            # Check if this specific check was advisory
-            if check_name == "schema_conformance" and schema_conformance_advisory:
-                advisory_warnings += 1
-            else:
-                hard_failures += 1
+    hard_failures, advisory_warnings = count_failures(results, schema_conformance_advisory)
 
     if hard_failures > 0:
         sys.exit(1)

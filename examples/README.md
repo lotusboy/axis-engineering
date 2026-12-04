@@ -1,10 +1,12 @@
 # Domain Examples
 
-The core methodology (34 handles, four protocols) is domain-agnostic — nothing here is required reading. This folder holds companion docs that show the methodology applied to a specific platform: what each handle actually checks, and what its findings look like, in that domain's own terms.
+The core methodology (36 handles, four protocols) is domain-agnostic — nothing here is required reading. This folder holds companion docs that show the methodology applied to a specific platform: what each handle actually checks, and what its findings look like, in that domain's own terms.
 
 ## Current
 
 - **[salesforce/](salesforce/)** — Apex, OmniStudio, Financial Services Cloud. [salesforce-handles.md](salesforce/salesforce-handles.md) maps handles to platform-specific checks and finding shapes; [salesforce-triangle.md](salesforce/salesforce-triangle.md) adapts the Triangle Protocol's output skeleton to Salesforce artifacts.
+
+- **[prism/](prism/)** — worked examples of the two config documents a Prism run needs, in a made-up domain. [industries/lending.tool-library.yaml](prism/industries/lending.tool-library.yaml) is an industry config. [substrates/example-records-platform.yaml](prism/substrates/example-records-platform.yaml) is a substrate file. See "Substrate and Industry as Inputs" in `prism-protocol.md`.
 
 ## Adding a domain
 

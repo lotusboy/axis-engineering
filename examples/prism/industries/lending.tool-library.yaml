@@ -1,0 +1,40 @@
+# Prism industry config — worked example.
+# The domain is made up: a community tool-lending library.
+# This is a document. Paste it into the Prism prompt as the "industry config" input.
+# There is no fixed schema yet. The four sections below are the ones prism-protocol.md lists.
+
+industry: lending.tool-library
+
+# 1. Pipeline shape — the stages a piece of work moves through.
+pipeline: join -> reserve -> lend -> return -> maintain
+
+# 2. Standard actor set — the actor lenses for Phase 1.
+#    Each actor answers: "what do I need from this system to do my job?"
+actors:
+  - name: Member
+    needs: See what is available. Reserve a tool. Know when it is due back.
+  - name: Desk Volunteer
+    needs: Check tools out and in quickly. See holds and overdue items at a glance.
+  - name: Repair Technician
+    needs: Know which tools came back damaged. Record the repair and the safety check.
+  - name: Treasurer
+    needs: Track deposits, late fees and refunds. Reconcile them each month.
+  - name: Safety Officer
+    needs: An unchangeable record of who borrowed a powered tool and its last inspection.
+  - name: Donor
+    needs: A receipt for a donated tool and a record of what happened to it.
+
+# 3. Domain vocabulary — terms the materials use, with one-line meanings.
+vocabulary:
+  hold: A reservation on a tool that is currently out on loan.
+  loan period: The number of days a member may keep a tool.
+  condition grade: A to D rating recorded at every return.
+  quarantine: A returned tool is unavailable until it passes inspection.
+  deposit: Refundable money held for high-value tools.
+
+# 4. Lifecycle constraints — calendar and rule cycles the model must survive.
+lifecycle:
+  - Memberships renew once a year. Renewal resets the deposit check.
+  - Powered tools need a safety inspection every 6 months.
+  - Loan records are kept for 3 years after return, then deleted.
+  - Late-fee rates are set by the committee and may change each year.

@@ -1,10 +1,12 @@
-// Fixture file for axis-validate example
-// This file provides line targets for review-example.json citations
-// Lines 1-78 are intentionally simple to ensure citations resolve
+// Fixture for the axis-validate worked example (assets/review-example.json).
+// The defects in this file are deliberate. The example review cites them by line.
+// If you edit this file, re-check every citation in review-example.json.
+
+import { hashPassword, signToken, verifyToken } from "./crypto-helpers";
 
 interface User {
   id: string;
-  email: string;
+  passwordSalt: string;
   passwordHash: string;
   department?: string;
   manager?: string;
@@ -16,63 +18,43 @@ interface Session {
   expiresAt: Date;
 }
 
-// Line 12 - Session store interface (DI example)
+interface UserDirectory {
+  findByEmail(email: string): Promise<User | null>;
+}
+
 interface SessionStore {
-  create(userId: string): Promise<Session>;
-  get(token: string): Promise<Session | null>;
-  destroy(token: string): Promise<void>;
+  create(userId: string, token: string): Promise<Session>;
 }
 
-// Line 23 - SRP violation example
-function authenticate(email: string, password: string, store: SessionStore): Promise<Session> {
-  // This function mixes multiple concerns:
-  // 1. User lookup
-  // 2. Password verification
-  // 3. Session creation
-  // Line 34 - Timing side-channel example
-  return Promise.resolve({} as Session);
-}
-
-// Line 41 - Password hashing confirmation
-const bcrypt = {
-  compareSync: (password: string, hash: string): boolean => {
-    // Secure comparison implementation
-    return false;
+async function authenticate(
+  email: string,
+  password: string,
+  users: UserDirectory,
+  store: SessionStore
+): Promise<Session | null> {
+  const user = await users.findByEmail(email);
+  if (!user) {
+    return null;
   }
-};
-
-// Line 45 - Session creation
-function createSession(userId: string, store: SessionStore): Promise<Session> {
-  return store.create(userId);
+  if (hashPassword(password, user.passwordSalt) !== user.passwordHash) {
+    return null;
+  }
+  const token = generateToken(user);
+  return store.create(user.id, token);
 }
 
-// Line 62 - Password verification helper
-function verifyPassword(password: string, hash: string): boolean {
-  return bcrypt.compareSync(password, hash);
-}
-
-// Line 78 - JWT claims with unused fields (YAGNI example)
 function generateToken(user: User): string {
   const claims = {
     sub: user.id,
-    email: user.email,
-    dept: user.department,  // Unused by consumers
-    mgr: user.manager       // Unused by consumers
+    dept: user.department,
+    mgr: user.manager
   };
-  return JSON.stringify(claims);
+  return signToken(claims);
 }
 
-export { authenticate, createSession, verifyPassword, generateToken };
-export type { User, Session, SessionStore };
+function readSubject(token: string): string {
+  return verifyToken(token).sub;
+}
 
-// Padding to ensure line 78 is valid for citation testing
-// Line 70
-// Line 71
-// Line 72
-// Line 73
-// Line 74
-// Line 75
-// Line 76
-// Line 77
-// Line 78 - End of file padding
-// Line 79
+export { authenticate, generateToken, readSubject };
+export type { User, Session, UserDirectory, SessionStore };

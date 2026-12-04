@@ -2,6 +2,9 @@ name: axis-validate tests
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   with-jsonschema:
     runs-on: ubuntu-latest

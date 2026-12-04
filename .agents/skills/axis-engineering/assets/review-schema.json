@@ -80,7 +80,7 @@
           },
           "severity": {
             "type": "string",
-            "description": "Finding severity level",
+            "description": "Finding severity level (critical = P0, high = P1, medium = P2, low = P3; see the severity scale in contract-template.md)",
             "enum": ["critical", "high", "medium", "low", "info"]
           },
           "type": {
@@ -118,7 +118,7 @@
           },
           "stop_triggered": {
             "type": "boolean",
-            "description": "Whether this finding triggered the Andon stop (must be true for critical/high defects)",
+            "description": "Whether this finding triggered the Andon rule (must be true for critical/high defects in category data-loss or security; see contract-template.md)",
             "default": false
           },
           "notes": {

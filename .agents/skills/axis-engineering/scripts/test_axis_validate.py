@@ -108,7 +108,9 @@ def test_all_pass_review():
 
     assert exit_code == 0, f"Expected exit 0, got {exit_code}. stderr: {stderr}"
     assert "All checks passed" in stdout, f"Expected 'All checks passed' in stdout. Got: {stdout}"
-    print("✓ Test 1 passed: all-pass review exits 0 with 'All checks passed'")
+    assert "Format conformant" in stdout, f"Expected 'Format conformant' in stdout. Got: {stdout}"
+    assert "form, not truth" in stdout, f"Expected the form-not-truth note in stdout. Got: {stdout}"
+    print("✓ Test 1 passed: all-pass review exits 0 with 'All checks passed. Format conformant.'")
 
 
 def test_stop_none_allows_unflagged_high():
@@ -345,6 +347,9 @@ def test_schema_absent_advisory():
     assert "⚠" in stdout or "not installed" in stdout.lower(), (
         f"Expected warning marker or 'not installed' message. Got: {stdout}"
     )
+    assert "All checks passed" not in stdout and "schema shape was not checked" in stdout, (
+        f"Expected the advisory closing line, not a pass message. Got: {stdout}"
+    )
     print("✓ Test 8 passed: absent jsonschema → exit 2 (advisory)")
 
 
@@ -385,9 +390,9 @@ def test_require_schema_hard_fail():
 def test_unsupported_schema_version():
     """Test 10: Unsupported schema_version string → exit 1.
 
-    The schema_version check itself is advisory, but jsonschema also rejects
-    the value against the enum in review-schema.json, producing a hard
-    schema_conformance failure. Net result: exit 1.
+    The schema_version check is a hard check. jsonschema also rejects the
+    value against the enum in review-schema.json. Net result: exit 1.
+    Test 16 covers the same case without jsonschema.
     """
     review = {
         "schema_version": "99.0.0",
@@ -473,8 +478,8 @@ def test_missing_assumptions_array():
     exit_code, stdout, stderr = run_validator(review, str(REPO_ROOT))
 
     assert exit_code == 1, f"Expected exit 1 for missing assumptions, got {exit_code}"
-    assert "assumption" in stdout.lower() or "ledger" in stdout.lower(), (
-        f"Expected ledger/assumption failure. Got: {stdout}"
+    assert "Ledger integrity: assumptions list is missing ✗" in stdout, (
+        f"Expected the ledger check itself to fail. Got: {stdout}"
     )
     print("✓ Test 12 passed: missing assumptions array → exit 1")
 
@@ -634,11 +639,285 @@ def test_bad_schema_version_hard_fails_without_jsonschema():
     print("✓ Test 16 passed: unsupported schema_version hard-fails even without jsonschema")
 
 
+def _valid_review():
+    """A review that passes every check. Tests 17-22, 25 and 26 remove or change one part."""
+    return {
+        "schema_version": "1.1.0",
+        "contract": {"axes": ["Genba"], "structure": "Pyramid", "stop": "None"},
+        "bluf": "Valid review.",
+        "findings": [
+            {
+                "id": "F1",
+                "handle": "Genba",
+                "severity": "info",
+                "type": "fact",
+                "category": "correctness",
+                "claim": "Test finding.",
+                "citations": [
+                    {"file": "assets/fixtures/login.ts", "line": 12}
+                ]
+            }
+        ],
+        "assumptions": []
+    }
+
+
+def test_missing_assumptions_fails_without_jsonschema():
+    """Test 17: A review with no assumptions key fails the ledger check
+    (exit 1) when jsonschema is absent. It used to default to [] and pass."""
+    review = _valid_review()
+    del review["assumptions"]
+
+    exit_code, stdout, stderr = run_validator_jsonschema_absent(review, str(REPO_ROOT))
+
+    assert exit_code == 1, f"Expected exit 1 for missing assumptions, got {exit_code}. stdout: {stdout}"
+    assert "Ledger integrity: assumptions list is missing ✗" in stdout, (
+        f"Expected the ledger check to fail. Got: {stdout}"
+    )
+    print("✓ Test 17 passed: missing assumptions fails the ledger check without jsonschema")
+
+
+def test_missing_stop_rule_fails():
+    """Test 18: A contract with no stop rule fails the Andon check (exit 1).
+    It used to report 'not enabled' and pass."""
+    review = _valid_review()
+    del review["contract"]["stop"]
+
+    exit_code, stdout, stderr = run_validator(review, str(REPO_ROOT))
+
+    assert exit_code == 1, f"Expected exit 1 for missing stop rule, got {exit_code}. stdout: {stdout}"
+    assert "Andon rule: contract has no valid stop rule ✗" in stdout, (
+        f"Expected the Andon check to fail. Got: {stdout}"
+    )
+    assert "not enabled" not in stdout, f"Missing stop rule must not read as 'not enabled'. Got: {stdout}"
+    print("✓ Test 18 passed: missing stop rule fails the Andon check")
+
+
+def test_missing_stop_rule_fails_without_jsonschema():
+    """Test 19: Missing stop rule, and missing contract, both fail the Andon
+    check (exit 1) when jsonschema is absent."""
+    no_stop = _valid_review()
+    del no_stop["contract"]["stop"]
+    no_contract = _valid_review()
+    del no_contract["contract"]
+
+    for label, review in (("no stop", no_stop), ("no contract", no_contract)):
+        exit_code, stdout, stderr = run_validator_jsonschema_absent(review, str(REPO_ROOT))
+        assert exit_code == 1, f"[{label}] Expected exit 1, got {exit_code}. stdout: {stdout}"
+        assert "Andon rule: contract has no valid stop rule ✗" in stdout, (
+            f"[{label}] Expected the Andon check to fail. Got: {stdout}"
+        )
+        assert "not enabled" not in stdout, f"[{label}] Must not read as 'not enabled'. Got: {stdout}"
+    print("✓ Test 19 passed: missing stop rule or contract fails without jsonschema")
+
+
+def test_closing_message_reflects_hard_failure():
+    """Test 20: One hard failure must not close with 'Minor issues detected'."""
+    review = _valid_review()
+    review["contract"] = {"axes": ["STRIDE"], "structure": "Pyramid", "stop": "Andon"}
+    review["findings"][0].update({
+        "handle": "STRIDE", "severity": "high", "type": "defect",
+        "category": "security", "stop_triggered": False
+    })
+
+    for runner in (run_validator, run_validator_jsonschema_absent):
+        if runner is run_validator and not JSONSCHEMA_AVAILABLE:
+            continue
+        exit_code, stdout, stderr = runner(review, str(REPO_ROOT))
+        assert exit_code == 1, f"Expected exit 1 for Andon violation, got {exit_code}. stdout: {stdout}"
+        assert "Minor issues" not in stdout, f"Hard failure reported as minor. Got: {stdout}"
+        assert "1 hard failure(s). Failures must be resolved" in stdout, (
+            f"Expected the hard-failure closing line. Got: {stdout}"
+        )
+        assert "Format conformant" not in stdout, f"Hard failure reported as conformant. Got: {stdout}"
+    print("✓ Test 20 passed: closing message reflects a hard failure")
+
+
+def test_handle_firing_numerator_counts_contract_handles():
+    """Test 21: The fired count is contract handles that fired, not every
+    handle that owns a finding."""
+    review = _valid_review()
+    review["contract"]["axes"] = ["Genba", "STRIDE"]
+    extra = dict(review["findings"][0], id="F2", handle="SOLID")  # SOLID is not in the contract
+    review["findings"].append(extra)
+
+    exit_code, stdout, stderr = run_validator_jsonschema_absent(review, str(REPO_ROOT))
+
+    assert exit_code == 1, f"Expected exit 1 for unfired STRIDE, got {exit_code}. stdout: {stdout}"
+    assert "Handle firing: 1/2 (unfired: STRIDE)" in stdout, (
+        f"Expected 'Handle firing: 1/2 (unfired: STRIDE)'. Got: {stdout}"
+    )
+    print("✓ Test 21 passed: handle firing counts only contract handles")
+
+
+def test_wrong_shape_reports_without_traceback():
+    """Test 22: Without jsonschema, a wrong-shaped findings or contract value
+    gives a report and exit 1, not a Python traceback."""
+    cases = {
+        "findings is a string": ("findings", "none"),
+        "findings is missing": ("findings", None),
+        "findings holds a non-object": ("findings", ["not an object"]),
+        "contract is a list": ("contract", ["Genba"]),
+    }
+    for label, (key, value) in cases.items():
+        review = _valid_review()
+        if value is None:
+            del review[key]
+        else:
+            review[key] = value
+        if key == "findings":
+            review["contract"]["axes"] = []  # isolate the findings failure from handle firing
+        exit_code, stdout, stderr = run_validator_jsonschema_absent(review, str(REPO_ROOT))
+        assert "Traceback" not in stdout and "Traceback" not in stderr, (
+            f"[{label}] Validator crashed. stdout: {stdout} stderr: {stderr}"
+        )
+        assert exit_code == 1, f"[{label}] Expected exit 1, got {exit_code}. stdout: {stdout}"
+        assert "Contract Conformance Report" in stdout, f"[{label}] Expected a report. Got: {stdout}"
+        if key == "findings":
+            citations_block = stdout.split("citations:")[1].split("resolution:")[0]
+            assert "✗" in citations_block and "findings" in citations_block, (
+                f"[{label}] Expected the citations check to name the findings problem. Got: {stdout}"
+            )
+    print("✓ Test 22 passed: wrong-shaped findings or contract → report and exit 1, no traceback")
+
+
+def test_example_citations_show_what_they_claim():
+    """Test 23: Every citation in the shipped example points at the fixture
+    line that shows the claim. The validator cannot check this (it checks
+    form, not truth), so this test pins it by hand."""
+    example = json.loads((SCRIPT_DIR.parent / "assets" / "review-example.json").read_text(encoding="utf-8"))
+    # finding id -> text each cited line must contain, in citation order
+    expected = {
+        "F1": ["users.findByEmail(email)", "hashPassword(", "generateToken(user)", "store.create("],
+        "F2": ["if (!user)", "!== user.passwordHash"],
+        "F4": ["dept: user.department", "mgr: user.manager", "verifyToken(token).sub"],
+        "F5": ["interface SessionStore", "store: SessionStore"],
+    }
+    target = example["contract"]["target"]
+    cited = {}
+    for finding in example["findings"]:
+        citations = finding.get("citations", [])
+        if citations:
+            cited[finding["id"]] = citations
+    assert set(cited) == set(expected), f"Cited findings changed: {sorted(cited)} vs {sorted(expected)}"
+
+    for finding_id, citations in cited.items():
+        assert len(citations) == len(expected[finding_id]), f"{finding_id}: citation count changed"
+        for citation, needle in zip(citations, expected[finding_id]):
+            assert citation["file"] == target, (
+                f"{finding_id}: cites {citation['file']} but contract.target is {target}"
+            )
+            lines = (REPO_ROOT / citation["file"]).read_text(encoding="utf-8").splitlines()
+            line = lines[citation["line"] - 1]
+            assert needle in line, (
+                f"{finding_id}: {citation['file']}:{citation['line']} is {line.strip()!r}, "
+                f"expected it to contain {needle!r}"
+            )
+
+    for assumption in example["assumptions"]:
+        if assumption["status"] == "verified":
+            assert "hypothetical" not in assumption.get("evidence", "").lower(), (
+                f"Verified assumption rests on a hypothetical source: {assumption}"
+            )
+    fixture = (REPO_ROOT / target).read_text(encoding="utf-8").splitlines()
+    hash_lines = [n for n, line in enumerate(fixture, 1) if "passwordHash" in line]
+    assert hash_lines == [10, 39], (
+        f"The verified assumption says passwordHash appears only at lines 10 and 39. Found: {hash_lines}"
+    )
+    print("✓ Test 23 passed: example citations show what the findings claim")
+
+
+def test_require_schema_fails_when_schema_file_missing():
+    """Test 24: --require-schema is a hard failure (exit 1) when
+    review-schema.json itself is missing. Without the flag it stays advisory."""
+    import shutil
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        # A copy of the skill with no review-schema.json in assets/
+        (tmp_path / "scripts").mkdir()
+        (tmp_path / "assets" / "fixtures").mkdir(parents=True)
+        shutil.copy(VALIDATOR, tmp_path / "scripts" / "axis-validate.py")
+        assets = SCRIPT_DIR.parent / "assets"
+        shutil.copy(assets / "review-example.json", tmp_path / "assets" / "review-example.json")
+        shutil.copy(assets / "fixtures" / "login.ts", tmp_path / "assets" / "fixtures" / "login.ts")
+        cmd = [
+            sys.executable, str(tmp_path / "scripts" / "axis-validate.py"),
+            str(tmp_path / "assets" / "review-example.json"),
+            "--repo-path", str(tmp_path),
+        ]
+        strict = subprocess.run(cmd + ["--require-schema"], capture_output=True, text=True)
+        lenient = subprocess.run(cmd, capture_output=True, text=True)
+
+    assert strict.returncode == 1, (
+        f"Expected exit 1 with --require-schema and no schema file, got {strict.returncode}. "
+        f"stdout: {strict.stdout}"
+    )
+    assert "review-schema.json not found" in strict.stdout, f"Got: {strict.stdout}"
+    assert "1 hard failure(s)" in strict.stdout, f"Got: {strict.stdout}"
+    assert lenient.returncode == 2, (
+        f"Expected exit 2 (advisory) without --require-schema, got {lenient.returncode}. "
+        f"stdout: {lenient.stdout}"
+    )
+    print("✓ Test 24 passed: --require-schema fails when review-schema.json is missing")
+
+
+def test_pass_line_lists_only_contract_handles():
+    """Test 25: When the handle check passes, its line names only contract
+    handles that fired. A fired handle that is not in the contract is left out."""
+    review = _valid_review()
+    for i, handle in enumerate(("STRIDE", "YAGNI"), start=2):  # neither is in the contract
+        review["findings"].append(dict(review["findings"][0], id=f"F{i}", handle=handle))
+
+    exit_code, stdout, stderr = run_validator_jsonschema_absent(review, str(REPO_ROOT))
+
+    assert exit_code == 2, f"Expected exit 2 (advisory only), got {exit_code}. stdout: {stdout}"
+    assert "handles: Handle firing: Genba ✓" in stdout, (
+        f"Expected 'Handle firing: Genba ✓'. Got: {stdout}"
+    )
+    assert "STRIDE" not in stdout and "YAGNI" not in stdout, (
+        f"Handles outside the contract must not be listed. Got: {stdout}"
+    )
+    print("✓ Test 25 passed: the pass line lists only contract handles that fired")
+
+
+def test_malformed_values_report_without_traceback():
+    """Test 26: A wrong-typed axes, citations, citation or handle value gives
+    a report and exit 1, not a Python traceback. Runs with jsonschema absent,
+    and with it present when it is installed."""
+    def axes_null(r): r["contract"]["axes"] = None
+    def citation_is_string(r): r["findings"][0]["citations"] = ["a.ts:1"]
+    def citations_is_string(r): r["findings"][0]["citations"] = "a.ts:1"
+    def handle_is_list(r): r["findings"][0]["handle"] = ["SOLID"]
+
+    cases = {
+        "axes is null": (axes_null, "handles:", "contract.axes must be a list of strings"),
+        "a citation is a string": (citation_is_string, "resolution:", "citation must be an object"),
+        "citations is a string": (citations_is_string, "resolution:", "citations must be a list"),
+        "handle is a list": (handle_is_list, "handles:", "handle must be a string"),
+    }
+    runners = [run_validator_jsonschema_absent]
+    if JSONSCHEMA_AVAILABLE:
+        runners.append(run_validator)
+    for label, (mutate, check, expected) in cases.items():
+        for runner in runners:
+            review = _valid_review()
+            mutate(review)
+            exit_code, stdout, stderr = runner(review, str(REPO_ROOT))
+            assert "Traceback" not in stdout and "Traceback" not in stderr, (
+                f"[{label}] Validator crashed. stdout: {stdout} stderr: {stderr}"
+            )
+            assert exit_code == 1, f"[{label}] Expected exit 1, got {exit_code}. stdout: {stdout}"
+            assert "Contract Conformance Report" in stdout, f"[{label}] Expected a report. Got: {stdout}"
+            block = stdout.split("\n  " + check)[1]
+            assert "✗" in block.splitlines()[0] and expected in block, (
+                f"[{label}] Expected the {check} check to fail with '{expected}'. Got: {stdout}"
+            )
+    print("✓ Test 26 passed: wrong-typed axes, citations or handle → report and exit 1, no traceback")
+
+
 def main():
     """Run all regression tests."""
     print("Running axis-validate regression tests...")
-    if not JSONSCHEMA_AVAILABLE:
-        print("(jsonschema not installed; baseline tests 1-7 skipped)")
     print()
 
     try:
@@ -655,17 +934,27 @@ def main():
             test_handle_declared_but_no_findings()
             test_missing_assumptions_array()
             test_path_traversal_blocked()
+            test_missing_stop_rule_fails()
         else:
-            print("⊘ Tests 1-7, 10-13 skipped: requires jsonschema")
+            print("⊘ Tests 1-7, 10-13, 18 skipped: requires jsonschema")
 
         # These tests don't depend on jsonschema and always run
         test_null_citations_no_crash()
         test_multi_json_block_picks_review()
+        test_example_citations_show_what_they_claim()
 
         # These tests simulate jsonschema absence and always run
         test_schema_absent_advisory()
         test_require_schema_hard_fail()
         test_bad_schema_version_hard_fails_without_jsonschema()
+        test_missing_assumptions_fails_without_jsonschema()
+        test_missing_stop_rule_fails_without_jsonschema()
+        test_closing_message_reflects_hard_failure()
+        test_handle_firing_numerator_counts_contract_handles()
+        test_wrong_shape_reports_without_traceback()
+        test_require_schema_fails_when_schema_file_missing()
+        test_pass_line_lists_only_contract_handles()
+        test_malformed_values_report_without_traceback()
         print()
         print("All tests passed!")
         return 0

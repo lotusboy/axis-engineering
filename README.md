@@ -6,6 +6,93 @@
 
 It does this by applying a small number of named "behavior handles" (e.g. Genba, Pre-mortem, MECE) that act as high-density tokens, activating existing reasoning patterns inside the model's training data. You are not teaching the AI — you are selecting which latent capabilities to emphasise. The protocols (Triangle, Prism, Two-Pass) and the cross-cutting Seesaw diagnostic are different ways of doing the one core thing: refusing premature commitment until the solution space has been surfaced.
 
+## Get Started
+
+### Try it now (60 seconds)
+
+Add this to your next code review prompt:
+
+```
+Approach with Genba and Chaos Engineering.
+Cite file:line for every finding.
+Before approving, run a Pre-mortem.
+```
+
+You should see:
+- Specific `file:line` issues instead of general advice
+- Failure scenarios instead of surface-level suggestions
+- Concrete risks tied to runtime behavior
+
+### Zero setup (copy/paste)
+
+If you don't want to embed anything yet, just prepend this to any prompt:
+
+```
+Approach with Genba and Pre-mortem. 
+Cite file:line for findings. 
+Use Pyramid Principle.
+Maintain an Assumption Ledger (Verified/Unknown).
+```
+
+### Embed in your project (5 minutes)
+
+This is the recommended path for teams. Once embedded, the AI selects and applies handles automatically on reviews, designs and bug investigations — nobody needs to memorise the vocabulary.
+
+#### Option A: Agent Skills format (Cursor, Devin Desktop (formerly Windsurf/Cascade), OpenAI Codex, GitHub Copilot)
+
+Install as a skill that agents can load automatically:
+
+```bash
+# One-line install (open standard path — detected by Cursor, Devin Desktop, Codex, Copilot)
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
+```
+
+The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically. When the installer runs inside Claude Code, it detects that and writes to `.claude/skills/` instead.
+
+The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. A re-install overwrites the skill's files. It does not delete a file that was removed upstream, so delete the skill folder first if you want an exact copy. If a download fails, the installer stops and leaves the existing skill unchanged.
+
+**Claude Code users:** Anthropic has signed up to the open standard but Claude Code currently only scans `.claude/skills/`. Add the `--claude` flag:
+
+```bash
+# Install for Claude Code (installs directly to .claude/skills/)
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
+```
+
+#### Option B: Manual embedding (works with any AI assistant)
+
+**Step 1.** Copy the Axis files into your project:
+
+```bash
+mkdir -p docs/axis-engineering
+# Copy from the axis-engineering repo (or download from the repository)
+cp README.md vocabulary-quick-ref.md docs/axis-engineering/
+```
+
+**Step 2.** Ask your AI assistant to read it and set itself up:
+
+```
+Read docs/axis-engineering/README.md and docs/axis-engineering/vocabulary-quick-ref.md.
+Add an Axis Engineering section to our CLAUDE.md (or .cursorrules / .windsurfrules)
+using the recipes, contract template, and key handle definitions from the
+"Adopting in a project" section of the README.
+```
+
+**Step 3.** Verify a standing instruction was added to your AI context file:
+
+```
+When performing a review, a design or a bug investigation, automatically select
+and apply the appropriate Axis handles for the task. State the active handles briefly
+at the start (e.g., "Axes: Genba + Five Whys").
+```
+
+That's it. From here, every new session picks up the handles for those three kinds of work. Your team says "review this trigger" and the AI applies the right combination and produces a deeper review — without anyone needing to know the methodology by heart.
+
+### Go deeper
+
+Browse the [full vocabulary](#vocabulary-reference) of 36 handles. Read the [experiment results](experiment-results.md) — 9 controlled reviews, 5 experiments, and 31 real-world applications across 6 languages. Experiment with the [recipes](#combining-handles-the-cocktail) and the [Axis Contract](#the-axis-contract).
+
+---
+
 ## Protocol selector — which protocol fits this task?
 
 ```
@@ -26,9 +113,11 @@ surfaces an imbalance — log a ticket, fix upstream, don't paper over.
 See protocol docs for full mechanics: [Triangle](triangle-protocol.md) · [Prism](prism-protocol.md) · [Two-Pass](two-pass-strategy.md) · [Seesaw](seesaw-principle.md).
 
 ## The Full Vocabulary
-Axis Engineering is a vocabulary of 34 terms — drawn from Toyota, McKinsey, Netflix, the Gang of Four, and other well-known frameworks — that activate deep knowledge the AI already has. Each term is a **behavior handle**: a single word or phrase that shifts how the AI approaches a task, what it looks for, and how it reports findings.
+Axis Engineering is a vocabulary of 36 terms — drawn from Toyota, McKinsey, Netflix, the Gang of Four, and other well-known frameworks — that activate deep knowledge the AI already has. Each term is a **behavior handle**: a single word or phrase that shifts how the AI approaches a task, what it looks for, and how it reports findings.
 
 ### Before and After
+
+This example is illustrative. It is not output from a recorded run. In the recorded experiment, the control prompt with no handles also produced specific findings with line numbers (see `experiment-results.md`, Experiment 1).
 
 **Without Axis** — you ask for a code review:
 
@@ -125,7 +214,7 @@ INPUTS:
 CONFIGURATION:
 - industry: <industry, e.g. insurance.mga>
 - stack: <substrate composition, e.g. salesforce + mga-overlay>
-- agent_count: N (default 2)
+- agent_count: 1 (default, single-agent; use 2 or 3 for a Phase 1b multi-agent run)
 
 CONTRACT:
 - AXES: Genba + MECE + Cynefin + Pre-mortem
@@ -134,7 +223,7 @@ CONTRACT:
 - EVIDENCE: cite source material for each lens that fires; honest empty for those that don't
 - SEESAW: watch for actor↔model, model↔framework, lifecycle imbalances
 - ASSUMPTIONS: maintain Verified/Unknown ledger
-- STOP: Andon — halt on requirement contradiction across actor lenses
+- STOP: halt on requirement contradiction across actor lenses
 
 OUTPUT (four artefacts):
 1) Model fragment — objects, fields, relationships, status state machines, sharing
@@ -143,7 +232,7 @@ OUTPUT (four artefacts):
 4) Mermaid diagram — spatial view of model with risk markers at imbalance points
 ```
 
-See `prism-protocol.md` for full mechanics. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions; broad-rate convergence consistently 62-65%.
+See `prism-protocol.md` for full mechanics. See [`examples/prism/`](examples/prism/) for a small worked example of an industry config and a substrate file. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions. Four Phase 1b N=2 runs were measured with the broad convergence rate and recorded 62.5%, 63.6%, 64.5% and 63.3%. That is an observation from four runs, not a control limit. One Phase 4 run was also measured with the broad rate and recorded 46.7%. One run is not a band. Do not compare Phase 4 numbers to Phase 1 numbers.
 
 #### Triangle Protocol — Iron Triangle exploration (architecture decisions)
 
@@ -173,13 +262,19 @@ A synthesis pass then identifies:
 
 **Triangle Protocol v2 prompt template:**
 
-```text
-You are Agent [TQ|TC|CQ] in the Triangle Protocol.
+Run the prompt below three times, each in a fresh, isolated context. Each run gets one constraint line from this table and nothing about the other two.
 
-CONSTRAINT PAIR:
-- TQ: optimise Time + Quality, sacrifice Cost
-- TC: optimise Time + Cost, sacrifice Quality
-- CQ: optimise Cost + Quality, sacrifice Time
+| Run (your label, not in the prompt) | Constraint line to paste |
+|-----|--------------------------|
+| TQ | Optimise Time + Quality. Sacrifice Cost. |
+| TC | Optimise Time + Cost. Sacrifice Quality. |
+| CQ | Optimise Cost + Quality. Sacrifice Time. |
+
+Do not name the protocol, the agent labels or the other constraints in any agent's prompt. An agent that knows other agents exist tries to be different instead of good under its own constraint (the isolation principle in `triangle-protocol.md`).
+
+```text
+CONSTRAINT:
+[paste ONE constraint line from the table above]
 
 TASK:
 [paste requirements / architecture problem]
@@ -192,12 +287,12 @@ OUTPUT CONTRACT:
 5) Rubric:
    - P0 / P1 count
    - Model used
-   - Estimated elapsed time
-   - Estimated cost/tokens
 
 EVIDENCE RULE:
 - Cite specific artifacts (`file:line`, requirement IDs, or explicit inputs) for every critical claim.
 ```
+
+Elapsed time and token cost are recorded by the orchestrator (you, or the tool that launches the agents). The agents are not asked for them: an agent's own report of a quantity is not trusted.
 
 See `triangle-protocol.md` for full implementation details and cross-platform experimental results.
 
@@ -208,29 +303,31 @@ See `triangle-protocol.md` for full implementation details and cross-platform ex
 - You want both constructive analysis and adversarial pressure-testing
 - Coverage matters more than depth on a single pass
 
-Two-Pass runs Pass 1 (analytical/constructive — Genba + SOLID + Pre-mortem) followed by Pass 2 (adversarial — Genba + Chaos Engineering + Poka-yoke) in a **fresh, isolated session**. The instruction "do not read Pass 1" works even within the same session; independent rediscovery is what confirms genuine signal.
+Two-Pass runs Pass 1 (analytical/constructive — Seven Factors of Awakening + Genba + SOLID + Pre-mortem) and Pass 2 (adversarial — Genba + Chaos Engineering + Poka-yoke). Both passes carry the Axis Contract. Pass 2 runs in a **fresh, isolated context**. Isolation must be structural: a new conversation or a separate subagent. The instruction "do not read Pass 1" alone is not isolation. Independent rediscovery is what confirms genuine signal.
 
-Empirical: ~30 deduplicated findings per two-pass run vs ~12 single-pass; ~75% overlap of critical findings across separate runs (highest reproducibility of any strategy).
+Measured (one corpus, one run per configuration): the first two-pass run found 19 findings. The best single pass was the control with no handles, at ~17. The Axis single-pass cocktail found 12. Two later two-pass runs with the contract recorded ~30 and ~26 deduplicated findings. About two-thirds of their combined findings appeared in both runs (about 20 of 30). The recorded run totals (~30 and ~26) do not agree with the overlap count, which gives about 26 and about 24 with about 30 found by either run. The raw outputs have not been re-counted, so both sets of figures are left as recorded (see `experiment-results.md`). One of the two runs missed two critical-tier findings that the other caught. Run twice when it matters.
 
 **Two-Pass prompt template (compact):**
 
 ```text
 PASS 1 (analytical, fresh session):
-AXES: Genba + SOLID + Pre-mortem + Axis Contract
+AXES: Seven Factors of Awakening + Genba + SOLID + Pre-mortem
 TARGET: [artefacts to review]
 STRUCTURE: Pyramid (verdict → severity-ordered findings)
 EVIDENCE: every finding cites file:line; assumption ledger Verified/Unknown
-STOP: Andon on P0
+STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 
-PASS 2 (adversarial, FRESH session, do NOT read Pass 1 output):
-AXES: Genba + Chaos Engineering + Poka-yoke + Axis Contract
+PASS 2 (adversarial, new conversation or separate subagent — Pass 1 must not be in its context):
+AXES: Genba + Chaos Engineering + Poka-yoke
 TARGET: [same artefacts]
 STRUCTURE: Pyramid (verdict → runtime-edge-case-ordered findings)
 EVIDENCE: every claim verified by grep/read; failure modes explicit
-STOP: Andon on P0
+STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 
 SYNTHESIS (combine Pass 1 + Pass 2): deduplicate by (artefact, symptom, root-cause-class).
 ```
+
+The TARGET, STRUCTURE, EVIDENCE and STOP lines are the Axis Contract. The contract is applied alongside the handles; it is not a handle, so it is not on the AXES line. This is the standard handle set (v2, the set tested with the contract). The v1 set (8 handles in Pass 1, 5 in Pass 2) is superseded; see `two-pass-strategy.md`.
 
 **Save the run.** By default the contract, both prompts, both raw outputs, and the synthesis are
 written to `axis/runs/<YYYY-MM-DD>-<subject>-two-pass/` in the repository under review, and
@@ -242,20 +339,14 @@ See `two-pass-strategy.md` for full mechanics.
 
 ### Genba Baseline: Standard Artifacts
 
-For deployment/release architecture tasks, each agent should read these artifacts before proposing designs:
-- `bitbucket-pipelines.yml` (or equivalent CI orchestration file)
-- auth/bootstrap scripts (e.g. `scripts/salesforce_auth`)
-- validation scripts (e.g. `scripts/validate_changes`)
-- deploy scripts (e.g. `scripts/salesforce_deploy`, `scripts/vlocity_deploy`)
-- rollback/recovery scripts (e.g. `scripts/rollback_multi`)
-- postdeploy/reactivation scripts (e.g. `scripts/postdeploy`)
+For deployment/release architecture tasks, each agent should read the project's CI pipeline file and its deploy, validation and rollback scripts before proposing designs. For a Salesforce example list, see `examples/salesforce/salesforce-triangle.md`.
 
 ### Andon Trigger (Stop Condition)
 
-Any **P0 or P1** finding is an automatic **Andon event**:
-- Halt promotion to the next environment.
-- Escalate with evidence (`file:line` or concrete artifact reference).
-- Record a verification or mitigation step before resuming.
+- **Trigger:** a critical or high finding of data loss or a security hole.
+- **Behaviour:** flag it at the top of the report and keep reviewing. The artefact does not ship until it is resolved.
+
+Andon does not end the review. The one definition is in [`contract-template.md`](.agents/skills/axis-engineering/assets/contract-template.md); this section matches it. The same file holds the severity scale (P0 = critical, P1 = high, P2 = medium, P3 = low, info).
 
 ### The Methodology Family
 
@@ -282,103 +373,6 @@ Choosing between viable architectures with real tradeoffs? → Triangle
 Reviewing an existing artefact for issues?                 → Two-Pass
 Tooling/test/model fighting back during any of the above?  → Seesaw fires
 ```
-
----
-
-## Get Started
-
-### Try it now (60 seconds)
-
-Add this to your next code review prompt:
-
-```
-Approach with Genba and Chaos Engineering.
-Cite file:line for every finding.
-Before approving, run a Pre-mortem.
-```
-
-You should see:
-- Specific `file:line` issues instead of general advice
-- Failure scenarios instead of surface-level suggestions
-- Concrete risks tied to runtime behavior
-
-### Zero setup (copy/paste)
-
-If you don't want to embed anything yet, just prepend this to any prompt:
-
-```
-Approach with Genba and Pre-mortem. 
-Cite file:line for findings. 
-Use Pyramid Principle.
-Maintain an Assumption Ledger (Verified/Unknown).
-```
-
-That alone gives ~70% of the benefit.
-
-### Embed in your project (5 minutes)
-
-This is the recommended path for teams. Once embedded, the AI selects and applies handles automatically on every task — nobody needs to memorise the vocabulary.
-
-#### Option A: Agent Skills format (Cursor, Devin Desktop (formerly Windsurf/Cascade), OpenAI Codex, GitHub Copilot)
-
-Install as a skill that agents can load automatically:
-
-```bash
-# One-line install (open standard path — detected by Cursor, Devin Desktop, Codex, Copilot)
-curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
-```
-
-The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically.
-
-```bash
-# Or manually (open standard path):
-mkdir -p .agents/skills/axis-engineering
-curl -L https://raw.githubusercontent.com/lotusboy/axis-engineering/main/.agents/skills/axis-engineering/SKILL.md > .agents/skills/axis-engineering/SKILL.md
-```
-
-**Claude Code users:** Anthropic has signed up to the open standard but Claude Code currently only scans `.claude/skills/`. Add the `--claude` flag:
-
-```bash
-# Install for Claude Code (installs directly to .claude/skills/)
-curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
-
-# Or manually for Claude Code:
-mkdir -p .claude/skills/axis-engineering
-curl -L https://raw.githubusercontent.com/lotusboy/axis-engineering/main/.agents/skills/axis-engineering/SKILL.md > .claude/skills/axis-engineering/SKILL.md
-```
-
-#### Option B: Manual embedding (works with any AI assistant)
-
-**Step 1.** Copy the Axis files into your project:
-
-```bash
-mkdir -p docs/axis-engineering
-# Copy from the axis-engineering repo (or download from the repository)
-cp README.md vocabulary-quick-ref.md docs/axis-engineering/
-```
-
-**Step 2.** Ask your AI assistant to read it and set itself up:
-
-```
-Read docs/axis-engineering/README.md and docs/axis-engineering/vocabulary-quick-ref.md.
-Add an Axis Engineering section to our CLAUDE.md (or .cursorrules / .windsurfrules)
-using the recipes, contract template, and key handle definitions from the
-"Adopting in a project" section of the README.
-```
-
-**Step 3.** Verify a standing instruction was added to your AI context file:
-
-```
-When performing any project work — writing code, reviewing code, investigating bugs,
-designing solutions — automatically select and apply the appropriate Axis handles
-for the task. State the active handles briefly at the start (e.g., "Axes: Poka-yoke + YAGNI").
-```
-
-That's it. From here, every new session picks up the handles automatically. Your team says "review this trigger" and the AI applies the right combination and produces a deeper review — without anyone needing to know the methodology by heart.
-
-### Go deeper
-
-Browse the [full vocabulary](#vocabulary-reference) of 36 handles. Read the [experiment results](experiment-results.md) — 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across 6 languages. Experiment with the [recipes](#combining-handles-the-cocktail) and the [Axis Contract](#the-axis-contract).
 
 ---
 
@@ -431,7 +425,7 @@ When your AI reads the Axis files (Step 2 above), it should add three things to 
 Config change / field addition:  Poka-yoke + YAGNI
 Code review / PR review:         Shoshin + Genba + Fowler's Catalog + Pyramid Principle
 Architecture review:             Cynefin + DDD + Hexagonal + Pre-mortem
-Security review:                 Red Team + STRIDE + Andon
+Security review:                 Red Team + STRIDE
 Bug investigation:               Genba + Five Whys + First Principles
 Design doc review:               Genba + MECE + Pre-mortem + Poka-yoke
 Doc chain review:                First Principles + Genba + MECE
@@ -442,13 +436,17 @@ Solution design generation:      Cynefin + First Principles + MECE + Pre-mortem
 **2. Axis Contract template** — for anything above routine:
 
 ```
-AXES:         [2-3 named handles from recipes above]
+AXES:         [2-3 named handles]
 TARGET:       [specific artifacts — files, endpoints, docs]
 STRUCTURE:    [output format — Pyramid, MECE, BLUF]
 EVIDENCE:     [every finding must cite file:line; reproduce it where it can be run, else label it INFERENCE; critical findings include verbatim snippet]
 ASSUMPTIONS:  [maintain a Verified/Unknown ledger of all assumptions made; author comments, notes and earlier-session claims start as Unknown]
-STOP:         [Andon — halt and flag on data-loss or security vulnerability]
+STOP:         [Andon — flag a critical or high finding of data loss or a security hole at the top of the report and keep reviewing; the artefact does not ship until it is resolved]
 ```
+
+In the EVIDENCE line, **INFERENCE** means reasoned, not run. A finding is a **FACT** when a command shows it, or when a cited line states it directly and the claim is only about what the code or document says. See [Verification theatre](#verification-theatre).
+
+The contract is applied alongside the handles. It is not a handle, so it does not go on the AXES line. The Andon rule on the STOP line and the severity scale are each defined once, in [`contract-template.md`](.agents/skills/axis-engineering/assets/contract-template.md).
 
 **3. Key handle definitions** — the handles your project uses most:
 
@@ -460,42 +458,42 @@ STOP:         [Andon — halt and flag on data-loss or security vulnerability]
 | **Poka-yoke** | Make the wrong thing impossible, not just discouraged | Adding guards |
 | **Cynefin** | Size the problem: Simple / Complicated / Complex / Chaotic | Choosing approach |
 | **First Principles** | Decompose to fundamentals — don't reason by analogy | Deep analysis |
-| **Andon** | Stop the line immediately on critical defect | Blocking issues |
+| **Andon** | Flag a serious defect at the top; it blocks shipping until it is fixed | Blocking issues |
 
 This gives the AI everything it needs per-session. The full vocabulary and experiment results live in this repo for when you want to go deeper.
 
-**Optional: Hooks.** If your tool supports lifecycle hooks (Claude Code, etc.), wire handles into automation. See `hooks-architecture.md` for the reference implementation and patterns for PreToolUse (Poka-yoke), PostToolUse (Kent Beck), and Stop (Pre-mortem) hooks.
+**Optional: Hooks.** If your tool supports lifecycle hooks (Claude Code, etc.), wire handles into automation. See `hooks-architecture.md` for example hook patterns and for the smaller set of hooks that is actually deployed. The examples are illustrations, not a tested configuration.
 
 ---
 
 ## Execution Strategies
 
-Tested across 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated.
+Tested across 9 controlled reviews, 5 experiments, and 31 real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated.
 
-| Strategy | When to use | Passes | Contract? | Session | Findings* |
+| Strategy | When to use | Passes | Contract? | Session | Findings recorded* |
 |----------|-------------|--------|-----------|---------|-----------|
-| **Single pass, no contract** | Routine code review, small PR | 1 | No | Any | ~12 |
-| **Single pass, with contract** | Feature review, medium risk | 1 | Yes | Any | ~14-19 |
-| **Two-pass, fresh sessions** | Pre-production audit, integration review | 2 | Yes | Fresh session per pass | **~30** |
-| **Two-pass, continued session** | Deep-dive on known-problematic area | 2 | Yes | Same session, Pass 2 as subagent | ~25 (deeper) |
-| **Four-pass (2x two-pass)** | Critical security review, pre-launch | 4 | Yes | Fresh sessions | ~35 (highest coverage) |
-| **Triangle Protocol** | Architecture with genuine tradeoffs (N=3, cross-platform) | 3+1 | Yes (per agent) | Fresh, isolated contexts | 3 designs + synthesis |
+| **Single pass, no contract** | Routine code review, small PR | 1 | No | Any | 12 with 8 handles (one run); ~17 with no handles (the control, one run) |
+| **Single pass, with contract** | Feature review, medium risk | 1 | Yes | Any | 14-19 (four passes) |
+| **Two-pass, fresh sessions** | Pre-production audit, integration review | 2 | Yes | Fresh session per pass | ~30 (one run) |
+| **Two-pass, continued session** | Deep-dive on known-problematic area | 2 | Yes | Same session, Pass 2 as subagent | ~26 (one run; not distinguishable from the fresh-session run) |
+| **Four-pass (2x two-pass)** | Critical security review, pre-launch | 4 | Yes | Fresh sessions | Not run |
+| **Triangle Protocol** | Architecture with genuine tradeoffs (3 experiments written up; 7 runs recorded) | 3+1 | Yes (per agent) | Fresh, isolated contexts | 3 designs + synthesis |
 
-*\*Findings counts are calibrated against a ~7-class Apex subsystem (~2,000 lines of code + docs). Scale down proportionally for smaller or non-code artefacts (e.g., a 200-line plan → 8–12 findings of signal). Forcing a high count on small files manufactures noise.*
+*\*These are recorded outcomes on one corpus: a ~7-class Apex subsystem (~2,000 lines of code + docs). They are not targets. Do not aim for a count. Forcing a high count manufactures noise.*
 
 **Key findings from experiments:**
 
-1. **The Axis Contract is the single biggest improvement.** Adding it increased evidence density by 70% and surfaced 9 findings that no uncontracted review caught. Always use it for anything above routine.
+1. **The Axis Contract raised citations per finding (one run each).** With the contract, citations per finding rose from 1.5 to about 2.6. The contract prompt required a `file:line` citation for every finding, so this measures compliance with that instruction. The contracted run also surfaced 9 findings that the uncontracted run did not. The handle set changed in the same run, so those 9 cannot be attributed to the contract alone. Use the contract for anything above routine.
 
-2. **Two passes > one bigger pass.** Cognitive separation (analytical then adversarial) consistently outperforms stacking 7+ handles in one pass. The two passes find complementary bugs — Pass 1 catches design/convention issues, Pass 2 catches runtime edge cases and missing guards.
+2. **Two passes > one bigger pass.** Cognitive separation (analytical then adversarial) outperformed one pass with 8 handles stacked in it (the one stacked prompt tested; 5 to 7 handles were not tested). The two passes find complementary bugs — Pass 1 catches design/convention issues, Pass 2 catches runtime edge cases and missing guards.
 
-3. **Fresh sessions produce broader coverage; continued sessions produce deeper analysis.** Fresh sessions (v2) caught more total findings including critical omission bugs. Continued sessions (v3) went deeper on individual findings, producing the best cascade trace. For maximum coverage, prefer fresh sessions.
+3. **Fresh versus continued sessions: no measured difference yet.** One fresh-session run (v2) recorded ~30 deduplicated findings. One continued-session run (v3) recorded ~26. That gap is within the run-to-run variation in finding 5. The continued session had also been through context compaction. The continued run missed two critical-tier findings and traced one cascade bug further. One run each cannot separate session type from chance. The decision tree below keeps fresh sessions as the default.
 
-4. **Pass 2 must be isolated.** Run it as a separate subagent with no access to Pass 1 output. The instruction "Do NOT read Pass 1" works even within the same session. Independent rediscovery confirms genuine signal.
+4. **Pass 2 must be isolated.** Run it in a new conversation or as a separate subagent with no access to Pass 1 output. Isolation must be structural. The instruction "Do NOT read Pass 1" alone is not isolation: if Pass 1 is in the context, the model may anchor on it. Independent rediscovery confirms genuine signal.
 
-5. **Core findings are highly reproducible (~75% overlap across runs).** The same critical bugs are independently rediscovered every time. Medium-severity findings vary by ~25% across runs. For maximum coverage, run twice and deduplicate.
+5. **Two contracted runs shared about two-thirds of their combined findings (one comparison of two runs).** About 20 findings appeared in both runs, out of about 30 found by either. That is about 77% of one run's findings and about 83% of the other's. The run totals in finding 3 (~30 and ~26) do not agree with the overlap count, which gives about 26 and about 24 with about 30 found by either run. The raw outputs have not been re-counted, so both sets of figures are left as recorded (see `experiment-results.md`). The overlap is for all findings, not only critical ones. Five core findings appeared in all three two-pass versions. One run missed two critical-tier findings that the other caught. Medium-severity findings vary by ~25% across runs. Run twice when it matters, and deduplicate.
 
-6. **The Triangle Protocol surfaces requirements ambiguities that single-agent approaches cannot.** Tested three times (N=3) across two platforms (Salesforce/Apex and Azure/Node.js). All experiments produced structurally consistent output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids) and independently surfaced ambiguities through agent disagreement. Cross-platform validated — the protocol's value is not tied to Salesforce-specific constraints. See `triangle-protocol.md`.
+6. **The Triangle Protocol surfaces requirements ambiguities that single-agent approaches cannot.** Three experiments are written up in detail (N=3) across two platforms (Salesforce/Apex and Azure/Node.js). Four later runs are recorded in `experiment-results.md`, which makes seven Triangle runs in all. The three written-up experiments produced structurally consistent output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids) and independently surfaced ambiguities through agent disagreement. Cross-platform validated — the protocol's value is not tied to Salesforce-specific constraints. See `triangle-protocol.md`.
 
 **Decision tree:**
 
@@ -584,7 +582,7 @@ Terms that activate the agent's critical/destructive testing instincts.
 | **Pre-mortem** | Gary Klein | Assume the project already failed. Now explain why. Work backward from failure to find hidden risks. |
 | **STRIDE** | Microsoft | Threat model: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege. |
 | **Muda** | Toyota (Seven Wastes) | Find waste: overprocessing, waiting, defects, unnecessary motion, overproduction, excess inventory, unnecessary transport. In code: dead code, premature abstraction, unused imports, redundant validation. |
-| **Andon** | Toyota | Stop the line. When something is wrong, halt immediately and fix it. Don't push broken work downstream. |
+| **Andon** | Toyota | Stop the line. When something is seriously wrong, flag it at once. Don't push broken work downstream. In a review, keep reviewing after the flag. |
 | **Devil's Advocate** | Catholic Church | Argue against the proposed solution, even if you agree with it. Surface the counterarguments. |
 | **Chaos Engineering** | Netflix | Deliberately inject failures to test resilience. What happens when this API times out? When this field is null? When this list is empty? |
 
@@ -608,14 +606,7 @@ Every prompt using behavior handles should define a contract. This prevents carg
 
 ### Template
 
-```
-AXES:         [2-3 named handles]
-TARGET:       [specific artifacts — files, endpoints, docs]
-STRUCTURE:    [output format handle — Pyramid, MECE, BLUF, etc.]
-EVIDENCE:     [proof-of-work rules — what must appear in output]
-ASSUMPTIONS:  [maintain a Verified/Unknown ledger of all assumptions made]
-STOP:         [when to halt or escalate]
-```
+The template is shown once in this document, under [Adopting in a Project](#adopting-in-a-project). The source copy is [`contract-template.md`](.agents/skills/axis-engineering/assets/contract-template.md). That file also defines the Andon rule and the severity scale (P0-P3 and info).
 
 The ASSUMPTIONS field was added after Experiment 4 proved the assumption ledger was the single highest-ROI addition — it surfaced bugs that deeper reading alone wouldn't catch (see `experiment-results.md` §Experiment 4).
 
@@ -629,16 +620,17 @@ EVIDENCE:     Every finding must cite file:line. Every claim verified by grep/re
               Critical findings must include a verbatim snippet (≤25 words) from the source.
 ASSUMPTIONS:  List every assumption. Mark each Verified (with evidence) or Unknown
               (with proposed verification step). Include at end of review.
-STOP:         Andon — halt and flag if you find a data-loss or security vulnerability.
+STOP:         Andon — flag a critical or high finding of data loss or a security hole
+              at the top of the report and keep reviewing.
 ```
 
 The contract forces the agent to demonstrate application, not just mention handles.
 
 ## Automated Contract Validation
 
-`axis-validate` is a deterministic linter that enforces the Axis Contract mechanically — turning a soft prompt discipline into a hard invariant with real exit codes.
+`axis-validate` is a deterministic linter that checks the format of a structured review against the Axis Contract.
 
-Seven checks: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Exit 0 = conformant, exit 1 = hard failure, exit 2 = advisory.
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked: `jsonschema` is not installed, or `review-schema.json` is missing. Pass `--require-schema` to turn that into exit 1. Exit 2 is also returned for a command-line usage error, so check the command before treating exit 2 as advisory. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim.
 
 ```bash
 pip install -r .agents/skills/axis-engineering/scripts/requirements.txt
@@ -670,7 +662,8 @@ Run a Pre-mortem before concluding.
 
 ### Security review
 ```
-Red Team this using STRIDE. Apply Andon — stop on the first critical finding.
+Red Team this using STRIDE. Apply Andon — flag any critical or high finding of
+data loss or a security hole at the top, and keep reviewing.
 ```
 
 ### Bug investigation
@@ -746,7 +739,9 @@ STRIDE, Cynefin, Kaizen, First Principles, and Hexagonal Architecture.
 ```
 The model will name-drop all of them without going deep on any.
 
-**Rule of thumb: 2-3 handles per prompt, max 4 in a single pass.** Recipes and two-pass strategies may reference more handles total, but they're split across passes or across axes (disposition + lens + structure + adversarial). No single prompt should activate more than 4.
+**Rule: 2-3 handles per prompt, 4 at most.** Recipes and two-pass strategies may name more handles in total, but they are split across passes. No single prompt should activate more than 4.
+
+**Evidence:** In the controlled experiments, one prompt with 8 handles applied them superficially. It produced the most structured output and missed the runtime analysis that a focused pass found. Prompts with 5 to 7 handles were not tested. The limit of 4 is a working rule, not a measured threshold.
 
 ### Wrong hammer for the nail
 ```
@@ -798,6 +793,17 @@ The agent name-drops the handle without demonstrating application. No artifact r
 
 **Mitigation:** Require an **assumption ledger** — "List each assumption you made and how you verified it (or mark as Unknown)."
 
+**Mitigation — reproduce or label:** a cited `file:line` shows *where*, not that the claim about it is true. Where a claim can be run (a command, a test, a scratch reproduction), require the run. A finding that was not reproduced is labelled **INFERENCE** (reasoned, not run) and ranked below **FACT** findings. A finding is FACT when a command shows it, or when a cited line states it directly **and the claim is about what the code or document says** (e.g. "this class is declared `without sharing`"). A claim about **what it does** (e.g. "this cannot lose data") needs a run; a cited line alone leaves it INFERENCE. Field data: in one review, source-only findings needed 3 of 5 checked claims corrected; once reviewers had to verify by running something, 0 of 17 checks were refuted. Where nothing can be run (a design document, a reasoning-only Prism), the same labels apply: a finding is FACT only when a cited line states it directly; anything reasoned is INFERENCE.
+
+### Comment as citation
+```
+# BAD — a comment is cited as proof of behaviour
+"Safe: the comment above this branch says nothing here can lose data."
+```
+A code comment, docstring, changelog, release note or an earlier session's notes is a **claim** by whoever wrote it, not evidence. It can be stale, aspirational or wrong. In one field run, a comment beside the code stated the safety argument outright; the pass that took it at face value found no critical issue, and the pass that built the failing precondition found data loss. In another, an audit measured comments' claims against the real documents and refuted several (one claimed "0 → 44"; the measurement was +18).
+
+**Mitigation:** treat each as a claim. Put it in the assumption ledger as **Unknown**, then trace it in the code or reproduce it, and only then cite it. The same applies to a release's own "how this was tested" notes: they are another session's claims, not independent verification.
+
 ### Persona drift
 ```
 # BAD — handle loses effect mid-conversation
@@ -806,7 +812,7 @@ Turn 15: "The code looks correct based on the pattern."
 ```
 On long tasks, the model drifts back to its default "helpful assistant" persona. The handle's behavioral effect decays over the context window.
 
-**Mitigation:** Re-anchor periodically. In long sessions, restate the active handles every 5-10 turns. The hooks architecture solves this for automated workflows (handles are re-injected at each hook point).
+**Mitigation:** Re-anchor periodically. In long sessions, restate the active handles every 5-10 turns. Hooks are one option for automated workflows (handles are re-injected at each hook point). See `hooks-architecture.md`.
 
 ### Hallucinated risks
 ```
@@ -820,7 +826,7 @@ When adversarial handles (Chaos Engineering, Pre-mortem, Red Team) are applied t
 ### Adversarial-curdle on people/process docs
 ```
 # BAD — agent produces a cold character verdict instead of a plan critique
-"Pre-mortem: This mentoring plan will fail because James is lazy/disengaged."
+"Pre-mortem: This mentoring plan will fail because Person X is lazy/disengaged."
 ```
 Pointing Pre-mortem or Chaos Engineering at a mentoring plan or people/process document without a safety rail can produce findings that read as cold character verdicts ("Person X is disengaged") rather than process/plan critiques ("the check-in cadence has no date and will slip").
 
@@ -860,7 +866,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Counterfactual:** Genba applied to doc 06 (Integration Architecture) would have caught this constraint by reading the actual `PKG_Rate` IP source code before designing around it. Estimated savings: ~3 days of investigation + 2 throwaway tickets. The design quality would have been identical — just reached faster.
 
-**Insight:** This is the strongest evidence that Axis Engineering works beyond code review. The methodology doesn't produce a *different* design — it produces the *same* design faster by catching framework constraints before they become implementation blockers. The value is in the time saved, not the quality difference.
+**Insight:** This is a counterfactual estimate made after the fact. It is not an observed result: the design phase was not re-run with Genba applied. The suggested value is that the methodology doesn't produce a *different* design — it would reach the *same* design faster by catching framework constraints before they become implementation blockers. The value would be in the time saved, not the quality difference.
 
 ### Application 4: Solution Design Generation (ExampleVision Integration)
 
@@ -871,11 +877,11 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Results:** ~90% architectural match. 9 of 10 Apex classes matched exactly (same names, same responsibilities, same execution patterns). Data model was identical. Configuration strategy (CMDT + Custom Setting split) was identical. 4 gaps: missing a dedicated output processor batch, missing Named Credential indirection, missing separate scheduler classes, missing Case-to-submission date sync trigger. All gaps are reasonable design choices, not architectural flaws.
 
-**Insight:** This is the most demanding test — not reviewing or finding bugs, but *generating* a complete solution from requirements alone. The ~90% match demonstrates that Cynefin (domain sizing) + First Principles (decomposition) + MECE (completeness) guide the LLM toward the same architectural decisions a human engineer reaches independently. The methodology doesn't just catch bugs faster — it can produce comparable designs from scratch.
+**Insight:** This is the most demanding test — not reviewing or finding bugs, but *generating* a complete solution from requirements alone. The ~90% match is one run with no control run. The same task was not run without handles, so the match cannot be attributed to the handles. The requirements were produced by stripping the real design docs, and long class names matched exactly. So naming or structure may have leaked into the input. This has not been checked. What the run shows: in one uncontrolled run, the output was close to the design a human engineer had built.
 
 **Follow-up — Triangle Protocol:** The 4 gaps from this experiment became the test case for the Triangle Protocol. Three agents (TQ, TC, CQ) ran against the same requirements with different constraint pairings. All 4 gaps surfaced as explicit divergence points in the synthesis, plus a requirements contradiction that no single-agent run had detected. See `triangle-protocol.md` for the full protocol and experiment results.
 
-### Application 13: Triangle Protocol (Deployment CI/CD)
+### Application 19: Triangle Protocol (Deployment CI/CD)
 
 **Handles:** TQ/TC/CQ + synthesis (Cynefin + MECE baselines)
 **Target:** Redacted deployment automation repository (`temp-projects/example-deployment`)
@@ -885,7 +891,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Meaning:** The protocol provided a practical hybrid strategy (TC baseline + TQ canary checks + CQ rollback/idempotency guardrails), which balances delivery speed with production safety better than any single-corner design.
 
-### Application 22: Prism Protocol — first dev-tools v0.3 datapoint (Python+Salesforce stack)
+### Application 26: Prism Protocol — first dev-tools v0.3 datapoint (Python+Salesforce stack)
 
 **Handles:** Three lens-sets (Actor / Implementation / Lifecycle) + Genba + MECE + Cynefin + Pre-mortem + v0.3 three-way unique-catch subdivision
 **Target:** `example-product-mover` — a Python CLI for migrating Salesforce `Product2` hierarchies between orgs. dev-tools industry; stack `python + salesforce.cli + salesforce.api`.
@@ -895,31 +901,37 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Insight:** The largest finding from this run wasn't about the project — it was about the protocol's measurement rule. The substrate-vs-materials citation skew between agents (~22pp gap) predicted which kind of unique catches each surfaced (substrate-deep reading bought longevity-and-scaling catches; materials-deep reading bought operational catches). Recorded as the v0.3 candidate hypothesis ("where you read more, you catch more shape from there"); subsequently confirmed across multiple runs.
 
-### Application 24: Prism Protocol — load-bearing v0.3 insurance comparability run
+### Application 28: Prism Protocol — load-bearing v0.3 insurance comparability run
 
 **Handles:** Three lens-sets + v0.3 three-way subdivision + citation distribution measurement
-**Target:** `example-mgu` — a Managing General Underwriter implementing an MGA-platform deployment for a Lloyd's-style London-market specialty insurance writer across multiple product lines. insurance.mga industry; stack `salesforce + mga-overlay`. Real customer materials sourced from the project's Confluence space.
-**Method:** Phase 1b multi-agent (N=2). The mga-overlay substrate was reused **verbatim** from the Application 18-19 corpus — intentional apples-to-apples comparability with the original 68% broker-rater calibration.
+**Target:** `example-mgu` — a specialty insurance writer. insurance.mga industry; stack `salesforce + mga-overlay`.
+**Method:** Phase 1b multi-agent (N=2). The mga-overlay substrate was reused **verbatim** from the Application 22-23 corpus — intentional apples-to-apples comparability with the original 68% broker-rater calibration.
 
 **Results:** Strict convergence 46.5%; broad convergence 64.5%. Both agents converged on the same Account-record-typed party model, Submission→Quote→QLI→InsurancePolicy spine, Day-1 manual-premium-entry framing, and binder/BDX/sanctions/SOV as the dominant Day-1 customer-extension surface. **Citation distribution** was balanced at ~45% substrate / 55% materials for both agents — yet the within-materials axis showed a clear skew (one agent discovery-document-heavy, the other requirement-document-heavy), and unique catches still split along this finer axis.
 
-**Insight:** This is the load-bearing datapoint that **disconfirmed the dev-tools-wider-band hypothesis**. Three v0.3 calibrations (two dev-tools + this insurance run) all land in 62-65% broad rate — a 3-point spread across two industries and three stack compositions, tighter than the v0.2 strict band's 4-point spread. The apparent dev-tools-vs-insurance gap was a v0.2 strict measurement artefact; under v0.3 broad-rate measurement (excluding complementary-coverage uniques from the denominator), both industries produce similar convergence. The "deep reading predicts catch shape" hypothesis also generalised — when both substrate-vs-materials axes are balanced, the asymmetry compresses to a finer-grained axis and unique catches still split along it.
+**Insight:** This is the load-bearing datapoint that **disconfirmed the dev-tools-wider-band hypothesis**. Three v0.3 calibrations (two dev-tools + this insurance run) recorded broad rates of 62.5%, 63.6% and 64.5%, across two industries and three stack compositions. That is an observation from three runs, not a band or a control limit (see `prism-protocol.md`). The apparent dev-tools-vs-insurance gap was a v0.2 strict measurement artefact; under v0.3 broad-rate measurement (excluding complementary-coverage uniques from the denominator), both industries produce similar convergence. The "deep reading predicts catch shape" hypothesis also generalised — when both substrate-vs-materials axes are balanced, the asymmetry compresses to a finer-grained axis and unique catches still split along it.
 
-See `experiment-results.md` Applications 17-26 for the complete Prism evidence base (ten multi-agent runs, two industries, four substrate compositions).
+See `experiment-results.md` Applications 21-30 for the complete Prism evidence base (ten multi-agent runs, two industries, four substrate compositions).
 
 ## Known Limitations
 
-1. **Model specificity.** Controlled experiments used Claude 3.7; the model calibration table also covers GPT-5.1 and Gemini 3.1 Pro. Handle effectiveness on other models (Sonnet, Haiku, GPT-4o) is untested. The co-occurrence cluster theory predicts cross-model transfer for handles with strong training signal (Genba, SOLID, Pre-mortem), but this is unverified. Handles with weaker training signal (Wu Wei, Wabi-sabi) may not activate reliably on smaller models. The hooks architecture is a Claude Code reference implementation — the concepts (pre-edit check, post-edit verify, session triage) are tool-agnostic but the JSON format is not.
+1. **Model specificity.** Controlled experiments used Claude Opus 4.6 (see `experiment-results.md`). Some real-world applications recorded there also ran on Claude 3.7 Sonnet, GPT-5.1-Codex and Gemini 3.1 Pro. Those runs are observations, not controlled comparisons, so cross-model transfer is unverified. Nothing in this repo has been re-run on the Claude 5 family. The model calibration table in `experiment-results.md` is dated 2026-03-29. Handle effectiveness on models not named in the results file (for example Haiku or GPT-4o) is untested. The co-occurrence cluster theory predicts cross-model transfer for handles with strong training signal (Genba, SOLID, Pre-mortem), but this is unverified. Handles with weaker training signal (Wu Wei, Wabi-sabi) may not activate reliably on smaller models. The hooks architecture is a Claude Code reference implementation — the concepts (pre-edit check, post-edit verify, session triage) are tool-agnostic but the JSON format is not.
 
 2. **Context window decay.** Handle effects weaken over long conversations. The two-pass strategy mitigates this by using fresh contexts, but single-pass reviews on very large codebases may see reduced handle adherence in later portions.
 
-3. **English-centric.** Handle effectiveness depends on English-language training data density. Handles from non-English traditions (Genba, Kaizen, Shoshin) work because they appear extensively in English-language engineering literature, not because the model understands Japanese.
+3. **Automated contract validation available.** The contract is a prompt instruction, and a model can fail to follow it. Use `axis-validate` to check conformance. See [Automated Contract Validation](#automated-contract-validation).
+
+4. **English-centric.** Handle effectiveness depends on English-language training data density. Handles from non-English traditions (Genba, Kaizen, Shoshin) work because they appear extensively in English-language engineering literature, not because the model understands Japanese.
+
+5. **Context-independence is not model- or input-independence.** Parallel passes and lenses are blind to each other, but they share the underlying model and read the same inputs. A shared assumption survives any number of reviewers: in one field run, a design's assumption about how source documents were structured passed every review and was broken only by opening the real files; in another, two different vendors' models were both misled by the same input pack. Only contact with the real artefact breaks a shared assumption — budget at least one Genba pass against the real inputs per design cycle.
 
 ## Why This Works
 
 LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning, and anti-assumption framing — because those tokens are statistically correlated in training data.
 
-You're leveraging the model's latent structure, not teaching it something new. That's why compressed terms work better than verbose instructions: the model already holds the expanded knowledge.
+You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions: the model already holds the expanded knowledge.
+
+This reasoning is untested. No run has compared a handle name with the same instruction written out in plain words.
 
 Terms that fail as behavior handles:
 - Too obscure (insufficient training signal — "Jugaad" is not well-represented)
@@ -944,6 +956,8 @@ Each handle in the vocabulary has four fields:
 | **Evidence** | What must appear in the output to prove it was applied — artifact references, verification steps, specific patterns found |
 | **Domain** | Where this handle is most effective: `code`, `security`, `architecture`, `ops`, `planning`, `any` |
 
+`vocabulary-quick-ref.md` adds one more column, **Avoid** (a common misapplication). It is a usage note, not a defining field.
+
 The Evidence field is the key addition that prevents cargo-culting. Without it, agents name-drop handles. With it, they must demonstrate application.
 
 ## Files in this folder
@@ -953,16 +967,27 @@ The Evidence field is the key addition that prevents cargo-culting. Without it, 
 | `README.md` | This document — the complete Axis Engineering methodology |
 | `examples/README.md` | Domain companion docs — what exists, and the pattern for adding a new domain |
 | `examples/salesforce/salesforce-handles.md` | Salesforce-specific handle applications — what each handle checks and what findings look like on the platform |
+| `examples/prism/` | Worked examples of a Prism industry config and a Prism substrate file, in a made-up domain |
 | `triangle-protocol.md` | Triangle Protocol — 3-agent solution space exploration using Iron Triangle constraint pairs |
 | `examples/salesforce/salesforce-triangle.md` | Salesforce-specific Triangle Protocol — output skeleton, contracts, and divergence patterns for the platform |
 | `hooks-architecture.md` | How to wire behavior handles into Claude Code hooks |
 | `vocabulary-quick-ref.md` | One-page cheat sheet with Evidence and Domain fields |
-| `experiment-results.md` | Full nine-review comparison across five experiments + two dozen-plus real-world applications |
+| `experiment-results.md` | Full nine-review comparison across five experiments + 31 real-world applications |
 | `two-pass-strategy.md` | Two-pass review strategy (structured + adversarial) |
-| `testing/` | Experiment output files — all 9 review outputs + PKG Framework reviews + wildfire design review + Triangle Protocol outputs |
+| `prism-protocol.md` | Prism Protocol — modelling raw materials into a system shape |
+| `seesaw-principle.md` | Seesaw Principle — a diagnostic for fixing a problem upstream instead of compensating downstream |
+| `axis-validate.md` | How to run the contract validator. It checks form, not truth |
+| `CONTRIBUTING.md` | How to contribute a writeup of your own run |
+| `install-skill.sh` | Installer for the skill |
+| `scripts/` | `test_doc_consistency.py` — fails when the docs disagree with each other |
+| `.agents/skills/axis-engineering/` | The installable skill — `SKILL.md`, references, assets and the validator script |
+| `LICENSE`, `LICENSE-CODE` | CC BY 4.0 for the methodology text; GPL v3.0 for the code files |
+
+`testing/` and `temp-projects/` are not in the repository. They hold the raw experiment outputs, which are private. `experiment-results.md` cites them by path.
+
 ## Scoring Rubric & Model Calibration
 
-To standardize comparisons between models (Claude vs GPT vs Gemini) and track the effectiveness of Axis Engineering over time, include a scoring rubric and calibration table at the end of every review. Retrofit the rubric into prior experiment entries using recorded P0/P1 counts and rediscovery %, and add time/cost where measured.
+To standardize comparisons between models (Claude vs GPT vs Gemini) and track the effectiveness of Axis Engineering over time, include a scoring rubric at the end of every review. The model calibration table is kept in `experiment-results.md` (see section 3 below). Retrofit the rubric into prior experiment entries using recorded P0/P1 counts and rediscovery %, and add time/cost where measured.
 
 ### 1. The Scoring Rubric
 Append this table to the end of every `experiment-results.md` entry:
@@ -971,10 +996,12 @@ Append this table to the end of every `experiment-results.md` entry:
 ### Review Rubric & Metrics
 - **P0 / P1 count:** [Number of critical and high findings]
 - **Rediscovery %:** [Overlap with previous/baseline runs]
-- **Model used:** [e.g., Claude 3.7 Sonnet, GPT-5.1-Codex Max High, Gemini 3.1 Pro High Thinking]
-- **Estimated Elapsed Time:** [e.g., 45 seconds, 3 minutes]
-- **Estimated Cost/Tokens:** [e.g., ~$0.10, ~120k tokens]
+- **Model used:** [exact model name and version, as the tool reports it]
+- **Elapsed time:** [recorded by the orchestrator, e.g. 3 minutes; "not recorded" if not measured]
+- **Cost / tokens:** [recorded by the orchestrator, e.g. ~120k tokens; "not recorded" if not measured]
 ```
+
+Elapsed time and token cost are recorded by the orchestrator (you, or the tool that launches the agents). Do not ask the agent for them: an agent's own report of a quantity is not trusted.
 
 ### 2. Review Checklists
 To reduce stylistic drift and ensure consistency, use these standard checklists for different review modes.
@@ -1005,18 +1032,9 @@ To reduce stylistic drift and ensure consistency, use these standard checklists 
 - [ ] Unique catches subdivided three ways (complementary / hidden divergence / fluke)?
 - [ ] Rubric appended?
 
-### 3. Model Calibration (Current Observations)
-These are current observations from recent runs. Continue logging in `experiment-results.md` (or a dedicated `model-calibration.md`) and treat this table as directional until sample sizes are larger.
+### 3. Model Calibration
 
-| Model | Task Type | Axis V2 Compliance | Strengths / Tendencies |
-|-------|-----------|--------------------|------------------------|
-| **Claude 3.7** | Deep Code Review | **Medium.** Tends to be overly verbose. Prone to padding outputs with filler text ("hallucinated reasoning") even when instructed not to. | Broad SAST coverage, security focus, good at structural analysis. But requires aggressive prompting to stop it generating "fluff". |
-| **GPT-5.1 (Cascade)** | Architecture / Triangle | **High.** Strictly adheres to the v2 evidence contracts. Produces tight, code-topology-focused output without the verbosity. | Excellent at runtime failure modes, concurrency, and infra minimization. Zero hallucination of evidence in tests. |
-| **Gemini 3.1 Pro** | Document / Design Review | **High.** Forces agents to explicitly justify tradeoffs. Stops hallucinating filler text when constrained by v2 checklists. | Fast synthesis, exceptional at domain/concept retention, very good at mapping architectural divergence. |
-
-Latest snapshot (Application 13, Deployment Triangle): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
-
-*Note: The v2 scoring rubrics and checklists were introduced specifically to combat the "slop" and verbosity observed in early Claude runs. By forcing the model to cite exact `file:line` locations and append quantifiable rubrics, Axis Engineering extracts high-signal insights regardless of the underlying LLM's default chattiness. Revisit these observations quarterly as calibration data grows.*
+The model calibration table moved to `experiment-results.md` (section "Model Calibration"). It was last updated on 2026-03-29. Nothing in this repo has been re-run on the Claude 5 family.
 
 ## Regression Harnesses
 

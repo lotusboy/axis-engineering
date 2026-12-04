@@ -89,7 +89,7 @@ All three agents share the Cynefin baseline. The Salesforce-specific domain mapp
 
 ## Salesforce-Specific Divergence Patterns
 
-Based on the ExampleVision experiment (N=1), these are the divergence patterns observed when running the Triangle Protocol against a Salesforce integration:
+Based on one experiment (ExampleVision, the first of the three Triangle experiments written up in `triangle-protocol.md`), these are the divergence patterns observed when running the Triangle Protocol against a Salesforce integration:
 
 ### 1. Async Architecture: Monolith vs Separated Batches
 
@@ -165,7 +165,7 @@ ASSUMPTIONS:  Maintain Verified/Unknown ledger.
               Include ANDON conditions — hard platform constraints that would halt
               the project (e.g., IPs not callable from Apex, Named Creds can't send
               custom auth headers).
-STOP:         Andon — halt if a design choice creates a single point of failure
+STOP:         Halt if a design choice creates a single point of failure
               or violates a hard constraint.
 ```
 
@@ -193,7 +193,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               are lost and where they can still be found (e.g., API logs).
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
               Include ANDON conditions.
-STOP:         Andon — halt if a simplification would violate a hard constraint
+STOP:         Halt if a simplification would violate a hard constraint
               or make the system unshippable.
 ```
 
@@ -220,7 +220,7 @@ EVIDENCE:     Every design choice must cite the requirement it satisfies.
               reveal intention? Is there duplication? Are there fewer elements possible?
 ASSUMPTIONS:  Maintain Verified/Unknown ledger.
               Include ANDON conditions.
-STOP:         Andon — halt if a design choice introduces unnecessary operational fragility
+STOP:         Halt if a design choice introduces unnecessary operational fragility
               or maintenance burden.
 ```
 
@@ -274,6 +274,21 @@ Salesforce has hard constraints that aren't obvious from requirements alone: IPs
 ### OmniStudio / PKG Connect assumptions
 
 When the integration touches OmniStudio Integration Procedures (IPs), all three agents may assume IPs are callable from Apex. This assumption needs validation in a sandbox before sprint planning. The ExampleVision experiment flagged this as ANDON condition A2 across all agents.
+
+---
+
+## Genba Baseline: Artifacts to Read First
+
+For deployment/release architecture tasks on Salesforce, each agent should read these artifacts before proposing designs:
+
+- the CI orchestration file (e.g. `bitbucket-pipelines.yml`)
+- auth/bootstrap scripts (e.g. `scripts/salesforce_auth`)
+- validation scripts (e.g. `scripts/validate_changes`)
+- deploy scripts (e.g. `scripts/salesforce_deploy`, `scripts/vlocity_deploy`)
+- rollback/recovery scripts (e.g. `scripts/rollback_multi`)
+- postdeploy/reactivation scripts (e.g. `scripts/postdeploy`)
+
+The script names are examples. Use your project's equivalents.
 
 ---
 

@@ -2,7 +2,7 @@
 name: axis-engineering
 description: AI Operating System with 36 behavior handles for critical thinking, plus four protocols — Prism (modelling raw materials → system shape), Triangle (architecture tradeoffs), Seesaw (3-pole imbalance diagnostic), Two-Pass (review existing artefacts). Use when running any of those protocols, or when performing code review, architecture review, bug investigation, security review, domain modelling, or any task requiring structured reasoning.
 license: CC-BY-4.0
-compatibility: Designed for Claude Code, Cascade/Windsurf, Cursor, and similar agentic tools
+compatibility: Designed for Claude Code, Devin Desktop (formerly Windsurf/Cascade), Cursor, and similar agentic tools
 metadata:
   author: Steven Loftus
   version: "2.2.0"
@@ -29,7 +29,7 @@ Before approving, run a Pre-mortem.
 
 **For non-routine work, pick a protocol first:** Triangle (architecture tradeoffs) · Prism (modelling from raw materials) · Two-Pass (review existing artefacts) · Single-pass with handles (routine). Seesaw is a cross-cutting diagnostic that fires inside any of them. See [README.md](https://github.com/lotusboy/axis-engineering/blob/main/README.md) "Protocol selector" or `references/recipes.md` for full mechanics.
 
-**All three multi-agent protocols save their working by default** to `axis/runs/<YYYY-MM-DD>-<subject>-<protocol>/` in the repository under review — prompts, raw outputs, synthesis — so findings can be judged against the prompts that produced them. Two-Pass has a proven file shape (see [two-pass-strategy.md](https://github.com/lotusboy/axis-engineering/blob/main/two-pass-strategy.md), not bundled in the installed skill); Prism and Triangle don't, so name their output files however fits the run. Tell the user the folder was created; skip it if they decline. See `references/recipes.md`.
+**All three multi-agent protocols save their working by default** to `axis/runs/<YYYY-MM-DD>-<subject>-<protocol>/` in the repository under review — prompts, raw outputs, synthesis — so findings can be judged against the prompts that produced them. Two-Pass has a proven file shape (see [two-pass-strategy.md](https://github.com/lotusboy/axis-engineering/blob/main/two-pass-strategy.md), not bundled in the installed skill); Prism and Triangle don't, so name their output files however fits the run. Tell the user the folder was created; skip it if they decline. Before committing a run folder to a public repository, scan it for private names (customers, people, private files or repos) and machine paths, or keep the run in a private location instead. Prompts routinely quote the materials they were given. See `references/recipes.md`.
 
 ## The Five Axes
 
@@ -52,7 +52,7 @@ See `references/vocabulary.md` for the full 36-handle reference.
 | Config change | Poka-yoke + YAGNI |
 | Code review | Shoshin + Genba + Fowler's + Pyramid |
 | Architecture review | Cynefin + DDD + Hexagonal + Pre-mortem |
-| Security review | Red Team + STRIDE + Andon |
+| Security review | Red Team + STRIDE |
 | Bug investigation | Genba + Five Whys + First Principles |
 
 ## The Axis Contract Template
@@ -60,41 +60,43 @@ See `references/vocabulary.md` for the full 36-handle reference.
 Use this for any non-trivial task:
 
 ```
-AXES:         [2-3 named handles from recipes above]
+AXES:         [2-3 named handles]
 TARGET:       [specific artifacts — files, endpoints, docs]
 STRUCTURE:    [output format — Pyramid, MECE, BLUF]
-EVIDENCE:     [every finding must cite file:line; reproduce it where it can be run, else label it INFERENCE]
-ASSUMPTIONS:  [maintain a Verified/Unknown ledger; author comments, notes and earlier-session claims start as Unknown]
-STOP:         [Andon — halt on data-loss or security vuln]
+EVIDENCE:     [every finding must cite file:line; reproduce it where it can be run, else label it INFERENCE; critical findings include verbatim snippet]
+ASSUMPTIONS:  [maintain a Verified/Unknown ledger of all assumptions made; author comments, notes and earlier-session claims start as Unknown]
+STOP:         [Andon — flag a critical or high finding of data loss or a security hole at the top of the report and keep reviewing; the artefact does not ship until it is resolved]
 ```
+
+This block is a copy of the template in `assets/contract-template.md`. That file also holds the one definition of the Andon rule and the one severity scale (P0-P3 and info). The contract is applied alongside the handles; it is not a handle and does not go on the AXES line.
 
 ## Execution Strategies
 
-| Strategy | When to use | Findings* |
-|----------|-------------|----------|
-| Single pass, no contract | Routine code review | ~12 |
-| Single pass, with contract | Feature review | ~14-19 |
-| Two-pass, fresh sessions | Pre-production audit | **~30** |
+| Strategy | When to use | Output |
+|----------|-------------|--------|
+| Single pass, no contract | Routine code review | Findings |
+| Single pass, with contract | Feature review | Findings + assumptions list |
+| Two-pass, fresh sessions | Pre-production audit | Deduplicated findings from two isolated passes |
 | Triangle Protocol | Architecture tradeoffs | 3 designs + synthesis |
 | Prism Protocol | Modelling: raw materials → system shape | 3 lens-sets (+ optional N=2 synthesis) |
 
-*\*Findings counts are calibrated against a ~7-class Apex subsystem (~2,000 lines of code + docs). Scale down proportionally for smaller or non-code artefacts (e.g., a 200-line plan → 8–12 findings of signal). Forcing a high count on small files manufactures noise.*
+Do not aim for a finding count. Report what the evidence supports. Forcing a count manufactures noise.
 
 **Cross-cutting diagnostic:** the **Seesaw Principle** fires *inside* any of the strategies above when a 3-pole tension (e.g. Test↔Design↔Implementation, Actor↔Model↔Framework) surfaces an imbalance. Log a ticket and fix upstream — don't paper over downstream.
 
-**Key finding:** The Axis Contract increases evidence density by 70%. Always use it for anything above routine.
+**Measured (one run each):** with the Axis Contract, citations per finding rose from 1.5 to about 2.6. The contract prompt required citations, so this measures compliance with that instruction. Use the contract for anything above routine.
 
-See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/main/experiment-results.md) for full data from 9 controlled reviews and 20 real-world applications.
+See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/main/experiment-results.md) for full data from 9 controlled reviews and 31 real-world applications.
 
 ## Why This Works
 
 LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning — because those tokens are statistically correlated in training data.
 
-You're leveraging the model's latent structure, not teaching it something new. That's why compressed terms work better than verbose instructions.
+You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions. This reasoning is untested: no run has compared a handle name with the same instruction written out in plain words.
 
 ## Anti-patterns
 
-- **Over-stacking:** Using 5+ handles in one prompt causes superficial application
+- **Over-stacking:** Use 2-3 handles per prompt, 4 at most. More than that risks superficial application
 - **Wrong hammer:** Using DDD for a checkbox field (use Cynefin to size first)
 - **Keyword cargo-culting:** Name-dropping handles without evidence
 - **Verification theatre:** Saying "I checked" without citing file:line
@@ -117,7 +119,7 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 
 ## Known Limitations
 
-1. **Model specificity:** Tested primarily on Claude. Cross-model transfer predicted but unverified.
+1. **Model specificity:** Controlled experiments used Claude Opus 4.6. Cross-model transfer is unverified. Nothing has been re-run on the Claude 5 family.
 2. **Context window decay:** Handle effects weaken over long conversations. Re-anchor periodically.
 3. **Automated contract validation available:** Use `scripts/axis-validate.py` to check conformance. See Automated Contract Validation below.
 4. **English-centric:** Handle effectiveness depends on English training data density.
@@ -134,46 +136,41 @@ This keeps Axis pure (cognitive framework) while domain skills handle technology
 | `assets/contract-template.md` | Copy-paste contract template |
 | `assets/review-schema.json` | Structured output schema for automated validation |
 | `assets/review-example.json` | Worked example of valid review output |
+| `assets/fixtures/login.ts` | Small source file that the worked example reviews |
 | `scripts/axis-validate.py` | Deterministic linter for contract conformance |
+| `scripts/test_axis_validate.py` | Regression tests for the linter |
+| `scripts/requirements.txt` | Python dependency for the schema check (`jsonschema`) |
+| `LICENSE` | CC BY 4.0 licence text |
 
 ## Installation
 
-Copy this skill to your project's `.agents/skills/` folder (the open standard path, supported by Claude Code, Cursor, Windsurf, Codex, and GitHub Copilot):
+Run the installer from your project root. It installs every file in the table above to `.agents/skills/axis-engineering/` (the open standard path, scanned by Cursor, Devin Desktop (formerly Windsurf/Cascade), Codex, and GitHub Copilot):
 
 ```bash
-mkdir -p .agents/skills/axis-engineering
-curl -L https://raw.githubusercontent.com/lotusboy/axis-engineering/main/.agents/skills/axis-engineering/SKILL.md > .agents/skills/axis-engineering/SKILL.md
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash
 ```
 
-Or use as a git submodule:
+Claude Code scans `.claude/skills/`, not `.agents/skills/`. For Claude Code, add the `--claude` flag:
+
 ```bash
-git submodule add https://github.com/lotusboy/axis-engineering.git .agents/skills/axis-engineering
+curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/install-skill.sh | bash -s -- --claude
 ```
+
+To update, run the installer again. If a download fails, it stops and leaves the existing skill unchanged.
 
 ## Automated Contract Validation
 
-The `axis-validate` linter converts the Axis Contract from a prompt instruction (soft) into an enforced invariant (hard).
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked: `jsonschema` is not installed, or `review-schema.json` is missing. Pass `--require-schema` to turn that into exit 1. Exit 2 is also returned for a command-line usage error, so check the command before treating exit 2 as advisory. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim. See [axis-validate.md](https://github.com/lotusboy/axis-engineering/blob/main/axis-validate.md) (not bundled in the installed skill) for details.
 
 ### Setup
 
 ```bash
-pip install -r scripts/requirements.txt  # installs jsonschema for full enforcement
+pip install -r scripts/requirements.txt  # installs jsonschema, which the schema conformance check needs
 ```
 
-Without `jsonschema`, schema shape checks degrade to advisory (exit 2). Install it to enforce structure.
-
-### What It Validates
+### Running It
 
 Run from the skill directory: `python scripts/axis-validate.py <review.json> --repo-path .`
-
-Checks:
-
-1. **Schema conformance:** Document shape validated against `review-schema.json` (requires `pip install jsonschema`; without it, shape checks run as advisory only)
-2. **Citation coverage:** Every `defect` and `fact` finding must have ≥1 citation (`file:line`)
-3. **Citation resolution:** Cited files must exist; line numbers must be in range
-4. **Handle firing:** Every handle named in `contract.axes` must own ≥1 finding (structural check; does not detect a handle name-dropped without genuine application)
-5. **Ledger integrity:** Assumptions array must be present (warnings for drift tracking in multi-pass)
-6. **Andon rule:** Critical/high `data-loss`/`security` defects must have `stop_triggered: true` (always set `category` on findings — omitting it triggers conservative Andon treatment)
 
 ### Output Schema
 
@@ -203,7 +200,7 @@ python scripts/axis-validate.py assets/review-example.json --repo-path . --requi
 
 ### Automated Validation
 
-`axis-validate` provides deterministic, automated validation: output → validator → pass/fail. This enables the path toward software score 9+ on the Axis methodology. The closed-loop regeneration (validate → on fail, feed failures back → regenerate) is future work.
+`axis-validate` gives a deterministic format check: output → validator → pass/fail. The closed-loop regeneration (validate → on fail, feed failures back → regenerate) is future work.
 
 ## Provenance & Legal
 

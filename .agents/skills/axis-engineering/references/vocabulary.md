@@ -7,7 +7,7 @@ Terms that set the agent's cognitive stance.
 | Handle | Origin | Unpacks to | Evidence | Domain |
 |--------|--------|-----------|----------|--------|
 | **Genba** | Toyota Production System | Go to the source. Verify reality. Don't trust abstractions — read the actual artifact. | File:line citations, grep results, verbatim snippets | any |
-| **Seven Factors of Awakening** | Gandharan Buddhism | Mindful, Investigative, Energetic, Engaged, Tranquil, Concentrated, Equanimous | Explicit mention of each factor's application | any |
+| **Seven Factors of Awakening** | Gandharan Buddhism | Mindful, Investigative, Energetic, Engaged, Tranquil, Concentrated, Equanimous | Each factor shows in the output as something done: what was checked, what was questioned, what was set aside and why | any |
 | **Kaizen** | Toyota / Lean | Small continuous improvements. Targeted fixes over big rewrites. | Incremental change proposals with minimal blast radius | any |
 | **Shoshin** | Zen Buddhism | Beginner's Mind. Read fresh even if you've seen it before. | Questions that reveal unstated assumptions | any |
 | **First Principles** | Aristotle / Musk | Decompose to fundamentals. Don't reason by analogy. | Chain of "why" questions to root cause | architecture |
@@ -54,7 +54,7 @@ Terms that activate critical/destructive testing instincts.
 | **STRIDE** | Microsoft | Spoofing, Tampering, Repudiation, Info Disclosure, DoS, Elevation. | Threat categorized by STRIDE dimension | security |
 | **Chaos Engineering** | Netflix | Deliberately inject failures. Test resilience. | Failure injection scenarios + system response | ops, code |
 | **Muda** | Toyota | Find waste: dead code, premature abstraction, etc. | Named waste type + location + removal | code |
-| **Andon** | Toyota | Stop the line immediately on critical defect. | Explicit stop recommendation with trigger condition | any |
+| **Andon** | Toyota | Stop the line on a serious defect. Flag it at once and do not pass broken work downstream. In a review, keep reviewing after the flag. | Finding flagged at the top of the report with its trigger condition | any |
 | **Devil's Advocate** | Catholic Church | Argue against the solution. Surface counterarguments. | Structured counterargument with evidence | any |
 
 ## Axis 5: Contextual — How to Size the Problem

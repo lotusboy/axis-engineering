@@ -19,20 +19,50 @@ Output using Pyramid Principle.
 
 Pass 1 (Analytical):
 ```
-AXES: Shoshin + Genba + Fowler's Catalog + SOLID
+AXES: Seven Factors of Awakening + Genba + SOLID + Pre-mortem
 TARGET: [specific files]
 STRUCTURE: Pyramid Principle
-EVIDENCE: Every finding cites file:line
+EVIDENCE: Every finding cites file:line; reproduce it where it can be run, else label it INFERENCE
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption; author comments, notes and earlier-session claims start as Unknown
+STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
 
-Pass 2 (Adversarial):
+Pass 2 (Adversarial). Run it in a new conversation or a separate subagent. Pass 1's output must not be in its context; the instruction alone is not isolation.
 ```
-AXES: Chaos Engineering + Pre-mortem + Andon
-TARGET: [same files as Pass 1 — do NOT read Pass 1 output]
+AXES: Genba + Chaos Engineering + Poka-yoke
+TARGET: [same files as Pass 1]
 STRUCTURE: BLUF with severity-ordered risks
-EVIDENCE: Failure scenarios with triggering conditions
-STOP: Andon — halt if data-loss or security vulnerability found
+EVIDENCE: Failure scenarios with triggering conditions; every finding cites file:line; reproduce it where it can be run, else label it INFERENCE
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption; author comments, notes and earlier-session claims start as Unknown
+STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
+
+Synthesis. Run it after both passes return. Use a fresh context if the session that would write it also wrote the artefact under review. Give it both outputs and the reviewed files.
+```
+TARGET: Pass 1 output + Pass 2 output + [same files as Pass 1]
+TASK: Merge the two reviews into one findings table.
+DEDUPE: Key = (artifact, symptom, root-cause-class). Two findings about the same artifact
+        with the same root cause merge into one.
+SEVERITY: Start each merged finding at the higher of the two passes' severities.
+          Move it down or up only after checking the evidence yourself. State the reason in one line.
+CONFLICTS: If the passes contradict each other, prefer the stronger evidence.
+           A reproduction beats a citation.
+VERIFY: Read the reviewed files. Spot-check every factual claim you build on.
+        Label anything you did not check a lead (INFERENCE). If your check refutes
+        a claim a pass actually ran, suspect your check first.
+ORIGIN: Cite which pass originated each finding (Pass 1, Pass 2, or both).
+        Include a finding from only one pass as-is. Hold back any finding traceable
+        to neither pass and list it separately for the human.
+PATTERNS: Name at most 3 systemic patterns (one cause behind several findings).
+          List the findings each one explains. In a later round, report each
+          earlier pattern as closed, still open, or new instance found. A pattern
+          is closed only after its sibling sites are checked.
+STRUCTURE: BLUF, then findings by severity, then patterns, then held-back items
+```
+
+The three prompts above are enough to run all three steps of Two-Pass. The synthesis prompt carries the Merge Contract from `two-pass-strategy.md`. The severity scale it uses (P0 to P3, info) is in `assets/contract-template.md`.
+
+This is the standard handle set (v2, the set tested with the contract). The lines under AXES are the Axis Contract; the contract is applied alongside the handles and is not a handle. The Andon rule and the severity scale are defined once, in `assets/contract-template.md`. The v1 set (8 handles in Pass 1, 5 in Pass 2) is superseded.
 
 By default, save the run to `axis/runs/<YYYY-MM-DD>-<subject>-two-pass/` as you go —
 `00-contract.md`, `01-pass1-prompt.md`, `02-pass2-prompt.md`, `03-synthesis-prompt.md`,
@@ -60,14 +90,15 @@ AXES: Cynefin + First Principles + MECE + Pre-mortem
 TARGET: [requirements document]
 STRUCTURE: Pyramid Principle
 EVIDENCE: Every design decision traces to requirement
-ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption; author comments, notes and earlier-session claims start as Unknown
 ```
 
 ## Security Review
 
 **Standard security review:**
 ```
-Red Team this using STRIDE. Apply Andon — stop on the first critical finding.
+Red Team this using STRIDE. Apply Andon — flag any critical or high finding of
+data loss or a security hole at the top, and keep reviewing.
 ```
 
 **Deep security review (four-pass):**
@@ -82,11 +113,11 @@ Genba mindset. Five Whys for root cause. First Principles if the Five Whys hit a
 
 **Production incident:**
 ```
-AXES: Genba + Five Whys + Andon
+AXES: Genba + Five Whys
 TARGET: Error logs, stack traces, relevant source files
 STRUCTURE: Five Whys chain + BLUF recommendation
 EVIDENCE: Log entries with timestamps, code snippets
-STOP: Andon if data corruption or ongoing system damage
+STOP: Andon (see assets/contract-template.md); also flag ongoing system damage at the top
 ```
 
 ## Legacy Code
@@ -126,41 +157,127 @@ Trace deviations to root causes. Assess whether the deviation was justified.
 
 **Architecture with trade-offs:**
 
+Run three agents, each in a fresh, isolated context. Each prompt carries only its own constraint. Do not name the protocol, the other agents or their constraints in any agent's prompt. The labels TQ, TC and CQ are for you, not for the agents.
+
+Every agent prompt ends with the same output skeleton. Paste it into each one. The synthesis compares the three designs section by section, so all three must use the same sections. Adapt sections 3-5 to your domain before you run the agents.
+
+```
+OUTPUT SKELETON:
+  1. Executive Summary (Pyramid Principle — answer first, ≤10 lines)
+  2. Cynefin Assessment (Simple / Complicated / Complex domains)
+  3. Data Model (entities, schemas, relationships)
+  4. Configuration (environment-specific settings, credentials, feature flags)
+  5. Component Inventory (modules/classes/services with responsibilities)
+  6. Key Design Decisions (each citing requirement + constraint influence)
+  7. What This Design Sacrifices (explicit acknowledgment of the tradeoff)
+  8. Components Considered and Rejected (what was NOT built, and why)
+  9. Work Estimate (component count, approximate complexity per component)
+  10. Assumption Ledger
+```
+
 Agent TQ:
 ```
-You are Agent TQ in the Triangle Protocol.
-CONSTRAINT: Optimize Time + Quality, sacrifice Cost
-[Task description]
-OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
+AXES: Cynefin + MECE + First Principles + Pre-mortem
+TARGET: [requirements document]
+CONSTRAINT: Optimise for TIME and QUALITY. Ship fast and ship correctly.
+            Accept higher operational cost, more infrastructure, larger team burden
+            if it means delivering a robust solution sooner.
+            Your sacrifice (Cost) is a deprioritisation, not an elimination.
+            Ask: "What's the best architecture if we can throw resources at it?"
+STRUCTURE: Pyramid Principle
+SKELETON: Follow the output skeleton below (sections 1-10).
+EVIDENCE: Every design choice cites the requirement it satisfies.
+          For each major choice, state how the Time+Quality priority influenced it.
+          If a choice would be the same regardless of constraint, say so.
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: halt if a design choice creates a single point of failure
+      or violates a hard constraint.
+[paste the OUTPUT SKELETON here]
 ```
 
 Agent TC:
 ```
-You are Agent TC in the Triangle Protocol.
-CONSTRAINT: Optimize Time + Cost, sacrifice Quality
-[Same task, fresh session — do NOT read TQ output]
-OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
+AXES: Cynefin + MECE + YAGNI + Theory of Constraints
+TARGET: [same requirements document]
+CONSTRAINT: Optimise for TIME and COST. Ship fast and ship cheap.
+            Accept reduced robustness, less test coverage, thinner error handling
+            if it reduces delivery time and operational surface.
+            Your sacrifice (Quality) is a deprioritisation, not an elimination.
+            Ask: "What is the minimum viable architecture?"
+STRUCTURE: Pyramid Principle
+SKELETON: Follow the output skeleton below (sections 1-10).
+EVIDENCE: Every design choice cites the requirement it satisfies.
+          For each major choice, state how the Time+Cost priority influenced it.
+          Every simplification states what quality it sacrifices and why that is acceptable.
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: halt if a simplification would violate a hard constraint
+      or make the system unshippable.
+[paste the OUTPUT SKELETON here]
 ```
 
 Agent CQ:
 ```
-You are Agent CQ in the Triangle Protocol.
-CONSTRAINT: Optimize Cost + Quality, sacrifice Time
-[Same task, fresh session — do NOT read TQ/TC outputs]
-OUTPUT: Architecture + Assumptions + Tradeoffs + Risks
+AXES: Cynefin + MECE + Muda + Kent Beck's Four Rules
+TARGET: [same requirements document]
+CONSTRAINT: Optimise for COST and QUALITY. Build it right and build it to last.
+            Accept a longer delivery timeline if it means lower total cost of ownership,
+            cleaner architecture, and less load on the team maintaining it over 2+ years.
+            Your sacrifice (Time) is a deprioritisation, not an elimination.
+            Ask: "What will a new developer understand in 6 months?"
+STRUCTURE: Pyramid Principle
+SKELETON: Follow the output skeleton below (sections 1-10).
+EVIDENCE: Every design choice cites the requirement it satisfies.
+          For each major choice, state how the Cost+Quality priority influenced it.
+          Every component must justify its existence. If it is waste (Muda), cut it.
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+STOP: halt if a design choice introduces unnecessary operational fragility
+      or maintenance burden.
+[paste the OUTPUT SKELETON here]
 ```
 
-Synthesis:
+Synthesis. Run it in a fresh context after all three return. Give it the three outputs and the requirements document. The blind-spot step needs the requirements. It compares; it does not pick a winner. The human decides.
 ```
-AXES: Cynefin + MECE
-TARGET: TQ output, TC output, CQ output
-STRUCTURE: Convergences + Divergences + Blind Spots
-EVIDENCE: Cite specific agent outputs for each finding
+AXES: Cynefin + MECE + First Principles
+TARGET: TQ output, TC output, CQ output, [same requirements document]
+TASK: Compare and synthesise three architecture proposals.
+      Do NOT pick a winner — the human decides.
+      Do not use "best", "recommended", "preferred", "lean toward" or "consider choosing".
+      Present options with tradeoffs only. Every comparison states what is gained AND what is lost.
+STRUCTURE: MECE (no overlaps, no gaps in comparison)
+OUTPUT:
+  0. Executive summary — 10 lines max. Count of convergence points, count of divergence
+     points, and the single highest-stakes tradeoff the human must decide.
+  1. Convergence — where all three designs independently made the same choice.
+  2. Divergence — where the designs made different choices, with each one's rationale.
+  3. Tradeoff matrix — for each divergence point: what you gain and what you lose
+     under each constraint pair.
+  4. Effort comparison — component count and complexity per design, in a common unit
+     (hours or days). Drawn from each design's section 9.
+  5. Hybrid opportunities — combinations across designs. Give effort as a range.
+  6. Risk register — Pre-mortem for each hybrid: what fails if the combination does not hold?
+  7. Blind spots — requirements no design addressed, or that all three handled identically
+     without justification. Rank each: P0 = blocks the architecture choice,
+     P1 = resolve before sprint planning, P2 = resolve during or after implementation.
+     (This ranks decisions. It is separate from the severity scale for findings.)
+  8. Next steps — the order of the decisions the human must make, with prerequisites.
+     Do NOT recommend which option to choose.
+EVIDENCE: Every comparison point cites the specific section of each design.
+          Read all three designs in full before writing any comparison.
+STOP: Flag any design that contradicts the requirements.
+      Flag any requirement that two designs interpret differently
+      (a requirements ambiguity; resolve it before design).
 ```
+
+Agreement between the three designs is not proof. The agents share one model and one set of inputs, so a shared assumption can pass all three (see Known Limitations in `SKILL.md`). Full protocol: [triangle-protocol.md](https://github.com/lotusboy/axis-engineering/blob/main/triangle-protocol.md) (not bundled in the installed skill).
 
 ## Prism Protocol Recipes
 
 Use Prism for **modelling**: turning raw customer materials (SOWs, transcripts, samples) into a stable, reviewable outline of the system. Different problem from Triangle — Prism asks "which viewpoint are we missing?", not "which constraint do we sacrifice?".
+
+Prism needs two config documents besides the customer materials: an **industry config** (actor set, pipeline shape, vocabulary, lifecycle constraints) and one **substrate file** per stack layer (what the platform can do). They are documents. Paste them into the prompt with the materials. Worked examples in a made-up domain, not bundled in the installed skill:
+
+- Industry config: <https://github.com/lotusboy/axis-engineering/blob/main/examples/prism/industries/lending.tool-library.yaml>
+- Substrate file: <https://github.com/lotusboy/axis-engineering/blob/main/examples/prism/substrates/example-records-platform.yaml>
 
 **Phase 1 — Single-agent refraction (default mode):**
 
@@ -190,12 +307,14 @@ SEESAW (during refraction, watch for):
   - Lifecycle imbalance (Day-1 model breaks under Year-3 / Year-5)
   Each imbalance is a ticket to log, not a problem to paper over.
 
-OUTPUT (three distinct artefacts, not interleaved):
+OUTPUT (four distinct artefacts, not interleaved):
   1. Model fragment — objects, fields, relationships, status state machines
   2. Seesaw log — imbalances surfaced, with signal and forced action
   3. Open questions — real ambiguities, each with audience for resolution
+  4. Mermaid model diagram — a spatial view of the model fragment for the
+     human gate, with risk markers at the Seesaw imbalance points
 
-STOP: Andon — halt if a requirement is genuinely contradictory across two
+STOP: halt if a requirement is genuinely contradictory across two
       actor lenses (requirements-level ambiguity; resolve before continuing).
 ```
 
@@ -213,12 +332,14 @@ You will not see other agents' output. Synthesis happens after all complete.
 
 ```
 AXES: MECE + First Principles
-TARGET: N agent outputs (model fragments + seesaw logs + open questions)
+TARGET: N agent outputs (model fragments + seesaw logs + open questions
+        + mermaid diagrams)
 TASK: Compare and synthesise. Do NOT pick a winner — the human decides.
 STRUCTURE:
   - Convergence (multiple agents agreed — high confidence)
   - Divergence (genuine architectural choices the human must decide)
   - Unique catches (an edge case caught by only one agent)
+  - Mermaid comparison (where the agents' diagrams agree and differ)
   - Meta-findings (signals about the protocol's behaviour itself)
 EVIDENCE: Cite each agent's output for every comparison point.
           Read all agent outputs in full before writing comparison.
@@ -230,7 +351,7 @@ STOP: Flag any case where two agents interpret the same requirement
       differently (requirements-level ambiguity, must be resolved).
 ```
 
-**Empirical baseline:** under v1.0 dual reporting the broad convergence rate lands around 62–65% (see the tuning diagnostic in [prism-protocol.md](https://github.com/lotusboy/axis-engineering/blob/main/prism-protocol.md), not bundled in the installed skill); the first N=2 blind runs on insurance.mga regulatory integration measured ~70% under the earlier v0.2 method, with 3 architectural divergences and 4 unique edge-case catches per agent. The rate is sensitive to how findings are counted, so read it as a rough band. If your synthesis reports >90% convergence, the requirement was overdetermined — default to single-agent next time.
+**Observed so far:** four N=2 runs recorded a broad convergence rate of 62.5–64.5% under v1.0 dual reporting (see the tuning diagnostic in [prism-protocol.md](https://github.com/lotusboy/axis-engineering/blob/main/prism-protocol.md), not bundled in the installed skill). That is an observation from four runs. It is not a pass mark or a threshold. The first N=2 blind runs on insurance.mga regulatory integration measured ~70% under the earlier v0.2 method, with 3 architectural divergences and 4 unique edge-case catches per agent. The rate is sensitive to how findings are counted. If your synthesis reports >90% convergence, treat the requirement as overdetermined and default to single-agent next time. That is a rule of thumb.
 
 ## Seesaw Triggers (cross-cutting)
 
@@ -247,11 +368,16 @@ The Seesaw Principle is a **diagnostic that fires inside other protocols**, not 
 **Response (always the same):**
 
 ```
-1. Stop. Name the subtype.
-2. Log a ticket — what the imbalance is, which pole struggled, why.
-3. Fix the middle pole (design / model). Do not work around at the easier pole.
-4. Reference the commit that closes the ticket.
+1. Identify which end is heavy. Name the subtype.
+2. Find the fulcrum — the design contract (spec, ticket, wireframe, model fragment).
+3. Raise a ticket — always. Say what the imbalance is and which pole struggled.
+4. Move the weight — fix upstream, not downstream. Fix the code, not the test.
+   Fix the design, not the workaround. Fix the model, not the test that papers over it.
+5. Close the ticket with the fix. Reference the commit.
+6. Re-balance — re-run the test, re-test with a user, or re-refract. Did it get easier?
 ```
+
+These are the six steps of "The Response" in [seesaw-principle.md](https://github.com/lotusboy/axis-engineering/blob/main/seesaw-principle.md) (not bundled in the installed skill).
 
 **Don't paper over.** Seesaw's discipline is that the visible struggle is *signal* about the upstream artefact, not a problem to suppress with a workaround.
 
@@ -264,14 +390,15 @@ Use these recipes when reviewing non-code artefacts (strategy docs, mentoring pl
 **Strategy / planning doc review:**
 ```
 AXES: Genba + MECE + Pre-mortem
-NOTE: Pattern-oriented axis does not apply. Scale findings to artefact size (10-15 for a <300-line doc).
+NOTE: Pattern-oriented axis does not apply. Do not aim for a finding count; report what the evidence supports.
 EVIDENCE: file:line for every factual claim. Forward-looking intentions are exempt from citation but must be flagged as unverified.
 STOP: Pre-mortem findings about people should target the plan, not the person.
 ```
 
 **People / mentoring / 1:1 review:**
 ```
-AXES: Genba + Pre-mortem + Seesaw
+AXES: Genba + Pre-mortem
+NOTE: Seesaw is a diagnostic, not a handle. Apply the Seesaw response above if the plan keeps needing workarounds.
 CAUTION: Adversarial-curdle risk. Pre-mortem fires on the plan, not on character.
 Every finding should complete: "The plan fails here because..." not "Person X is..."
 If the artefact has a people-rules layer, cite it as a counterweight to adversarial findings.
@@ -296,26 +423,16 @@ If unsure which handles to pick:
 
 ## Loop Closure: Automated Contract Validation
 
-**Use `axis-validate` to enforce the contract deterministically.**
+**Use `axis-validate` to check the format of a structured review deterministically.**
 
-This closes the methodology loop: AI produces output → linter validates → pass/fail. The output schema (`assets/review-schema.json`) and linter (`scripts/axis-validate.py`) convert the Axis Contract from a prompt instruction (soft) into an enforced invariant (hard).
+This closes the methodology loop for format: AI produces output → linter validates → pass/fail. The output schema is `assets/review-schema.json` and the linter is `scripts/axis-validate.py`.
+
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked: `jsonschema` is not installed, or `review-schema.json` is missing. Pass `--require-schema` to turn that into exit 1. Exit 2 is also returned for a command-line usage error, so check the command before treating exit 2 as advisory. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim. See [axis-validate.md](https://github.com/lotusboy/axis-engineering/blob/main/axis-validate.md) (not bundled in the installed skill) for details.
 
 **Invocation:**
 ```bash
 python scripts/axis-validate.py <review.json> --repo-path .
 ```
-
-**Checks performed:**
-1. **Citation coverage:** Every `defect` and `fact` finding must have ≥1 citation
-2. **Citation resolution:** Cited files exist; line numbers in range
-3. **Handle firing:** Every handle in `contract.axes` owns ≥1 finding (guards against cargo-culting)
-4. **Ledger integrity:** Assumptions array present; tracks unknown vs verified
-5. **Andon rule:** Critical/high defects must have `stop_triggered: true`
-
-**Exit codes:**
-- `0` — All checks passed (conformant)
-- `1` — Hard failures (must fix citations, handles, or Andon)
-- `2` — Advisory warnings only (schema version drift)
 
 **CI Integration:**
 ```yaml
@@ -326,4 +443,4 @@ python scripts/axis-validate.py <review.json> --repo-path .
   if: always()  # Run even if previous steps fail
 ```
 
-This enables the path toward software score 9+ on the Axis methodology — the automated validator provides deterministic output checking that previously required manual verification. Closed-loop regeneration (auto-fix on failure) is future work.
+The validator checks the format of the output. Whether each finding is true still needs a person or a second pass. Closed-loop regeneration (auto-fix on failure) is future work.
