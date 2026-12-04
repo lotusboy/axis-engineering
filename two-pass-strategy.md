@@ -138,7 +138,7 @@ Two-Pass is often re-run after the author fixes the findings. What to expect dep
 
 The "Do NOT read Pass 1" instruction is enforced by **agent isolation** in subagent architectures (each pass runs in a separate context). In a single-session workflow where a human runs both prompts sequentially, the model *will* have Pass 1 in context and may anchor on it despite the instruction.
 
-**Mitigation:** For single-session use, run Pass 2 in a new conversation or a separate agent. If that's impractical, instruct Pass 2 to "actively contradict at least 2 Pass 1 findings" — this forces genuine re-examination rather than passive agreement.
+**Mitigation:** For single-session use, run Pass 2 in a new conversation or a separate agent. Isolation must be structural. If neither a new conversation nor a separate agent is possible, the run is not a Two-Pass run. In that case you can instruct the second prompt to "actively contradict at least 2 Pass 1 findings". That is a weaker substitute: it forces some re-examination, but Pass 1 is still in the context. A finding that both prompts report in such a run is not independent confirmation.
 
 ### Author as synthesiser
 

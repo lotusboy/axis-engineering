@@ -640,7 +640,7 @@ def test_bad_schema_version_hard_fails_without_jsonschema():
 
 
 def _valid_review():
-    """A review that passes every check. Tests 17-22 remove or change one part."""
+    """A review that passes every check. Tests 17-22, 25 and 26 remove or change one part."""
     return {
         "schema_version": "1.1.0",
         "contract": {"axes": ["Genba"], "structure": "Pyramid", "stop": "None"},
@@ -861,6 +861,60 @@ def test_require_schema_fails_when_schema_file_missing():
     print("✓ Test 24 passed: --require-schema fails when review-schema.json is missing")
 
 
+def test_pass_line_lists_only_contract_handles():
+    """Test 25: When the handle check passes, its line names only contract
+    handles that fired. A fired handle that is not in the contract is left out."""
+    review = _valid_review()
+    for i, handle in enumerate(("STRIDE", "YAGNI"), start=2):  # neither is in the contract
+        review["findings"].append(dict(review["findings"][0], id=f"F{i}", handle=handle))
+
+    exit_code, stdout, stderr = run_validator_jsonschema_absent(review, str(REPO_ROOT))
+
+    assert exit_code == 2, f"Expected exit 2 (advisory only), got {exit_code}. stdout: {stdout}"
+    assert "handles: Handle firing: Genba ✓" in stdout, (
+        f"Expected 'Handle firing: Genba ✓'. Got: {stdout}"
+    )
+    assert "STRIDE" not in stdout and "YAGNI" not in stdout, (
+        f"Handles outside the contract must not be listed. Got: {stdout}"
+    )
+    print("✓ Test 25 passed: the pass line lists only contract handles that fired")
+
+
+def test_malformed_values_report_without_traceback():
+    """Test 26: A wrong-typed axes, citations, citation or handle value gives
+    a report and exit 1, not a Python traceback. Runs with jsonschema absent,
+    and with it present when it is installed."""
+    def axes_null(r): r["contract"]["axes"] = None
+    def citation_is_string(r): r["findings"][0]["citations"] = ["a.ts:1"]
+    def citations_is_string(r): r["findings"][0]["citations"] = "a.ts:1"
+    def handle_is_list(r): r["findings"][0]["handle"] = ["SOLID"]
+
+    cases = {
+        "axes is null": (axes_null, "handles:", "contract.axes must be a list of strings"),
+        "a citation is a string": (citation_is_string, "resolution:", "citation must be an object"),
+        "citations is a string": (citations_is_string, "resolution:", "citations must be a list"),
+        "handle is a list": (handle_is_list, "handles:", "handle must be a string"),
+    }
+    runners = [run_validator_jsonschema_absent]
+    if JSONSCHEMA_AVAILABLE:
+        runners.append(run_validator)
+    for label, (mutate, check, expected) in cases.items():
+        for runner in runners:
+            review = _valid_review()
+            mutate(review)
+            exit_code, stdout, stderr = runner(review, str(REPO_ROOT))
+            assert "Traceback" not in stdout and "Traceback" not in stderr, (
+                f"[{label}] Validator crashed. stdout: {stdout} stderr: {stderr}"
+            )
+            assert exit_code == 1, f"[{label}] Expected exit 1, got {exit_code}. stdout: {stdout}"
+            assert "Contract Conformance Report" in stdout, f"[{label}] Expected a report. Got: {stdout}"
+            block = stdout.split("\n  " + check)[1]
+            assert "✗" in block.splitlines()[0] and expected in block, (
+                f"[{label}] Expected the {check} check to fail with '{expected}'. Got: {stdout}"
+            )
+    print("✓ Test 26 passed: wrong-typed axes, citations or handle → report and exit 1, no traceback")
+
+
 def main():
     """Run all regression tests."""
     print("Running axis-validate regression tests...")
@@ -899,6 +953,8 @@ def main():
         test_handle_firing_numerator_counts_contract_handles()
         test_wrong_shape_reports_without_traceback()
         test_require_schema_fails_when_schema_file_missing()
+        test_pass_line_lists_only_contract_handles()
+        test_malformed_values_report_without_traceback()
         print()
         print("All tests passed!")
         return 0

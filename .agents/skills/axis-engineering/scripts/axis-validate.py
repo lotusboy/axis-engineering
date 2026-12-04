@@ -174,8 +174,21 @@ def check_citation_resolution(findings: List[Dict[str, Any]], repo_path: str) ->
         citations = finding.get("citations") or []
         finding_id = finding.get("id", "unknown")
 
+        if not isinstance(citations, list):
+            failures.append({
+                "finding_id": finding_id,
+                "issue": "citations must be a list"
+            })
+            continue
+
         for citation in citations:
             total_citations += 1
+            if not isinstance(citation, dict):
+                failures.append({
+                    "finding_id": finding_id,
+                    "issue": "citation must be an object with file and line"
+                })
+                continue
             file_path = citation.get("file", "")
             line_num = citation.get("line", 0)
             
@@ -252,16 +265,30 @@ def check_handle_firing(contract: Dict[str, Any], findings: List[Dict[str, Any]]
     Every handle named in contract.axes must own ≥1 finding.
     Guards against cargo-culting ("I said STRIDE but produced zero security findings").
     """
-    contract_handles = set(contract.get("axes", []))
+    axes = contract.get("axes", [])
+    if not isinstance(axes, list) or not all(isinstance(h, str) for h in axes):
+        return False, "Handle firing: contract.axes is not a list of handle names", [
+            {"issue": "contract.axes must be a list of strings"}
+        ]
+    contract_handles = set(axes)
     fired_handles = set()
-    
+    shape_failures = []
+
     for finding in findings:
         handle = finding.get("handle")
-        if handle:
+        if handle and not isinstance(handle, str):
+            shape_failures.append({
+                "finding_id": finding.get("id", "unknown"),
+                "issue": "handle must be a string"
+            })
+        elif handle:
             fired_handles.add(handle)
-    
+
     unfired_handles = contract_handles - fired_handles
-    
+
+    if shape_failures:
+        return False, f"Handle firing: {len(shape_failures)} finding(s) with a handle that is not a string", shape_failures
+
     if unfired_handles:
         handle_list = ", ".join(sorted(unfired_handles))
         fired_in_contract = contract_handles & fired_handles
@@ -269,7 +296,8 @@ def check_handle_firing(contract: Dict[str, Any], findings: List[Dict[str, Any]]
             {"handle": h, "issue": "Named in contract but no findings produced"} for h in unfired_handles
         ]
     
-    return True, f"Handle firing: {', '.join(sorted(fired_handles))}", []
+    # Print only contract handles that fired. Other fired handles are not part of this check.
+    return True, f"Handle firing: {', '.join(sorted(contract_handles & fired_handles))}", []
 
 
 def check_ledger_integrity(assumptions: Any) -> Tuple[bool, str, List[Dict]]:

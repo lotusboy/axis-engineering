@@ -49,7 +49,7 @@ curl -sL https://raw.githubusercontent.com/lotusboy/axis-engineering/main/instal
 
 The installer writes to `.agents/skills/` — the [open standard](https://agentskills.io) cross-vendor path. Most agents (Cursor, Devin Desktop — formerly Windsurf/Cascade — OpenAI Codex, GitHub Copilot) scan this path automatically. When the installer runs inside Claude Code, it detects that and writes to `.claude/skills/` instead.
 
-The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. If a download fails, the installer stops and leaves the existing skill unchanged.
+The installer is the one supported install route. It fetches every file the skill needs, not only `SKILL.md`. To update, run it again. A re-install overwrites the skill's files. It does not delete a file that was removed upstream, so delete the skill folder first if you want an exact copy. If a download fails, the installer stops and leaves the existing skill unchanged.
 
 **Claude Code users:** Anthropic has signed up to the open standard but Claude Code currently only scans `.claude/skills/`. Add the `--claude` flag:
 
@@ -223,7 +223,7 @@ CONTRACT:
 - EVIDENCE: cite source material for each lens that fires; honest empty for those that don't
 - SEESAW: watch for actor↔model, model↔framework, lifecycle imbalances
 - ASSUMPTIONS: maintain Verified/Unknown ledger
-- STOP: Andon — halt on requirement contradiction across actor lenses
+- STOP: halt on requirement contradiction across actor lenses
 
 OUTPUT (four artefacts):
 1) Model fragment — objects, fields, relationships, status state machines, sharing
@@ -232,7 +232,7 @@ OUTPUT (four artefacts):
 4) Mermaid diagram — spatial view of model with risk markers at imbalance points
 ```
 
-See `prism-protocol.md` for full mechanics. See [`examples/prism/`](examples/prism/) for a small worked example of an industry config and a substrate file. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions. Four of those runs were measured with the broad convergence rate and recorded 62.5-64.5%. That is an observation from four runs, not a control limit.
+See `prism-protocol.md` for full mechanics. See [`examples/prism/`](examples/prism/) for a small worked example of an industry config and a substrate file. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions. Four Phase 1b N=2 runs were measured with the broad convergence rate and recorded 62.5%, 63.6%, 64.5% and 63.3%. That is an observation from four runs, not a control limit. One Phase 4 run was also measured with the broad rate and recorded 46.7%. One run is not a band. Do not compare Phase 4 numbers to Phase 1 numbers.
 
 #### Triangle Protocol — Iron Triangle exploration (architecture decisions)
 
@@ -305,7 +305,7 @@ See `triangle-protocol.md` for full implementation details and cross-platform ex
 
 Two-Pass runs Pass 1 (analytical/constructive — Seven Factors of Awakening + Genba + SOLID + Pre-mortem) and Pass 2 (adversarial — Genba + Chaos Engineering + Poka-yoke). Both passes carry the Axis Contract. Pass 2 runs in a **fresh, isolated context**. Isolation must be structural: a new conversation or a separate subagent. The instruction "do not read Pass 1" alone is not isolation. Independent rediscovery is what confirms genuine signal.
 
-Measured (one corpus, one run per configuration): the first two-pass run found 19 findings. The best single pass was the control with no handles, at ~17. The Axis single-pass cocktail found 12. Two later two-pass runs with the contract recorded ~30 and ~26 deduplicated findings. About two-thirds of their combined findings appeared in both runs (about 20 of 30). One of the two runs missed two critical-tier findings that the other caught. Run twice when it matters.
+Measured (one corpus, one run per configuration): the first two-pass run found 19 findings. The best single pass was the control with no handles, at ~17. The Axis single-pass cocktail found 12. Two later two-pass runs with the contract recorded ~30 and ~26 deduplicated findings. About two-thirds of their combined findings appeared in both runs (about 20 of 30). The recorded run totals (~30 and ~26) do not agree with the overlap count, which gives about 26 and about 24 with about 30 found by either run. The raw outputs have not been re-counted, so both sets of figures are left as recorded (see `experiment-results.md`). One of the two runs missed two critical-tier findings that the other caught. Run twice when it matters.
 
 **Two-Pass prompt template (compact):**
 
@@ -491,7 +491,7 @@ Tested across 9 controlled reviews, 5 experiments, and 31 real-world application
 
 4. **Pass 2 must be isolated.** Run it in a new conversation or as a separate subagent with no access to Pass 1 output. Isolation must be structural. The instruction "Do NOT read Pass 1" alone is not isolation: if Pass 1 is in the context, the model may anchor on it. Independent rediscovery confirms genuine signal.
 
-5. **Two contracted runs shared about two-thirds of their combined findings (one comparison of two runs).** About 20 findings appeared in both runs, out of about 30 found by either. That is about 77% of one run's findings and about 83% of the other's. The overlap is for all findings, not only critical ones. Five core findings appeared in all three two-pass versions. One run missed two critical-tier findings that the other caught. Medium-severity findings vary by ~25% across runs. Run twice when it matters, and deduplicate.
+5. **Two contracted runs shared about two-thirds of their combined findings (one comparison of two runs).** About 20 findings appeared in both runs, out of about 30 found by either. That is about 77% of one run's findings and about 83% of the other's. The run totals in finding 3 (~30 and ~26) do not agree with the overlap count, which gives about 26 and about 24 with about 30 found by either run. The raw outputs have not been re-counted, so both sets of figures are left as recorded (see `experiment-results.md`). The overlap is for all findings, not only critical ones. Five core findings appeared in all three two-pass versions. One run missed two critical-tier findings that the other caught. Medium-severity findings vary by ~25% across runs. Run twice when it matters, and deduplicate.
 
 6. **The Triangle Protocol surfaces requirements ambiguities that single-agent approaches cannot.** Three experiments are written up in detail (N=3) across two platforms (Salesforce/Apex and Azure/Node.js). Four later runs are recorded in `experiment-results.md`, which makes seven Triangle runs in all. The three written-up experiments produced structurally consistent output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids) and independently surfaced ambiguities through agent disagreement. Cross-platform validated — the protocol's value is not tied to Salesforce-specific constraints. See `triangle-protocol.md`.
 
@@ -630,7 +630,7 @@ The contract forces the agent to demonstrate application, not just mention handl
 
 `axis-validate` is a deterministic linter that checks the format of a structured review against the Axis Contract.
 
-`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked because `jsonschema` is not installed; pass `--require-schema` to turn that into exit 1. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim.
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked: `jsonschema` is not installed, or `review-schema.json` is missing. Pass `--require-schema` to turn that into exit 1. Exit 2 is also returned for a command-line usage error, so check the command before treating exit 2 as advisory. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim.
 
 ```bash
 pip install -r .agents/skills/axis-engineering/scripts/requirements.txt
@@ -909,7 +909,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Results:** Strict convergence 46.5%; broad convergence 64.5%. Both agents converged on the same Account-record-typed party model, Submission→Quote→QLI→InsurancePolicy spine, Day-1 manual-premium-entry framing, and binder/BDX/sanctions/SOV as the dominant Day-1 customer-extension surface. **Citation distribution** was balanced at ~45% substrate / 55% materials for both agents — yet the within-materials axis showed a clear skew (one agent discovery-document-heavy, the other requirement-document-heavy), and unique catches still split along this finer axis.
 
-**Insight:** This is the load-bearing datapoint that **disconfirmed the dev-tools-wider-band hypothesis**. Three v0.3 calibrations (two dev-tools + this insurance run) all land in 62-65% broad rate — a 3-point spread across two industries and three stack compositions, tighter than the v0.2 strict band's 4-point spread. The apparent dev-tools-vs-insurance gap was a v0.2 strict measurement artefact; under v0.3 broad-rate measurement (excluding complementary-coverage uniques from the denominator), both industries produce similar convergence. The "deep reading predicts catch shape" hypothesis also generalised — when both substrate-vs-materials axes are balanced, the asymmetry compresses to a finer-grained axis and unique catches still split along it.
+**Insight:** This is the load-bearing datapoint that **disconfirmed the dev-tools-wider-band hypothesis**. Three v0.3 calibrations (two dev-tools + this insurance run) recorded broad rates of 62.5%, 63.6% and 64.5%, across two industries and three stack compositions. That is an observation from three runs, not a band or a control limit (see `prism-protocol.md`). The apparent dev-tools-vs-insurance gap was a v0.2 strict measurement artefact; under v0.3 broad-rate measurement (excluding complementary-coverage uniques from the denominator), both industries produce similar convergence. The "deep reading predicts catch shape" hypothesis also generalised — when both substrate-vs-materials axes are balanced, the asymmetry compresses to a finer-grained axis and unique catches still split along it.
 
 See `experiment-results.md` Applications 21-30 for the complete Prism evidence base (ten multi-agent runs, two industries, four substrate compositions).
 

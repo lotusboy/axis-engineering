@@ -179,6 +179,8 @@ Found 15 findings. Strengths: runtime risk discovery (null paths, cascade traces
 
 ### Effectiveness ranking
 
+*This table is as recorded at the time (March 2026). The ranks are a judgement made then. They do not follow total findings: the control with no handles (B) is ranked last and has the highest single-pass total (~17). "Strictly dominates" is the wording of the time. Each row is one run. See the corrections in Key takeaway below.*
+
 | Rank | Approach | Unique findings | Total findings | Best at |
 |------|----------|-----------------|----------------|---------|
 | 1 | **Two-pass combined (D+E)** | 19 | 19 | Everything — strictly dominates |
@@ -190,13 +192,15 @@ Found 15 findings. Strengths: runtime risk discovery (null paths, cascade traces
 
 ### Key takeaway
 
-**The two-pass strategy found 19 findings in one run. The best single pass was the control with no handles (B), at ~17. That is 2 more findings, about 12% more. The Axis single-pass cocktail (C) found 12.** Each figure comes from one run. The combined review caught every critical finding in that run. No run compares two passes with handles against two passes without handles. So the gain from handles is not separated from the gain from running two reviews and merging them. The adversarial pass (E) is the highest-value single pass, discovering 7 findings no other approach found, including the #1 priority fix (missing API logging). But it missed structural/architectural findings (SOLID, waste, D24) that the structured pass caught.
+**The two-pass strategy found 19 findings in one run. The best single pass was the control with no handles (B), at ~17. That is 2 more findings, about 12% more. The Axis single-pass cocktail (C) found 12.** Each figure comes from one run. The combined review caught every critical finding in that run. No run compares two passes with handles against two passes without handles. So the gain from handles is not separated from the gain from running two reviews and merging them. The adversarial pass (E) found 7 findings that no other approach found, including the #1 priority fix (missing API logging). It found 15 in total, fewer than the control's ~17. But it missed structural/architectural findings (SOLID, waste, D24) that the structured pass caught.
 
 No single axis cocktail is optimal. The cognitive separation — analytical first, adversarial second — produces deeper analysis than either mindset alone or both combined in one pass.
 
 ---
 
 ## Conclusions
+
+*These conclusions are as recorded at the time (March 2026), after the first experiments. Three points are corrected elsewhere. Conclusion 4: the instruction "do NOT read Pass 1" alone is not isolation; isolation must be structural, a new conversation or a separate subagent (see `two-pass-strategy.md`). Conclusion 5: the handle set named there is v1 and is superseded; the current Pass 2 set is Genba + Chaos Engineering + Poka-yoke, and Andon is a contract rule, not a handle. Conclusion 5 also counts findings that no other approach found; by total findings the best single pass was the control with no handles (B, ~17). See Key takeaway above and Updated Conclusions below.*
 
 1. **Axis Engineering works.** Compressed philosophical/industrial/software terms demonstrably steer LLM behavior toward specific types of analysis. The effect is consistent across experiments.
 
@@ -457,9 +461,13 @@ v3 Pass 2 produced genuinely independent findings. It did not simply echo Pass 1
 
 Note on the counts: the overlap table in Key Observations 3 gives about 26 deduplicated findings for v2 (6 + ~20) and about 24 for v3 (4 + ~20). This table records ~30 and ~26. The two sets of figures do not agree. The raw outputs have not been re-counted, so both are left as recorded. Each row is one run.
 
+Note on the ranks: they are as recorded at the time (March 2026). They do not follow total findings: the control with no handles (B) is ranked last and has the highest single-pass total (~17). See Key takeaway above.
+
 ---
 
 ## Updated Conclusions
+
+*These conclusions are as recorded at the time (March 2026). One point is corrected above. Conclusion 5 counts findings that no other approach found; by total findings the best single pass in the first experiment was the control with no handles (B, ~17). See Key takeaway above.*
 
 1. **Axis Engineering works.** Compressed philosophical/industrial/software terms demonstrably steer LLM behavior toward specific types of analysis. The effect is consistent across all five experiments and three versions of the two-pass strategy.
 
@@ -1304,7 +1312,7 @@ This table was last updated on 2026-03-29. The table rows were moved here from t
 | **GPT-5.1 (Cascade)** | Architecture / Triangle | **High.** Strictly adheres to the v2 evidence contracts. Produces tight, code-topology-focused output without the verbosity. | Excellent at runtime failure modes, concurrency, and infra minimization. Zero hallucination of evidence in tests. |
 | **Gemini 3.1 Pro** | Document / Design Review | **High.** Forces agents to explicitly justify tradeoffs. Stops hallucinating filler text when constrained by v2 checklists. | Fast synthesis, exceptional at domain/concept retention, very good at mapping architectural divergence. |
 
-Application 19 (Deployment Triangle) was the most recent run when this table was last updated (2026-03-29): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
+Application 19 (Deployment Triangle) is one of two runs dated 2026-03-29, the date this table was last updated (the other is Application 20): 1 P0 + 4 P1 deduplicated in synthesis; strongest blind spots were postdeploy idempotency and rollback atomicity.
 
 *Note: The v2 scoring rubrics and checklists were introduced specifically to combat the "slop" and verbosity observed in early Claude runs. In the runs recorded in this table (up to 2026-03-29), requiring exact `file:line` citations and an appended rubric went with shorter output and less filler on the three models listed. This was observed, not measured against a control.*
 
@@ -1516,7 +1524,9 @@ Verdict: **Partially confirms** — protocol mechanism reproduced on a new subst
 
 #### Significance
 
-**Three v0.3 calibrations now span 62-65% broad rate** — Applications 26 (62.5%), 27 (63.6%), 28 (64.5%) — across two industries (dev-tools, insurance.mga), three stack compositions (python+salesforce, bash+azure, salesforce+mga-overlay), and two requirement shapes. **The dev-tools-wider-band hypothesis is disconfirmed.** Both industries produce similar broad-rate convergence; the apparent v0.2 strict gap was a measurement artifact driven by materials-richness rather than fundamental industry difference.
+*This section is as recorded on 2026-05-09. It uses band language for the broad rate. `prism-protocol.md` now treats these rates as an observation from a few runs, not as a band or a control limit.*
+
+**Three v0.3 calibrations recorded broad rates of 62.5%, 63.6% and 64.5%** (Applications 26, 27 and 28). They span two industries (dev-tools, insurance.mga), three stack compositions (python+salesforce, bash+azure, salesforce+mga-overlay), and two requirement shapes. That is an observation from three runs. **The dev-tools-wider-band hypothesis is disconfirmed.** Both industries produce similar broad-rate convergence; the apparent v0.2 strict gap was a measurement artifact driven by materials-richness rather than fundamental industry difference.
 
 **The v0.3 broad rate is more invariant across domains than the v0.2 strict rate.** Strict rates ranged 40.5%-70.6% across the v0.2+v0.3 corpus; broad rates land in a 3-point band. This is methodologically significant: broad-rate is the model-shape convergence measure; strict-rate measures something closer to materials-richness × engagement-depth.
 
@@ -1545,7 +1555,7 @@ Verdict: **Confirms** the v0.3 candidate (taxonomy refinement + dual-rate report
 
 **Phase 4 anchoring-bias is prompt-mitigable, not model-fundamental.** The verbatim anti-anchoring guard held the failure mode at bay across both agents — neither anchored on the existing model's named primitives despite those primitives being prominently named in the existing model summary. This contrasts directly with Application 25, where agents *did* anchor on `MGA_Rate_After` and missed an alternative. Best explanation: the prompt-level guard is doing real work; Application 25 ran without an explicit guard.
 
-**Phase 4 has its own convergence band, distinct from Phase 1.** Phase 4 outputs amendment-shape choices that have more granular ways to disagree than Phase 1 model-shape claims. The strict 30.4% / broad 46.7% rates are markedly lower than Phase 1's 62-65% broad band, and that's structural — Phase 4's denominator is finer-grained. Expect a Phase 4 broad band of ~40-50% (provisional, N=1 with the anti-anchoring guard applied). Don't compare Phase 4 to Phase 1.
+**Phase 4 measures differently from Phase 1.** Phase 4 outputs amendment-shape choices that have more granular ways to disagree than Phase 1 model-shape claims. This run recorded strict 30.4% and broad 46.7%. Both are lower than the 62.5-64.5% broad rates observed in Phase 1 runs. The likely reason is structural: Phase 4's denominator is finer-grained. This is one run, with the anti-anchoring guard applied. One run is not a band. An earlier version of this paragraph expected a Phase 4 broad band of ~40-50%; that reading is withdrawn. Don't compare Phase 4 to Phase 1.
 
 **Recommendation landed in protocol v1.0:** include the anti-anchoring guard verbatim in Phase 4 agent prompts. The protocol now words this as recommended, not mandatory. The basis is one run with the guard (this one: no anchoring) and one earlier run without it on a different requirement (Application 25: anchoring). No run has repeated one requirement with and without the guard.
 

@@ -52,6 +52,7 @@ jobs:
       - name: Fail on protected terms
         env:
           REDACTION_TERMS: ${{ secrets.REDACTION_TERMS }}
+          IS_FORK_PR: ${{ github.event.pull_request.head.repo.fork == true }}
         run: |
           set -euo pipefail
           # The protected terms are held in the repository secret REDACTION_TERMS:
@@ -62,8 +63,14 @@ jobs:
           TERMS=$(printf '%s' "${REDACTION_TERMS:-}" | tr '\r\n' '||' \
             | sed -E 's/[[:space:]]*\|[[:space:]]*/|/g; s/\|+/|/g; s/^[[:space:]|]+//; s/[[:space:]|]+$//')
           if [ -z "$TERMS" ]; then
-            echo "::notice::REDACTION_TERMS is empty or not available to this run. Pull requests from forks cannot read secrets. Redaction scan skipped."
-            exit 0
+            # A pull request from a fork cannot read secrets, so it is not scanned.
+            # The maintainer checks it before merge. Every other run must have the secret.
+            if [ "${IS_FORK_PR:-false}" = "true" ]; then
+              echo "::notice::Pull request from a fork: secrets are not available, so the redaction scan did not run. The maintainer checks fork pull requests before merge."
+              exit 0
+            fi
+            echo "::error::REDACTION_TERMS secret is not set. The redaction scan cannot run. Create the REDACTION_TERMS Actions secret (one term per line)."
+            exit 1
           fi
 
           FILES=$(git ls-files '*.md' ':!:testing/**' ':!:temp-projects/**')

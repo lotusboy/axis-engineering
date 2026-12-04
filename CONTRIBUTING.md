@@ -51,4 +51,6 @@ example outputs) and anything placed there won't reach your PR.
 
 Submit your PR against the `main` branch.
 
+**Maintainer note:** the "Public Redaction Scan" check needs a `REDACTION_TERMS` Actions secret in this repository (one term per line), and it fails if the secret is not set. Pull requests from forks cannot read secrets, so they are not scanned; the maintainer checks them before merge.
+
 By contributing, you agree that your contributions will be licensed under the project's [CC BY 4.0](LICENSE) license.

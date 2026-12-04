@@ -188,7 +188,7 @@ EVIDENCE: Every design choice cites the requirement it satisfies.
           For each major choice, state how the Time+Quality priority influenced it.
           If a choice would be the same regardless of constraint, say so.
 ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
-STOP: Andon — halt if a design choice creates a single point of failure
+STOP: halt if a design choice creates a single point of failure
       or violates a hard constraint.
 [paste the OUTPUT SKELETON here]
 ```
@@ -208,7 +208,7 @@ EVIDENCE: Every design choice cites the requirement it satisfies.
           For each major choice, state how the Time+Cost priority influenced it.
           Every simplification states what quality it sacrifices and why that is acceptable.
 ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
-STOP: Andon — halt if a simplification would violate a hard constraint
+STOP: halt if a simplification would violate a hard constraint
       or make the system unshippable.
 [paste the OUTPUT SKELETON here]
 ```
@@ -228,7 +228,7 @@ EVIDENCE: Every design choice cites the requirement it satisfies.
           For each major choice, state how the Cost+Quality priority influenced it.
           Every component must justify its existence. If it is waste (Muda), cut it.
 ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
-STOP: Andon — halt if a design choice introduces unnecessary operational fragility
+STOP: halt if a design choice introduces unnecessary operational fragility
       or maintenance burden.
 [paste the OUTPUT SKELETON here]
 ```
@@ -312,7 +312,7 @@ OUTPUT (four distinct artefacts, not interleaved):
   4. Mermaid model diagram — a spatial view of the model fragment for the
      human gate, with risk markers at the Seesaw imbalance points
 
-STOP: Andon — halt if a requirement is genuinely contradictory across two
+STOP: halt if a requirement is genuinely contradictory across two
       actor lenses (requirements-level ambiguity; resolve before continuing).
 ```
 
@@ -425,7 +425,7 @@ If unsure which handles to pick:
 
 This closes the methodology loop for format: AI produces output → linter validates → pass/fail. The output schema is `assets/review-schema.json` and the linter is `scripts/axis-validate.py`.
 
-`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked because `jsonschema` is not installed; pass `--require-schema` to turn that into exit 1. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim. See [axis-validate.md](https://github.com/lotusboy/axis-engineering/blob/main/axis-validate.md) (not bundled in the installed skill) for details.
+`axis-validate` runs seven checks on a structured review: schema version, schema conformance, citation coverage, citation resolution, handle firing, ledger integrity, and the Andon rule. Schema conformance needs `jsonschema`; the other six run without it. A review with no `assumptions` list fails ledger integrity (write `[]` if there are none). A review with no `contract.stop` fails the Andon rule (use `"Andon"` or `"None"`). Exit 0 means all seven checks passed and the format is conformant. Exit 1 means at least one hard failure, or the review file could not be read. Exit 2 means no hard failure, but the schema shape was not checked: `jsonschema` is not installed, or `review-schema.json` is missing. Pass `--require-schema` to turn that into exit 1. Exit 2 is also returned for a command-line usage error, so check the command before treating exit 2 as advisory. The tool checks form, not truth: a citation that resolves is not a citation that supports the claim. See [axis-validate.md](https://github.com/lotusboy/axis-engineering/blob/main/axis-validate.md) (not bundled in the installed skill) for details.
 
 **Invocation:**
 ```bash

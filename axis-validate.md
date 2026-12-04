@@ -183,9 +183,9 @@ The `axis-validate-ci.yml` workflow in this repo runs the full regression suite 
 python .agents/skills/axis-engineering/scripts/test_axis_validate.py
 ```
 
-The suite has 24 tests. The same command runs in both modes:
+The suite has 26 tests. The same command runs in both modes:
 
-- **With `jsonschema` installed:** all 24 tests run.
-- **Without `jsonschema`:** 12 tests run (8, 9, 14–17, 19–24). The other 12 (1–7, 10–13, 18) are skipped, because they expect a result that needs the schema check.
+- **With `jsonschema` installed:** all 26 tests run.
+- **Without `jsonschema`:** 14 tests run (8, 9, 14–17, 19–26). The other 12 (1–7, 10–13, 18) are skipped, because they expect a result that needs the schema check.
 
 Both modes must exit 0. The suite is the safety net for the validator — do not merge changes to `axis-validate.py` without running it.
