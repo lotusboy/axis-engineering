@@ -2,7 +2,7 @@
   "schema_version": "1.1.0",
   "contract": {
     "axes": ["SOLID", "STRIDE", "YAGNI"],
-    "target": ".agents/skills/axis-engineering/assets/fixtures/login.ts",
+    "target": "assets/fixtures/login.ts",
     "structure": "Pyramid",
     "evidence_rule": "file:line for every finding",
     "stop": "Andon"
@@ -15,11 +15,12 @@
       "severity": "critical",
       "type": "defect",
       "category": "correctness",
-      "claim": "authenticate() function mixes authentication, password hashing, and session creation - violates single-responsibility principle",
+      "claim": "authenticate() does user lookup, password verification, token generation and session creation in one function - violates single-responsibility principle",
       "citations": [
-        {"file": "assets/fixtures/login.ts", "line": 23},
-        {"file": "assets/fixtures/login.ts", "line": 45},
-        {"file": "assets/fixtures/login.ts", "line": 62}
+        {"file": "assets/fixtures/login.ts", "line": 35},
+        {"file": "assets/fixtures/login.ts", "line": 39},
+        {"file": "assets/fixtures/login.ts", "line": 42},
+        {"file": "assets/fixtures/login.ts", "line": 43}
       ],
       "stop_triggered": true
     },
@@ -29,9 +30,10 @@
       "severity": "high",
       "type": "defect",
       "category": "security",
-      "claim": "Timing side-channel in password comparison: standard equality check allows timing attacks for user enumeration",
+      "claim": "Timing side-channel in authenticate(): an unknown email returns before any hashing, so response time reveals whether an email is registered; the password hash is then compared with !==, which is not constant-time",
       "citations": [
-        {"file": "assets/fixtures/login.ts", "line": 34}
+        {"file": "assets/fixtures/login.ts", "line": 36},
+        {"file": "assets/fixtures/login.ts", "line": 39}
       ],
       "stop_triggered": true
     },
@@ -39,22 +41,24 @@
       "id": "F3",
       "handle": "STRIDE",
       "severity": "medium",
-      "type": "recommendation",
+      "type": "absence",
       "category": "security",
-      "claim": "Add rate limiting per IP address to prevent credential stuffing attacks",
-      "notes": "Not a current defect but recommended defense-in-depth"
+      "claim": "No attempt limit: login.ts contains no counter, delay or lockout for repeated failed logins",
+      "notes": "Absence claim, so no citation. Scope: the whole of login.ts was read. See the assumptions for what was not read."
     },
     {
       "id": "F4",
       "handle": "YAGNI",
       "severity": "low",
-      "type": "absence",
+      "type": "recommendation",
       "category": "maintainability",
-      "claim": "Over-engineered: JWT claims include department and manager fields never used by current consumers",
+      "claim": "Remove dept and mgr from the token claims: generateToken() writes them, and the only reader in this file, readSubject(), uses sub alone",
       "citations": [
-        {"file": "assets/fixtures/login.ts", "line": 78}
+        {"file": "assets/fixtures/login.ts", "line": 49},
+        {"file": "assets/fixtures/login.ts", "line": 50},
+        {"file": "assets/fixtures/login.ts", "line": 56}
       ],
-      "notes": "Remove unused fields to reduce token size and attack surface"
+      "notes": "Smaller token, less personal data exposed if a token leaks"
     },
     {
       "id": "F5",
@@ -62,27 +66,28 @@
       "severity": "info",
       "type": "fact",
       "category": "correctness",
-      "claim": "Session store interface is correctly abstracted behind SessionStore interface (good DI practice)",
+      "claim": "authenticate() receives its session store as a parameter typed by the SessionStore interface; it does not construct one (dependency inversion)",
       "citations": [
-        {"file": "assets/fixtures/login.ts", "line": 12}
+        {"file": "assets/fixtures/login.ts", "line": 25},
+        {"file": "assets/fixtures/login.ts", "line": 33}
       ]
     }
   ],
   "assumptions": [
     {
-      "statement": "Database connection is handled by separate connection pool module",
+      "statement": "The comparison at login.ts:39 is the only place the password hash is checked",
       "status": "verified",
-      "evidence": "Confirmed by reading hypothetical pool.ts"
+      "evidence": "Read all of login.ts; passwordHash is declared at line 10 and read only at line 39"
     },
     {
-      "statement": "Session tokens are validated by middleware before reaching this handler",
+      "statement": "hashPassword(), signToken() and verifyToken() in ./crypto-helpers are sound",
       "status": "unknown",
-      "evidence": "Not verified - would require tracing middleware chain"
+      "evidence": "Not verified - crypto-helpers is imported at login.ts:5 but was not in the review target"
     },
     {
-      "statement": "Password hashing uses bcrypt with cost factor 12",
-      "status": "verified",
-      "evidence": "Line 41 confirms bcrypt.compareSync usage"
+      "statement": "No rate limiting is applied upstream of authenticate() (gateway or middleware)",
+      "status": "unknown",
+      "evidence": "Not verified - only login.ts was read"
     }
   ]
 }
