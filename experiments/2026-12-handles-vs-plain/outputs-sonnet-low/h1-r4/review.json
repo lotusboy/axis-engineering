@@ -1,0 +1,175 @@
+{
+ "summary": "Not ready to ship. One critical data-loss bug (prune deletes pending messages), a SQL injection in get/done, and several wrong-behaviour bugs (failed timestamp unit, maxsize parsing, retry_expired return, retry locking). Core claim/fence logic is otherwise sound.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "Docstring says only DONE is deleted. The SQL deletes every status except FAILED, so unprocessed and in-flight messages are destroyed.",
+   "evidence": "`DELETE ... WHERE status != FAILED`. Reproduced: put 2, pop 1, prune(include_failed=False) -> stored_count() == 0.",
+   "lens": "Genba",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "title": "get() and done() build SQL by interpolating message_id (SQL injection)",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is placed in an f-string. A crafted id changes the query. In done() it can mark other locked rows DONE for any claim match; a quote makes it error.",
+   "evidence": "Reproduced: get(\"x' OR '1'='1\") returned an unrelated message. Other methods use bound parameters.",
+   "lens": "Pre-mortem",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores seconds (time.time()) instead of integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "done_time of failed messages is a float in seconds, contradicting the Message contract and migration 3. Consumers comparing or converting done_time get wrong values.",
+   "evidence": "Reproduced: done_time=1796405609.4683468 while in_time is 1796405609467947000.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "Stored maxsize parsed with a single-digit regex",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "For maxsize >= 10 only the first digit is read. Reopening with the same value raises a false conflict; reopening without it silently uses the wrong capacity.",
+   "evidence": "Regex `(-?\\d)`. Reproduced: maxsize=10 then reopen with 10 -> 'conflicts with stored maxsize 1'.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "retry_expired returns a bool, not the count its docstring promises",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Annotated -> int and documented as the number of claims changed, but returns rowcount > 0.",
+   "evidence": "Reproduced: returns True for one row.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "high",
+   "title": "retry() takes _close_state_lock, not the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The write connection is used without _write_connection_lock, so retry can run concurrently with another thread's transaction on the shared connection (interleaving inside its transaction, or errors). Every other write method uses the write lock.",
+   "evidence": "Line 772 vs 677, 704, 803, 878. Concurrency not run here: INFERENCE.",
+   "lens": "SOLID",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "Pop ordering differs between the two implementations",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:586"
+   ],
+   "description": "_pop_returning orders by message_id (uuid7), _pop_transaction by rowid. peek() uses message_id. Delivery order depends on SQLite version, and the fallback does not match peek.",
+   "evidence": "ORDER BY message_id vs ORDER BY rowid. Fallback not run (needs SQLite < 3.35): INFERENCE.",
+   "lens": "SOLID",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Expiry comparison inconsistent: list_locked uses <=, retry_expired uses <",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried. Edge case only.",
+   "evidence": "Compare the two WHERE clauses.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floats",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Unix ns values (~1.7e18) exceed 2^53. Dividing by 1e9 then multiplying back loses sub-microsecond precision on existing rows. Migration 2 also lets mark_failed seconds-vs-ns drift go unnoticed.",
+   "evidence": "Arithmetic on REAL values. INFERENCE, not run.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "transaction() is not re-entrant and catches only Exception",
+   "locations": [
+    "src/litequeue/__init__.py:923",
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "A nested transaction() or pop() inside a caller transaction issues BEGIN twice and fails. KeyboardInterrupt skips rollback, leaving the transaction open.",
+   "evidence": "`except Exception` and unconditional BEGIN. INFERENCE.",
+   "lens": "SOLID",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "__init__ leaks connections if setup fails after connect",
+   "locations": [
+    "src/litequeue/__init__.py:317",
+    "src/litequeue/__init__.py:345"
+   ],
+   "description": "Raising the unsupported-table or maxsize-conflict ValueError leaves self.conn (and any pool) open.",
+   "evidence": "No try/close around setup. INFERENCE.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Tests in the repo pass and cover the defects above",
+   "status": "unknown",
+   "evidence": "Not run in full; defects were reproduced directly instead."
+  },
+  {
+   "statement": "Docstring claim that prune(include_failed=False) deletes only DONE messages",
+   "status": "verified",
+   "evidence": "Code deletes status != FAILED; reproduced."
+  },
+  {
+   "statement": "Docstring claim that retry_expired returns the number of changed claims",
+   "status": "verified",
+   "evidence": "Returns bool; reproduced."
+  },
+  {
+   "statement": "Comments claim SQLite serialized mode makes sharing across threads safe",
+   "status": "unknown",
+   "evidence": "Not tested under concurrency."
+  },
+  {
+   "statement": "The fallback _pop_transaction path behaves as the RETURNING path",
+   "status": "unknown",
+   "evidence": "Not run; SQLite here is >= 3.35."
+  },
+  {
+   "statement": "Fixed Queue table and single-queue claim in docstring",
+   "status": "verified",
+   "evidence": "Checked at __init__.py:339-353."
+  }
+ ]
+}

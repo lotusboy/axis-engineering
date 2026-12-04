@@ -1,0 +1,130 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "With include_failed=False the delete is 'status != FAILED', which removes READY, LOCKED and DONE rows. Unprocessed and in-flight messages are lost. Docstring says only DONE should be deleted.",
+      "evidence": "Reproduced: put two messages, pop one, prune(include_failed=False); stored_count() was 0 afterwards."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection via message_id in get() and done()",
+      "locations": [
+        "src/litequeue/__init__.py:662",
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "message_id is interpolated into SQL with an f-string instead of a bound parameter. A crafted id alters the query; in done() it runs in an UPDATE on the write connection. A quote in an id also raises a syntax error.",
+      "evidence": "Line 662: WHERE message_id = '{message_id}'; line 683 likewise. Other methods use :message_id."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "title": "Stored maxsize parsed with single-digit regex; reopen truncates capacity",
+      "locations": [
+        "src/litequeue/__init__.py:436"
+      ],
+      "description": "The regex (-?\\d) captures one digit. A queue created with maxsize=25 reopens with maxsize 2, so the capacity is silently wrong, and passing the true value 25 raises a spurious conflict error.",
+      "evidence": "Reproduced: LiteQueue(f, maxsize=25), close, reopen without maxsize: q.maxsize == 2."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "mark_failed writes done_time in seconds (float), not integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "Uses time.time() while every other timestamp uses time_ns(). Failed messages get a float seconds value in a nanosecond column, contradicting the Message docstring and ignoring the module's time_ns hook.",
+      "evidence": "Reproduced: done_time of a failed message was 1796405480.305658."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "retry_expired returns bool but is documented to return a count",
+      "locations": [
+        "src/litequeue/__init__.py:816"
+      ],
+      "description": "Returns cursor.rowcount > 0, so callers get True/False instead of the number of claims changed, as the signature (-> int) and docstring state.",
+      "evidence": "Line 816: return cursor.rowcount > 0."
+    },
+    {
+      "id": "F6",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of the write lock",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "The UPDATE runs without _write_connection_lock, so it can interleave with another thread's transaction on the shared connection (or fail inside it), and it blocks readers' checkout while it holds the close-state lock. Other writers use the write lock.",
+      "evidence": "done/mark_failed/retry_expired/prune use _write_connection_lock; retry uses _close_state_lock. INFERENCE for the race; not reproduced."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "title": "Expiry boundary differs between list_locked (<=) and retry_expired (<)",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Line 741 lock_time <= cutoff; line 811 lock_time < cutoff."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "Pop order differs by SQLite version: message_id vs rowid",
+      "locations": [
+        "src/litequeue/__init__.py:566",
+        "src/litequeue/__init__.py:585"
+      ],
+      "description": "_pop_returning orders by message_id (matching peek), _pop_transaction orders by rowid. On older SQLite pop may not return what peek showed.",
+      "evidence": "Lines 566, 585, 652."
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "title": "Timestamp migration round-trip through float loses precision; locked rows reset without claim bump",
+      "locations": [
+        "src/litequeue/migrations.py:46",
+        "src/litequeue/migrations.py:74",
+        "src/litequeue/migrations.py:56"
+      ],
+      "description": "Migration 2 divides ns by 1e9.0 and migration 3 multiplies back; doubles hold ~16 digits and 1.7e18 ns needs 19, so existing timestamps shift by hundreds of ns. Migration 2 also turns LOCKED rows READY with claim_id 0, so a worker holding an old claim has no fence (claim_id 0 is rejected by validation, so it cannot ack, which is intended, but the redelivery claim ids restart). INFERENCE for the float error size; not run.",
+      "evidence": ""
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "title": "maxsize conflict check skipped when maxsize=0 is passed on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "'validated_maxsize and ...' is falsy for 0, so reopening a queue of maxsize 10 with maxsize=0 silently succeeds instead of raising the documented conflict error.",
+      "evidence": "Line 362 uses truthiness not 'is not None'. INFERENCE; not run."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "title": "list_locked and list_failed are generators, so argument validation is deferred until iteration",
+      "locations": [
+        "src/litequeue/__init__.py:733",
+        "src/litequeue/__init__.py:746"
+      ],
+      "description": "A bad threshold raises only when first iterated, and the snapshot is taken then, not at call time.",
+      "evidence": "Functions contain yield."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "title": "LiteQueue mixes storage, schema, UUID generation, pooling and config in one class",
+      "locations": [
+        "src/litequeue/__init__.py:263"
+      ],
+      "description": "A single class and module own uuid7, validation, pool lifecycle, trigger-based settings and queue operations, making changes (e.g. the maxsize storage) risky.",
+      "evidence": "File is 966 lines with one main class."
+    }
+  ]
+}

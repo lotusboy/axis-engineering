@@ -1,0 +1,16 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 and says include_failed=False deletes READY and LOCKED rows."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in get() (662, reproduced) and done() (683); matched to D02 as the reproduced and more directly argued case, but it also describes D01."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit, so multi-digit maxsize is truncated on reopen."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of integer nanoseconds."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of the documented count."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 takes _close_state_lock not the write lock, so it can interleave with another writer's transaction."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 truthiness check means maxsize=0 skips the conflict check on reopen."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction line 585 orders by rowid while peek/_pop_returning use message_id, so pop can differ from peek."},
+{"id": "F9", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked line 741 uses <= while retry_expired uses <, inconsistent at the boundary."},
+{"id": "F10", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified: ns -> /1e9 -> *1e9 round trip through REAL shifted a 2026 timestamp by 40 ns; real but very minor and in released migration history."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Lazy generator evaluation is a design choice matching the Iterator annotation; no concrete failing case."},
+{"id": "F12", "match": "D04", "unplanted": null, "citation_ok": true, "note": "transaction() line 928 catches only Exception, so KeyboardInterrupt/SystemExit skip rollback and leave BEGIN open after the lock is released."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The idempotency comment refers to migration 1; migration 2 is guarded by user_version inside BEGIN IMMEDIATE, so no failing case."},
+{"id": "F14", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design/style observation, self-described as not a defect; line 263 is the LiteQueue class."}
+]}

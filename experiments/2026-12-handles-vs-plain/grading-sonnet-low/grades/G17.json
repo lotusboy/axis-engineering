@@ -1,0 +1,13 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch (line 885) and says READY/LOCKED rows are deleted."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Covers injection in both get() (662) and done() (683); evidence argues get() most directly, so D02; also describes D01."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed() line 715 uses time.time() float seconds instead of integer ns."},
+{"id": "F4", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures one digit; maxsize 12 reopens as 1."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired() line 816 returns rowcount > 0 (bool) instead of count."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 uses _close_state_lock instead of write lock and can run inside another thread's transaction."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 conflict check is falsy for maxsize=0, so reopen conflict is skipped."},
+{"id": "F8", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Cites list_locked line 741 using <= versus retry_expired's strict <, an inconsistency at the boundary."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Original migration code; ns->float seconds->ns round trip is lossy (ran it: ...967123 became ...967040), a real but minor precision loss inherent to the migration chain."},
+{"id": "F10", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Points at _pop_transaction line 585 ORDER BY rowid and says its order differs from peek()/_pop_returning."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design/style opinion about class size with no concrete failing case; line 263 is the class definition."}
+]}

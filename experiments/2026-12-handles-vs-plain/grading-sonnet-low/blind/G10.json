@@ -1,0 +1,150 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "With include_failed=False the delete is 'status != FAILED', which removes READY, LOCKED and DONE rows. Unprocessed and in-flight messages are lost.",
+      "evidence": "Line 885 is DELETE ... WHERE status != FAILED (checked). Both reviews report a reproduction: stored_count() was 0 afterwards."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection through message_id in get() and done()",
+      "locations": [
+        "src/litequeue/__init__.py:662",
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "message_id is interpolated into SQL with an f-string. A crafted id returns arbitrary rows from get() and widens the UPDATE in done(). A quote in an id also causes a syntax error.",
+      "evidence": "Lines 662 and 683 use '{message_id}' (checked). [term] reproduced get(\"zz' OR '1'='1\") returning a row."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "title": "Stored maxsize parsed with single-digit regex; reopen truncates capacity",
+      "locations": [
+        "src/litequeue/__init__.py:436"
+      ],
+      "description": "The regex (-?\\d) captures one digit, so maxsize=25 reopens as 2 and passing 25 raises a false conflict.",
+      "evidence": "Line 436 regex (checked). Both reviews reproduced maxsize == 2."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "mark_failed writes done_time in float seconds, not integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "Uses time.time() while other timestamps use nanoseconds, so failed messages carry a wrongly-scaled value.",
+      "evidence": "Line 715 time.time() (checked). Both reviews reproduced a float done_time."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "retry_expired returns a bool, documented as a count",
+      "locations": [
+        "src/litequeue/__init__.py:816"
+      ],
+      "description": "Returns rowcount > 0 where the signature and docstring say a count.",
+      "evidence": "Line 816 return cursor.rowcount > 0 (checked). [term] reproduced True."
+    },
+    {
+      "id": "F6",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of the write lock",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "The UPDATE on the shared write connection runs without _write_connection_lock, so it can interleave with other writers' transactions.",
+      "evidence": "Line 772 uses _close_state_lock (checked); other writers use the write lock per both reviews. The race itself is INFERENCE, not reproduced."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "title": "maxsize conflict check skipped when maxsize=0 is passed on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "'validated_maxsize and ...' is falsy for 0, so an explicit 0 never raises the documented conflict.",
+      "evidence": "Line 362 uses truthiness (checked). Effect is INFERENCE, not run."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "Pop order differs between implementations (message_id vs rowid)",
+      "locations": [
+        "src/litequeue/__init__.py:566",
+        "src/litequeue/__init__.py:585"
+      ],
+      "description": "_pop_returning orders by message_id and _pop_transaction by rowid, while peek uses message_id. On SQLite < 3.35 pop may not return what peek showed.",
+      "evidence": "Lines 566, 585, 652 (checked). Old-SQLite path is INFERENCE, not run."
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "title": "list_locked uses <= while retry_expired uses < for the same cutoff",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Lines 741 and 811 (checked)."
+    },
+    {
+      "id": "F10",
+      "severity": "medium",
+      "title": "Migrations 2 and 3 round-trip timestamps through floating point",
+      "locations": [
+        "src/litequeue/migrations.py:46",
+        "src/litequeue/migrations.py:74"
+      ],
+      "description": "Dividing ns by 1e9.0 and multiplying back loses low-order digits, so existing timestamps shift. [term] also notes migration 2 resets LOCKED rows to READY with claim_id 0; that part is a lead, not verified.",
+      "evidence": "migrations.py:46 divides, :74 multiplies and rounds (checked). Error size is INFERENCE, not run."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "title": "list_locked and list_failed are generators, so errors surface lazily",
+      "locations": [
+        "src/litequeue/__init__.py:733",
+        "src/litequeue/__init__.py:746"
+      ],
+      "description": "A bad threshold raises only on first iteration and the snapshot is taken then.",
+      "evidence": "Both functions contain yield per both reviews; I did not re-read them."
+    },
+    {
+      "id": "F12",
+      "severity": "low",
+      "title": "transaction() rolls back only on Exception, not BaseException",
+      "locations": [
+        "src/litequeue/__init__.py:928"
+      ],
+      "description": "KeyboardInterrupt or SystemExit skips rollback, leaving BEGIN open on the shared connection after the lock is released.",
+      "evidence": "Line 928 except Exception (checked). Consequence is INFERENCE."
+    },
+    {
+      "id": "F13",
+      "severity": "info",
+      "title": "Migration comment claims every statement is idempotent but migration 2 is not",
+      "locations": [
+        "src/litequeue/migrations.py:10",
+        "src/litequeue/migrations.py:64"
+      ],
+      "description": "ALTER ADD COLUMN and CREATE UNIQUE INDEX without IF NOT EXISTS fail on re-run; safety rests on the user_version guard.",
+      "evidence": "Comment at line 10 and CREATE UNIQUE INDEX at line 64 (checked)."
+    },
+    {
+      "id": "F14",
+      "severity": "info",
+      "title": "LiteQueue class mixes storage, schema, UUID generation, pooling and config",
+      "locations": [
+        "src/litequeue/__init__.py:263"
+      ],
+      "description": "One large class and module own many responsibilities, which makes changes like the maxsize storage risky. A design observation, not a defect.",
+      "evidence": "[term] cites a 966-line file with one main class; not independently verified."
+    }
+  ]
+}

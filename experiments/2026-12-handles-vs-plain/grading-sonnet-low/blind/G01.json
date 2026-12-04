@@ -1,0 +1,121 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:884",
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "The docstring says only DONE messages go. The else branch deletes every row whose status is not FAILED, so pending and in-flight messages are lost.",
+      "evidence": "Line 885: DELETE WHERE status != FAILED. I reproduced it: put a, put b, pop, prune(include_failed=False) left stored_count 0."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection in get() and done() via f-string message_id",
+      "locations": [
+        "src/litequeue/__init__.py:662",
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "message_id is put into the SQL text. A crafted id changes the query. In done() it changes the UPDATE's WHERE clause.",
+      "evidence": "Lines 662 and 683 use '{message_id}'. I reproduced it: get(\"x' OR '1'='1\") returned message 'a', an unrelated row. Other methods bind :message_id. done() injection is INFERENCE (not run)."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "title": "Stored maxsize parsed with single-digit regex",
+      "locations": [
+        "src/litequeue/__init__.py:436",
+        "src/litequeue/__init__.py:440"
+      ],
+      "description": "The regex (-?\\d) reads one digit, so maxsize>=10 reads back as its first digit. Reopening with the same value raises a false conflict.",
+      "evidence": "I reproduced it: maxsize=10, close, reopen with 10 raised 'maxsize 10 conflicts with stored maxsize 1'."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "retry_expired returns a bool, documented as a count",
+      "locations": [
+        "src/litequeue/__init__.py:816"
+      ],
+      "description": "The docstring promises the number of claims changed. The code returns cursor.rowcount > 0, so callers get True or False, never N.",
+      "evidence": "Line 816 return cursor.rowcount > 0; docstring at 797-799 says number of claims. Checked by reading; not run."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "mark_failed stores done_time as float seconds, not integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "Failed messages get time.time() seconds. done() and in_time use integer nanoseconds, so the value is about 1e9 too small and the wrong type.",
+      "evidence": "Line 715 'now': time.time(). Both reviews reproduced it (done_time 1796405475.65 vs in_time 1796405475656737000). I confirmed the line by reading; I did not re-run it."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "title": "retry takes the close-state lock instead of the write lock",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "The UPDATE on the shared write connection runs under _close_state_lock, not _write_connection_lock. It could interleave with another thread's transaction.",
+      "evidence": "Line 772 with self._close_state_lock; other writers use _write_connection_lock. The race is INFERENCE; nobody reproduced it."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "title": "Expiry boundary differs: list_locked uses <=, retry_expired uses <",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Line 741 lock_time <= :cutoff; line 811 lock_time < :cutoff. Confirmed by reading."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "Fallback _pop_transaction orders by rowid, main path by message_id",
+      "locations": [
+        "src/litequeue/__init__.py:566",
+        "src/litequeue/__init__.py:586"
+      ],
+      "description": "On SQLite older than 3.35, pop order differs from peek order.",
+      "evidence": "Line 586 ORDER BY rowid; the RETURNING path and peek use message_id. Old-SQLite path not run: INFERENCE."
+    },
+    {
+      "id": "F9",
+      "severity": "medium",
+      "title": "maxsize=0 on reopen skips the conflict check",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "validated_maxsize and (...) is falsy for 0, so maxsize=0 on a queue stored with another capacity raises no conflict.",
+      "evidence": "Lines 362-364 confirmed by reading. Not run: INFERENCE. Whether 0 should conflict is not confirmed."
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "title": "uuid7 global state is not thread-safe",
+      "locations": [
+        "src/litequeue/__init__.py:65",
+        "src/litequeue/__init__.py:524"
+      ],
+      "description": "uuid7 mutates module globals with no lock and is called before the write lock is taken, so threads may get duplicate counters or non-monotonic ids.",
+      "evidence": "Call at line 524 comes before the lock at 527 (checked). The globals and race are INFERENCE; not reproduced."
+    },
+    {
+      "id": "F11",
+      "severity": "low",
+      "title": "LiteQueue mixes pooling, transactions, SQL, UUID and schema logic in one module",
+      "locations": [
+        "src/litequeue/__init__.py:47",
+        "src/litequeue/__init__.py:263"
+      ],
+      "description": "Design note: one 966-line module with repeated per-method SQL. A says this let F2 and F6 slip in unevenly.",
+      "evidence": "Module is 966 lines (checked). The causal link to F2 and F6 is opinion."
+    }
+  ]
+}

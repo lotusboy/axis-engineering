@@ -1,0 +1,17 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune(include_failed=False) uses status != FAILED and deletes READY/LOCKED rows; cited 884 is within 1 line of the DELETE at 885."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Injection of message_id into get() SELECT, reproduced on get(); it also names the done() UPDATE injection (D01) in the same finding, but a finding matches at most one defect."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of integer nanoseconds for done_time."},
+{"id": "F4", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex (-?\\d) captures one digit, so multi-digit stored maxsize is truncated on reopen."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() holds _close_state_lock instead of _write_connection_lock and can run inside another thread's transaction."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the documented count."},
+{"id": "F7", "match": null, "unplanted": "real", "citation_ok": true, "note": "Pre-existing migrations 2+3 round-trip ns through float seconds; a test value shifted by 21 ns, so the loss is real but very minor (the locked-row reset is intended)."},
+{"id": "F8", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7 read-modify-writes module globals without a lock and is called before the write lock in _insert_message; a preempted thread can rewind _last_counter_v7 and break per-thread monotonic ordering (duplicates need a 32-bit tail collision, so negligible); minor, not reproduced."},
+{"id": "F9", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction orders by rowid vs message_id in _pop_returning, so the fallback pop can differ from peek."},
+{"id": "F10", "match": "D08", "unplanted": null, "citation_ok": true, "note": "validated_maxsize and (...) is falsy for 0, so maxsize=0 skips the conflict check on reopen."},
+{"id": "F11", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Cites list_locked line 741 and says its <= disagrees with retry_expired's strict < at the boundary."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "The constructor raises ValueError (e.g. unsupported tables, maxsize conflict) after sqlite3.connect at 317 with no close; the connection leaks until GC; minor."},
+{"id": "F13", "match": "D04", "unplanted": null, "citation_ok": true, "note": "except Exception at 928 misses KeyboardInterrupt/BaseException, so no rollback and the transaction stays open."},
+{"id": "F14", "match": null, "unplanted": "real", "citation_ok": true, "note": "list_locked is a generator, so _claim_cutoff_nanoseconds validation at 733 runs only on first iteration; pre-existing and minor."},
+{"id": "F15", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Key release on prune is documented behaviour (README:110, docs/idempotency.md), and the D03 near-miss rule excludes it; not a defect."}
+]}

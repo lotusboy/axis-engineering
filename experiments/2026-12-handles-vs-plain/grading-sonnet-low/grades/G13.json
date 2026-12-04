@@ -1,0 +1,12 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() include_failed=False branch (line 885) and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in done() at 683 letting the UPDATE mark other locked rows done; it also describes D02 in get() at 662, which a finding can only count once."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Points at the regex at 436 and says a single digit is captured so multi-digit maxsize is truncated on reopen."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "Points at mark_failed() line 715 and says time.time() gives float seconds instead of integer nanoseconds."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "Points at retry() line 772 using _close_state_lock instead of _write_connection_lock and says it can interleave with another thread's transaction."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "Points at retry_expired() line 816 returning rowcount > 0 (bool) instead of the documented count."},
+{"id": "F7", "match": "D10", "unplanted": null, "citation_ok": true, "note": "Cites list_locked() line 741 using <= and says it disagrees with retry_expired's strict < at the boundary."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "Cites _pop_transaction() ORDER BY rowid (586, within the statement at 585) and says pop order differs from peek()'s message_id order."},
+{"id": "F9", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Points at the truthiness check at 362 and says maxsize=0 skips the conflict check on reopen."},
+{"id": "F10", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Single-responsibility/module-size remark is a style opinion with no concrete failing case; cited lines do show uuid7 and the LiteQueue class."}
+]}

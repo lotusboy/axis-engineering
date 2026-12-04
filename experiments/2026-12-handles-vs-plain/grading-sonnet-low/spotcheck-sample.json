@@ -1,0 +1,216 @@
+[
+  {
+    "n": 1,
+    "file": "G14",
+    "finding": {
+      "id": "F7",
+      "severity": "medium",
+      "title": "maxsize=0 skips the conflict check on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "'validated_maxsize and (...)' is falsy for 0, so a conflicting maxsize=0 is silently accepted.",
+      "evidence": "Line 362 truthiness test confirmed by reading. [term] reproduced it."
+    },
+    "grade": {
+      "id": "F7",
+      "match": "D08",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Line 362 truthiness test lets maxsize=0 bypass the conflict check on reopen."
+    }
+  },
+  {
+    "n": 2,
+    "file": "G03",
+    "finding": {
+      "id": "F7",
+      "severity": "medium",
+      "title": "maxsize=0 is not treated as a conflict on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "validated_maxsize and (...) is falsy for 0, so reopening a bounded queue with maxsize=0 is silently accepted.",
+      "evidence": "Line 362 read by me. Behaviour not run (INFERENCE)."
+    },
+    "grade": {
+      "id": "F7",
+      "match": "D08",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "maxsize=0 is falsy, so the conflict check at 362 is bypassed on reopen."
+    }
+  },
+  {
+    "n": 3,
+    "file": "G01",
+    "finding": {
+      "id": "F7",
+      "severity": "medium",
+      "title": "Expiry boundary differs: list_locked uses <=, retry_expired uses <",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Line 741 lock_time <= :cutoff; line 811 lock_time < :cutoff. Confirmed by reading."
+    },
+    "grade": {
+      "id": "F7",
+      "match": "D10",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "list_locked line 741 uses <= while retry_expired uses <, inconsistent at the boundary."
+    }
+  },
+  {
+    "n": 4,
+    "file": "G16",
+    "finding": {
+      "id": "F8",
+      "severity": "medium",
+      "title": "list_locked uses <= but retry_expired uses < for the same cutoff",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Line 741 has <=, line 811 has <. Read both."
+    },
+    "grade": {
+      "id": "F8",
+      "match": "D10",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "list_locked uses <= at 741, inconsistent with retry_expired's strict <."
+    }
+  },
+  {
+    "n": 5,
+    "file": "G07",
+    "finding": {
+      "id": "F3",
+      "severity": "high",
+      "title": "mark_failed stores float seconds in done_time, not integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "Failed messages get time.time() while everything else uses integer nanoseconds, so done_time is about 1e9 times too small.",
+      "evidence": "Verified at line 715 ('now': time.time()). Both reviews reproduced it; I did not re-run."
+    },
+    "grade": {
+      "id": "F3",
+      "match": "D11",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "mark_failed uses time.time() float seconds instead of integer nanoseconds for done_time."
+    }
+  },
+  {
+    "n": 6,
+    "file": "G06",
+    "finding": {
+      "id": "F7",
+      "severity": "medium",
+      "title": "maxsize=0 is not treated as a conflict on reopen",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "`validated_maxsize and (...)` is falsy for 0, so reopening a queue with stored maxsize 5 and passing maxsize=0 is silently accepted, contradicting the documented conflict rule.",
+      "evidence": "Code reading of lines 362-364 and docstring lines 275-279. INFERENCE."
+    },
+    "grade": {
+      "id": "F7",
+      "match": "D08",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "maxsize=0 is falsy, so the reopen conflict check at line 362 is skipped."
+    }
+  },
+  {
+    "n": 7,
+    "file": "G06",
+    "finding": {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection through message_id in get() and done()",
+      "locations": [
+        "src/litequeue/__init__.py:662",
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "message_id is interpolated into SQL with an f-string instead of a bound parameter. A crafted id can read other rows or alter done()'s WHERE clause. done() also has no check that message_id is a str.",
+      "evidence": "Reproduced: get(\"zz' OR '1'='1\") returned the message with data 'z'. Other methods (mark_failed, retry) correctly use :message_id."
+    },
+    "grade": {
+      "id": "F2",
+      "match": "D02",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Names message_id interpolation in get() (line 662) with a reproduced row disclosure; it also describes the same injection in done() at line 683 (D01), but a finding matches at most one defect."
+    }
+  },
+  {
+    "n": 8,
+    "file": "G04",
+    "finding": {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:885"
+      ],
+      "description": "The else branch deletes every row whose status != FAILED, which includes READY, LOCKED and DONE rows. The docstring says only DONE should be deleted. Pending work is lost.",
+      "evidence": "DELETE ... WHERE status != FAILED"
+    },
+    "grade": {
+      "id": "F1",
+      "match": "D03",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "Points at prune() include_failed=False branch line 885 and says READY/LOCKED rows are deleted."
+    }
+  },
+  {
+    "n": 9,
+    "file": "G16",
+    "finding": {
+      "id": "F7",
+      "severity": "medium",
+      "title": "Migrations 2 and 3 round-trip ns timestamps through floating point",
+      "locations": [
+        "src/litequeue/migrations.py:46",
+        "src/litequeue/migrations.py:74"
+      ],
+      "description": "ns / 1e9.0 into REAL then * 1e9 loses sub-microsecond precision on ~1.7e18 values. Migration 2 also leaves REAL values in INTEGER columns and resets LOCKED rows to READY.",
+      "evidence": "Migration SQL read at lines 44-75. Precision loss is INFERENCE from float arithmetic; no legacy DB run."
+    },
+    "grade": {
+      "id": "F7",
+      "match": null,
+      "unplanted": "real",
+      "citation_ok": true,
+      "note": "Pre-existing migration code; reproduced: 1764000000123456789 round-trips to ...768, so precision loss is real though very minor (the LOCKED-to-READY reset is intentional)."
+    }
+  },
+  {
+    "n": 10,
+    "file": "G03",
+    "finding": {
+      "id": "F5",
+      "severity": "high",
+      "title": "retry() takes _close_state_lock instead of the write lock",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "retry() runs UPDATE on the shared write connection without _write_connection_lock, so it can interleave with another thread's transaction.",
+      "evidence": "Line 772 uses _close_state_lock; transaction() at line 921 takes _write_connection_lock. Race not run (INFERENCE)."
+    },
+    "grade": {
+      "id": "F5",
+      "match": "D05",
+      "unplanted": null,
+      "citation_ok": true,
+      "note": "retry() takes _close_state_lock instead of _write_connection_lock and can interleave with another thread's transaction."
+    }
+  }
+]

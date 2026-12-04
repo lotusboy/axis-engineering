@@ -14,6 +14,12 @@ Two-Pass found more than a single pass, but two independent single passes merged
 many. So the gain came from reviewing twice, not from the different lenses. Two-Pass costs about 3 times as
 many tokens as one pass.
 
+**Repeat on Claude Sonnet 5.5 at low effort**, to see whether a weaker setting leaves room for the prompts to
+matter. Scores dropped to 8–10 of 12, so there was no ceiling. Handle names still made no measurable
+difference, and the bare prompt did as well as any Axis single pass. The one clear gain again came from
+reviewing twice: two runs of the same Pass 1 merged (H1x2) found 10 in every run, above a single Pass 1 (9).
+Two-Pass (9–10) did not beat that.
+
 ## 1. What was asked (written before any run)
 
 - **Q1, handle names:** with everything else held the same, does a prompt that uses handle names (for
@@ -71,7 +77,7 @@ overlap. Otherwise the result is "no measurable difference at 3 runs".
 - Every run was a separate subagent with no shared context. Pass 2 never saw Pass 1.
 - Reuse, fixed before running: H1 runs 1–3 are the H1 condition and the Pass 1 of H2; H1x2 pairs H1 runs
   1+4, 2+5 and 3+6. P1 runs 1–3 are the P1 condition and the Pass 1 of P2.
-- Model and effort: Claude Opus 5.5 (`claude-opus-5-5`) at high effort, with adaptive thinking, for every reviewer,
+- Model and effort (main run): Claude Opus 5.5 (`claude-opus-5-5`) at high effort, with adaptive thinking, for every reviewer,
   merge and grader run (read from each run's transcript; effort was the default, not set by hand). The blind
   spot-check reviewer was Claude Fable 5.2 at medium effort.
 - 27 agent runs: C0 ×3, H1 ×6, P1 ×3, handle Pass 2 ×3, plain Pass 2 ×3, merges ×9.
@@ -97,7 +103,10 @@ overlap. Otherwise the result is "no measurable difference at 3 runs".
 
 ## 3. Results
 
-Ranges are over 3 runs. Reproduce with `python3 scripts/analyse.py`.
+Ranges are over 3 runs. Reproduce with `python3 scripts/analyse.py` (Opus) and
+`python3 scripts/analyse.py sonnet-low` (Sonnet).
+
+### Opus 5.5, high effort
 
 | Condition | Planted found (of 12) | Security + data loss (of 4) | Real unplanted issues | Not-real findings | Precision | Citations correct | Findings | Tokens (mean) |
 |---|---|---|---|---|---|---|---|---|
@@ -112,8 +121,10 @@ Ranges are over 3 runs. Reproduce with `python3 scripts/analyse.py`.
   set-up artefact described in section 5.
 - Every run missed D07 (an empty migration accepted). The one C0 run that found 10 also missed D04.
 - Wall-clock: one pass took 2–4 minutes; a merged result took 5–7 minutes with its two passes run in parallel.
+- The lenient count equals the strict count for every Opus run (no Opus finding covered two planted defects);
+  see the Sonnet section below.
 
-### Answers
+### Answers (Opus)
 
 - **Q1, handle names:** no measurable difference. H1 = P1 = 11 of 12. H2 and P2: 11 of 12 each; real unplanted
   issues 5–7 and 4–7, which overlap.
@@ -125,23 +136,69 @@ Ranges are over 3 runs. Reproduce with `python3 scripts/analyse.py`.
 - **Q4, Two-Pass against two single passes:** no measurable difference. H2 found 5–7 real unplanted issues and
   H1x2 found 4–5; the ranges overlap. Both cost about the same (292k and 286k tokens).
 
+### Repeat: Sonnet 5.5, low effort
+
+Same prompts, same planted code, same structure and the same reuse pairs. Only the reviewer and merge model
+changed (`claude-sonnet-5-5`, effort low). Grading was unchanged: Opus 5.5 at high effort, the same grader
+prompt, a new random blinding (seed 20261205). This repeat was decided after the Opus results were known.
+
+| Condition | Planted found, strict (of 12) | Lenient | Security + data loss (of 4) | Real unplanted issues | Not-real findings | Precision | Citations correct | Findings | Tokens (mean) |
+|---|---|---|---|---|---|---|---|---|---|
+| C0 | 9–10 | 10–11 | 2–3 | 1 | 0–1 | 0.91–1.00 | 1.00 | 10–12 | 64k |
+| P1 | 8–9 | 10 | 2 | 0–2 | 1–2 | 0.82–0.90 | 1.00 | 10–12 | 66k |
+| H1 | 9 | 10 | 2 | 0–1 | 2 | 0.82–0.83 | 0.92–1.00 | 11–12 | 66k |
+| H1x2 | 10 | 11 | 3 | 1 | 2–3 | 0.79–0.85 | 0.92–1.00 | 13–14 | 186k |
+| H2 | 9–10 | 10–11 | 2–3 | 1–3 | 2 | 0.85–0.87 | 1.00 | 13–15 | 189k |
+| P2 | 9 | 10–11 | 2–3 | 0–2 | 1–4 | 0.69–0.91 | 0.92–1.00 | 11–14 | 183k |
+
+- **Every Sonnet run reported both SQL injections (D01 in `done()`, D02 in `get()`) as one finding.** The
+  strict rule, fixed in advance, lets one finding count for one planted defect only, so every Sonnet run
+  loses one of the two. The graders recorded the second defect in their notes. "Lenient" adds a planted defect
+  that the grader's note says the same finding also covers. This column was added after the Sonnet grades
+  were seen; the strict column is the pre-registered measure.
+- 8 of the 9 Sonnet single passes missed D04 (Ctrl-C skips the rollback). 5 of the 9 merged results found it.
+- Every run again missed D07.
+- Spot-check: 10 graded findings drawn at random (seed 42) were re-graded blind by the same independent
+  reviewer set-up. It agreed on all 10.
+- Unplanted findings were grouped into issues with one verdict each, reusing the Opus issue ids and verdicts
+  where the root cause was the same ([grading-sonnet-low/unplanted-normalised.json](grading-sonnet-low/unplanted-normalised.json)).
+
+### Answers (Sonnet)
+
+- **Q1, handle names:** no measurable difference. Strict: H1 9, P1 8–9 (overlap). H2 9–10, P2 9 (overlap).
+  Lenient: H1 = P1 = 10.
+- **Q2, the contract:** no measurable difference. The bare prompt C0 (9–10 strict, 10–11 lenient) was at least
+  as good as P1 and H1, with fewer not-real findings.
+- **Q3, Two-Pass against a single pass:** no measurable difference. H2 9–10 against H1 9; the ranges touch.
+- **Q4, Two-Pass against two single passes:** no measurable difference. H1x2 found 10 in every run (strict) and
+  H2 found 9–10, at about the same cost.
+- **Merging two runs of the same pass against one pass** (not one of the four questions): H1x2 (10 strict,
+  11 lenient) is above H1 (9 strict, 10 lenient), and the ranges do not overlap. Reviewing twice helped.
+
 ## 4. What this does and does not show
 
 - It shows that on this code, with these planted defects, Claude Opus 5.5 finds almost all of them whatever
   the prompt. Handle names, plain words, the contract and Two-Pass made no measurable difference to that.
+- It shows that with a weaker setting (Sonnet 5.5, low effort), where there was room to improve, handle names
+  and the contract still made no measurable difference, and a bare prompt did as well as an Axis single pass.
+- On both models, the one gain that cleared the rule came from reviewing twice and merging. On Sonnet,
+  merging two runs of the same pass beat one pass on planted defects. Two different lenses (Two-Pass) did no
+  better than two runs of the same lens.
 - It shows that merging two reviews finds a few more real problems than one review, and that, at 3 runs, two
   different lenses did no better than two runs of the same lens.
-- It does **not** show that handles or Two-Pass never help. The main measure hit a ceiling, so it cannot
-  separate the conditions in either direction. Harder defects, larger code, or design-level problems were not
-  tested.
+- It does **not** show that handles or Two-Pass never help. On Opus the main measure hit a ceiling. On Sonnet
+  it did not, but 3 runs per condition can only show large differences. Harder defects, larger code, or
+  design-level problems were not tested.
 - It does not test Prism, Triangle or Seesaw.
 - Earlier Axis evidence came from Claude Opus 4.6. A possible reading (not tested here) is that newer models
   already do by default much of what the handles were meant to prompt.
 
 ## 5. Limits and deviations from the plan
 
-- **One model at one effort (Opus 5.5, high), one library, one language, 3 runs per condition.** A lower effort
-  or a smaller model might leave room for the prompts to differ; that was not tested. With 3 runs against 3, two ranges fail to
+- **Two model settings (Opus 5.5 high, Sonnet 5.5 low), one library, one language, 3 runs per condition.**
+  The Sonnet repeat was added after the Opus results were known; it was not in the original plan.
+- **The lenient count was added after the Sonnet grades were seen.** It is reported next to the pre-registered
+  strict count, not instead of it. With 3 runs against 3, two ranges fail to
   overlap by chance about 10% of the time, and several comparisons were made.
 - **Planted defects are not natural defects.** Unplanted real findings are reported to partly offset this.
 - **Ceiling.** 11 of 12 everywhere means the main measure could not show a difference.
@@ -179,9 +236,11 @@ Ranges are over 3 runs. Reproduce with `python3 scripts/analyse.py`.
 | [corpus/litequeue-9e286af/](corpus/litequeue-9e286af/) | Original source, licence and the 6 test files used |
 | [key/](key/) | Answer key, planted diff, the script that applied it, repro scripts, blind map |
 | [prompts/](prompts/) | Every prompt, with `{{PLACEHOLDERS}}` for paths, and NOTES.md |
-| [outputs/](outputs/) | Every review and merge output (`review.json`); `inputs.txt` names a merge's two inputs; `usage.tsv` has tokens and time per run |
-| [grading/](grading/) | Blinded outputs, grades, grader prompt, spot-check sample, unplanted issues and their verdicts |
-| [scripts/](scripts/) | `blind.py`, `make_syn.py` (builds a merge run folder), `analyse.py` (all numbers above) |
+| [outputs/](outputs/) | Opus: every review and merge output (`review.json`); `inputs.txt` names a merge's two inputs; `usage.tsv` has tokens and time per run |
+| [outputs-sonnet-low/](outputs-sonnet-low/) | The same for the Sonnet repeat |
+| [grading/](grading/) | Opus: blinded outputs, grades, grader prompt, spot-check sample, unplanted issues and their verdicts |
+| [grading-sonnet-low/](grading-sonnet-low/) | The same for the Sonnet repeat (blind map: `key/blind-map-sonnet-low.json`) |
+| [scripts/](scripts/) | `make_runs.py` (builds the 18 single-pass run folders), `make_syn.py` (builds a merge run folder), `blind.py`, `analyse.py` (all numbers above) |
 
 ## 7. How to re-run
 

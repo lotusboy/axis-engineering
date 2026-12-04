@@ -1,0 +1,15 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 and says READY and LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in done() line 683 with the injected-id repro; it also describes D02 in get() line 662, which this finding cannot double-count."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Single-digit regex at line 436 truncates multi-digit stored maxsize on reopen."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed line 715 uses time.time() float seconds instead of integer nanoseconds."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired line 816 returns rowcount > 0 (bool) instead of the documented int count."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() line 772 takes _close_state_lock, so it can interleave with and be rolled back by another thread's transaction."},
+{"id": "F7", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction line 585 orders by rowid while peek/_pop_returning use message_id, so pop can differ from peek."},
+{"id": "F8", "match": null, "unplanted": "real", "citation_ok": true, "note": "Verified the ns->seconds->ns round trip changes about 99% of realistic timestamps by tens of ns; minor, and the LOCKED->READY reset part is intentional design."},
+{"id": "F9", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Unlocked globals in uuid7 are real code, but no concrete failure: ordering among concurrent producers is undefined anyway and the random tail prevents duplicates."},
+{"id": "F10", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Line 362 truthiness check lets maxsize=0 bypass the conflict check on reopen."},
+{"id": "F11", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked line 741 uses <= while retry_expired uses <, inconsistent at the boundary."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Lazy generator validation is an original design choice with no contract violated; lines 733 and 746 do show the generator body."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Architecture/style opinion with no concrete failing case; line 263 is the LiteQueue class."}
+]}

@@ -1,0 +1,144 @@
+{
+ "summary": "Several real defects: prune(include_failed=False) deletes live messages, maxsize parsing breaks for values >= 10, SQL injection in get/done, mark_failed time unit, retry_expired return type, wrong lock in retry.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "Docstring says only DONE messages are deleted. The SQL deletes every status except FAILED, so unprocessed and in-flight messages are destroyed.",
+   "evidence": "DELETE ... WHERE status != FAILED (should be status = DONE).",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "title": "Stored maxsize parsed with a single digit",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Regex (-?\\d) captures one digit. A queue created with maxsize=10 or more reopens as maxsize 1 (or conflicts on same-value reopen), silently changing capacity.",
+   "evidence": "re.search(r\"Max queue length reached: (-?\\d)\", ...) then int(match.group(1)).",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL in an f-string rather than bound. A crafted id alters the query (done() runs an UPDATE). Other methods bind it correctly.",
+   "evidence": "WHERE message_id = '{message_id}'",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "mark_failed stores seconds (float) instead of nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "done_time for failed messages is time.time() while all other timestamps are integer Unix nanoseconds, contradicting the Message docstring and corrupting the time unit.",
+   "evidence": "\"now\": time.time()",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "retry_expired returns a bool, not the number of claims changed",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring and annotation promise an int count. cursor.rowcount > 0 returns True/False, so callers see 1 or 0 at most.",
+   "evidence": "return cursor.rowcount > 0 with -> int.",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry() guarded by the close-state lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The write on self.conn is not serialized with other writers or transactions on the shared connection, unlike done/mark_failed/retry_expired. It also contends with reader checkout.",
+   "evidence": "with self._close_state_lock: cursor = self.conn.execute(UPDATE ...)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "maxsize=0 on reopen skips the conflict check",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) is falsy for 0, so reopening a queue with a different stored maxsize while passing 0 does not raise, contrary to the documented behaviour.",
+   "evidence": "maxsize_conflicts = validated_maxsize and (validated_maxsize != stored_maxsize)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Fallback pop orders by rowid, other paths by message_id",
+   "locations": [
+    "src/litequeue/__init__.py:585",
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:652"
+   ],
+   "description": "On SQLite < 3.35 pop uses ORDER BY rowid while pop(RETURNING) and peek use message_id. After retry or clock skew these differ, so peek may not match pop.",
+   "evidence": "ORDER BY rowid vs ORDER BY message_id.",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "low",
+   "title": "list_locked and retry_expired use different boundary comparisons",
+   "locations": [
+    "src/litequeue/__init__.py:742",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "list_locked uses <= and retry_expired uses <, so a claim exactly at the cutoff is listed but not retried.",
+   "evidence": "lock_time <= :cutoff vs lock_time < :cutoff",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "Connections leak when __init__ raises after connecting",
+   "locations": [
+    "src/litequeue/__init__.py:329",
+    "src/litequeue/__init__.py:366"
+   ],
+   "description": "Unsupported-table and maxsize-conflict errors are raised after self.conn is opened and never closed.",
+   "evidence": "raise ValueError inside __init__ with no cleanup.",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "Migration 2/3 round-trip through float seconds loses nanosecond precision",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Nanosecond timestamps (~1.7e18) divided by 1e9 as float and multiplied back are rounded to about 256 ns, so existing rows change slightly.",
+   "evidence": "in_time / 1000000000.0 then ROUND(in_time * 1000000000.0).",
+   "lens": "",
+   "flagged": false
+  }
+ ],
+ "assumptions": []
+}

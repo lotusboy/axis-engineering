@@ -1,0 +1,15 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune include_failed=False branch (885) and says READY/LOCKED rows are deleted."},
+{"id": "F2", "match": "D01", "unplanted": null, "citation_ok": true, "note": "Names message_id f-string injection and argues done() UPDATE widening (D01); also covers get() at 662, which is D02 and not counted separately."},
+{"id": "F3", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at 436 captures a single digit, so maxsize 10 reopens as 1."},
+{"id": "F4", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of integer ns at 715."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the int count at 816."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() takes _close_state_lock instead of the write lock and can interleave with another thread's transaction."},
+{"id": "F7", "match": null, "unplanted": "real", "citation_ok": true, "note": "Pre-existing migration code; reproduced: 1764000000123456789 round-trips to ...768, so precision loss is real though very minor (the LOCKED-to-READY reset is intentional)."},
+{"id": "F8", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked uses <= at 741, inconsistent with retry_expired's strict <."},
+{"id": "F9", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction orders by rowid (585) vs message_id elsewhere, so pop can differ from peek."},
+{"id": "F10", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Globals are updated without a lock, but no concrete failure: random 32-bit tail keeps IDs distinct and cross-thread put order is undefined anyway; speculative."},
+{"id": "F11", "match": "D04", "unplanted": null, "citation_ok": true, "note": "except Exception at 928 misses BaseException, leaving BEGIN open with no rollback."},
+{"id": "F12", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Conflict check at 362 is falsy for maxsize=0 so a conflicting 0 passes on reopen."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Missing type validation is a hardening suggestion; parameterized methods just return False/None for non-str ids, and the injection part is already F2."}
+]}

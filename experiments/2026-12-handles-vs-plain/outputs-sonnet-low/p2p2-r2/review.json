@@ -1,0 +1,158 @@
+{
+ "summary": "Not ready to ship: one SQL injection (get/done), a maxsize parsing bug for values >=10, a wrong-unit mark_failed timestamp, and a wrongly locked retry().",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string. A crafted id such as \"x' OR '1'='1\" matches rows (get) or can mark any locked message with the claim done (done). Other methods use bound parameters.",
+   "evidence": "Reproduced: q.get(\"x' OR '1'='1\") returned the first message. Lines 662 and 683 use '{message_id}'.",
+   "lens": "Go to the source",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "title": "Stored maxsize parsed with single-digit regex; reopening a queue with maxsize >= 10 reads the wrong value",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Regex (-?\\d) captures only the first digit. A queue created with maxsize=25 reopens with self.maxsize=2, so full() reports full early, and reopening with maxsize=25 raises a spurious conflict (25 != 2). The trigger still enforces 25.",
+   "evidence": "Reproduced: LiteQueue(p,maxsize=25).maxsize -> 25; LiteQueue(p).maxsize -> 2.",
+   "lens": "Go to the source",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores done_time as float seconds, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Uses time.time() while every other timestamp is integer ns (Message docstring promises ns). Failed messages get a wrong-unit timestamp.",
+   "evidence": "Reproduced: done_time 1796405474.62 after mark_failed.",
+   "lens": "Go to the source",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "retry() takes _close_state_lock instead of the write lock, and uses no write serialization",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "Write on the shared connection is not serialized with other writers or transactions. It can interleave with another thread's open transaction on self.conn, and contends with the reader checkout that holds the close-state lock while blocked on the pool.",
+   "evidence": "Other writers use _write_connection_lock (lines 677, 704, 803); retry uses _close_state_lock.",
+   "lens": "Go to the source",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "medium",
+   "title": "retry_expired returns a bool, documented as a count",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring says the return is the number of claims changed; code returns cursor.rowcount > 0.",
+   "evidence": "Reproduced: retry_expired(0) returned True, not the count. Return annotation is int.",
+   "lens": "Go to the source",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "Inconsistent expiry comparison between list_locked (<=) and retry_expired (<)",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+   "evidence": "Line 741 'lock_time <= :cutoff' vs line 811 'lock_time < :cutoff'.",
+   "lens": "Go to the source",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "Maxsize conflict check skips maxsize=0; ordering of pop differs by SQLite version",
+   "locations": [
+    "src/litequeue/__init__.py:362",
+    "src/litequeue/__init__.py:586"
+   ],
+   "description": "'validated_maxsize and ...' is falsy for 0, so reopening a queue stored with maxsize 5 with maxsize=0 is silently accepted. Separately _pop_transaction orders by rowid while _pop_returning orders by message_id, so delivery order differs by SQLite version.",
+   "evidence": "Line 362 truthiness test; line 586 ORDER BY rowid vs line 567 ORDER BY message_id.",
+   "lens": "Go to the source",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Read/write paths not guarded: writes that fail outside transaction or on closed queue are unchecked; no failure handling in mutators",
+   "locations": [
+    "src/litequeue/__init__.py:677",
+    "src/litequeue/__init__.py:495"
+   ],
+   "description": "done/mark_failed/put on a closed queue fail with raw sqlite errors, and transaction() leaves a stale BEGIN if BEGIN succeeds but _transaction_owner assignment is interrupted. INFERENCE: not run.",
+   "evidence": "Closed check exists only in _read_connection (line 632). INFERENCE.",
+   "lens": "Deliberately inject failures",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "Migration 2/3 convert timestamps through float division, losing nanosecond precision",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Dividing ns by 1e9 as REAL then multiplying back loses low digits (doubles hold ~16 digits; ns epoch values have 19). Migrated timestamps change by hundreds of ns. Also the status=1 reset in migration 2 leaves claim_id 0 for formerly locked rows.",
+   "evidence": "Lines 46 and 74. INFERENCE from float precision; not run.",
+   "lens": "Go to the source",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "Mistake-proofing: raw message_id not validated/typed in get/done/retry/mark_failed",
+   "locations": [
+    "src/litequeue/__init__.py:657",
+    "src/litequeue/__init__.py:667"
+   ],
+   "description": "claim_id is validated but message_id is not, which let the injection in. A single _validate_message_id plus parameter binding would make the error class impossible.",
+   "evidence": "No message_id validator exists next to _validate_claim_id (line 177).",
+   "lens": "Mistake-proof it",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Tests pass on the shipped code",
+   "status": "unknown",
+   "evidence": "not run"
+  },
+  {
+   "statement": "Idempotency lookup+insert is atomic",
+   "status": "verified",
+   "evidence": "put() uses IMMEDIATE transaction, line 495/911"
+  },
+  {
+   "statement": "Stored maxsize round-trips",
+   "status": "verified",
+   "evidence": "false for >=10; reproduced"
+  },
+  {
+   "statement": "Comments in code (e.g. 'second line of defense', cached-statements bug) are accurate",
+   "status": "unknown",
+   "evidence": "author comments only"
+  },
+  {
+   "statement": "SQLite >= 3.35 so RETURNING path is the one used",
+   "status": "unknown",
+   "evidence": "only checked behaviour on this interpreter's path"
+  }
+ ]
+}

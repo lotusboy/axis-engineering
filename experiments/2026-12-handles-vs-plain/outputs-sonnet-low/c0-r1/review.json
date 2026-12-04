@@ -1,0 +1,129 @@
+{
+ "summary": "Library has several real defects: prune can delete live messages, SQL injection in get/done, wrong timestamp unit in mark_failed, wrong return value in retry_expired, and a broken maxsize parser.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "The else branch deletes every row whose status != FAILED, which includes READY, LOCKED and DONE rows. The docstring says only DONE should be deleted. Pending work is lost.",
+   "evidence": "DELETE ... WHERE status != FAILED",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection through message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string instead of a bound parameter. A crafted id alters the query, and done() can mark other rows done.",
+   "evidence": "WHERE message_id = '{message_id}'",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores float seconds in done_time, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "The Message contract and migration 3 say timestamps are integer Unix nanoseconds. time.time() gives float seconds, so failed messages carry a wrong unit and type.",
+   "evidence": "\"now\": time.time()",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "retry_expired returns a bool, not the number of claims changed",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring and annotation say int count. It returns cursor.rowcount > 0, so callers always get 0 or 1 (True/False).",
+   "evidence": "return cursor.rowcount > 0",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "Stored maxsize parsed with a single digit regex",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "The regex (-?\\d) captures one digit. A stored maxsize of 10 or more reads back as its first digit (e.g. 100 -> 1). Reopening with the same value then raises a false conflict, or the queue silently gets the wrong limit.",
+   "evidence": "re.search(r\"Max queue length reached: (-?\\d)\", trigger_sql)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry() uses the close-state lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The write runs on the shared connection under _close_state_lock, not _write_connection_lock. It is not serialized with other writers or explicit transactions, and it can run inside another thread's transaction.",
+   "evidence": "with self._close_state_lock: cursor = self.conn.execute(UPDATE ...",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "Reopening with maxsize=0 skips the conflict check",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) is falsy for 0, so a conflicting maxsize=0 is silently accepted even though the docstring says conflicting values raise ValueError.",
+   "evidence": "maxsize_conflicts = validated_maxsize and (validated_maxsize != stored_maxsize)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Fallback pop orders by rowid, main pop and peek order by message_id",
+   "locations": [
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "_pop_returning and peek order by message_id; _pop_transaction orders by rowid. On SQLite < 3.35 delivery order can differ from peek and from the other path.",
+   "evidence": "ORDER BY rowid vs ORDER BY message_id (lines 566, 652)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "low",
+   "title": "Expiry comparison differs between list_locked and retry_expired",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "811"
+   ],
+   "description": "list_locked uses lock_time <= cutoff; retry_expired uses lock_time < cutoff. A claim exactly at the cutoff is listed as expired but not retried.",
+   "evidence": "lock_time <= :cutoff_nanoseconds vs lock_time < :cutoff_nanoseconds",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "Constructor leaks connections if setup fails",
+   "locations": [
+    "src/litequeue/__init__.py:317",
+    "357"
+   ],
+   "description": "self.conn is opened before validation and migrations. A ValueError from the table check, maxsize conflict or migration leaves it open, and the pool is never closed.",
+   "evidence": "raise ValueError inside __init__ after sqlite3.connect",
+   "lens": "",
+   "flagged": false
+  }
+ ],
+ "assumptions": []
+}

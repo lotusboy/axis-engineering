@@ -1,0 +1,16 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune(include_failed=False) at line 885 uses status != FAILED and deletes READY/LOCKED rows."},
+{"id": "F2", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex (-?\\d) at line 436 captures one digit, so a multi-digit maxsize is truncated on reopen."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of integer nanoseconds for done_time (line 715)."},
+{"id": "F4", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Argues most directly (reproduced) for injection in get() at line 662; it also describes the done() injection at line 683 (D01), which cannot be counted twice."},
+{"id": "F5", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the documented int count (line 816)."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() takes _close_state_lock instead of _write_connection_lock and can interleave with another thread's transaction (line 772)."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "Truthiness check at line 362 lets maxsize=0 bypass the reopen conflict check."},
+{"id": "F8", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The float round-trip precision loss is real but is documented intended behaviour in docs/message_claim_ids.md, not a defect."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "uuid7 reads and writes module globals without a lock while put() calls it before taking the write lock, so a thread preempted mid-call can write back stale counter state and later issue an id that sorts before an already-inserted message; minor, narrow race."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked uses <= at line 741 while retry_expired uses <; it also mentions _pop_transaction ordering by rowid at line 585 (D06), but the argument is primarily the boundary mismatch."},
+{"id": "F11", "match": "D04", "unplanted": null, "citation_ok": true, "note": "except Exception at line 928 skips rollback for KeyboardInterrupt, leaving the transaction open."},
+{"id": "F12", "match": null, "unplanted": "real", "citation_ok": true, "note": "__init__ opens self.conn at line 318 and can raise ValueError (unsupported tables, maxsize conflict) with no close; the connection stays open until the object is collected. Minor."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Giving claim_id=1 only to FAILED rows is documented intent (lets retry() recover failed messages); DONE rows need no claim."},
+{"id": "F14", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design opinion, not a defect; line 263 is the LiteQueue class definition."}
+]}

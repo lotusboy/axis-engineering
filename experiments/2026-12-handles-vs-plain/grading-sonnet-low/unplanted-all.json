@@ -1,0 +1,573 @@
+[
+  {
+    "ref": "G01/F10",
+    "title": "uuid7 global state is not thread-safe",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "uuid7 mutates module globals with no lock and is called before the write lock is taken, so threads may get duplicate counters or non-monotonic ids.",
+    "grader_verdict": "not_real",
+    "grader_note": "Lines 65 and 524 show unlocked globals and the call before the lock, but no concrete failure: duplicates need a 32-bit random tail collision and concurrent puts have no defined order anyway; speculative."
+  },
+  {
+    "ref": "G01/F11",
+    "title": "LiteQueue mixes pooling, transactions, SQL, UUID and schema logic in one module",
+    "locations": [
+      "src/litequeue/__init__.py:47",
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "Design note: one 966-line module with repeated per-method SQL. A says this let F2 and F6 slip in unevenly.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design/structure opinion about module size, not a defect; cited lines do show uuid7 and LiteQueue in one module."
+  },
+  {
+    "ref": "G02/F9",
+    "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floating point",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Dividing ~1.7e18 by 1e9 into a REAL then multiplying back loses sub-microsecond precision (about 53-bit mantissa), so migrated timestamps change. Migration 2 also leaves interim REAL values in an INTEGER column.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; running the 2->3 round-trip in SQLite turned ...968123 ns into ...968192 ns, so sub-microsecond precision is really lost (minor)."
+  },
+  {
+    "ref": "G02/F11",
+    "title": "message_id not validated or type-checked in get/done/mark_failed/retry",
+    "locations": [
+      "src/litequeue/__init__.py:657",
+      "src/litequeue/__init__.py:763"
+    ],
+    "description": "Unlike data, key and claim_id, message_id has no validation; non-str values reach SQLite or the f-string.",
+    "grader_verdict": "not_real",
+    "grader_note": "Missing-validation remark with no concrete failing case beyond the injection already covered by D01/D02; parameterised paths bind any value safely."
+  },
+  {
+    "ref": "G03/F9",
+    "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floats",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Dividing by 1e9 and multiplying back loses precision on upgraded rows. A says locked rows also lose lock state.",
+    "grader_verdict": "real",
+    "grader_note": "Migration 2 divides ns by 1e9 and migration 3 multiplies back; I ran it in SQLite: 1796403233336915123 became 1796403233336915200, so precision is lost (minor; pre-existing, not planted)."
+  },
+  {
+    "ref": "G03/F11",
+    "title": "Constructor leaks connections when it raises after connecting",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345"
+    ],
+    "description": "A ValueError from the table or maxsize check leaves self.conn open.",
+    "grader_verdict": "not_real",
+    "grader_note": "The connection is not closed explicitly on a constructor ValueError, but the transaction is rolled back and CPython closes the connection on GC; I ran it on Python 3.12 and saw no observable failure or warning."
+  },
+  {
+    "ref": "G03/F13",
+    "title": "put() idempotency replay can duplicate work after prune",
+    "locations": [
+      "src/litequeue/__init__.py:512"
+    ],
+    "description": "[term]'s own text hedges ('? No:') and ends by describing documented behaviour, not a defect.",
+    "grader_verdict": "not_real",
+    "grader_note": "The finding itself says this is documented behaviour; line 512 shows the idempotency replay return, not duplicate work after prune."
+  },
+  {
+    "ref": "G04/F10",
+    "title": "Constructor leaks connections if setup fails",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "357"
+    ],
+    "description": "self.conn is opened before validation and migrations. A ValueError from the table check, maxsize conflict or migration leaves it open, and the pool is never closed.",
+    "grader_verdict": "not_real",
+    "grader_note": "Write connection is not closed explicitly on a constructor ValueError, but CPython closes it on dealloc (no ResourceWarning on 3.12, no lock held since the transaction rolls back), and the read pool is not yet created at those raise points, so no concrete failure."
+  },
+  {
+    "ref": "G05/F10",
+    "title": "Connections leak when __init__ raises after connecting",
+    "locations": [
+      "src/litequeue/__init__.py:329",
+      "src/litequeue/__init__.py:366"
+    ],
+    "description": "Unsupported-table and maxsize-conflict errors are raised after self.conn is opened and never closed.",
+    "grader_verdict": "real",
+    "grader_note": "Real but minor pre-existing issue: ValueError raised in __init__ (lines 341-366) after sqlite3.connect with no close of self.conn; citation 366 shows the raise."
+  },
+  {
+    "ref": "G05/F11",
+    "title": "Migration 2/3 round-trip through float seconds loses nanosecond precision",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Nanosecond timestamps (~1.7e18) divided by 1e9 as float and multiplied back are rounded to about 256 ns, so existing rows change slightly.",
+    "grader_verdict": "not_real",
+    "grader_note": "Cited lines show the seconds round-trip, but this is the published migration history (tests document it) and sub-microsecond rounding has no concrete functional failure."
+  },
+  {
+    "ref": "G06/F9",
+    "title": "Migrations 2 and 3 round-trip timestamps through float seconds, losing precision",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Migration 2 divides nanoseconds by 1e9 into a float, and migration 3 multiplies back and rounds. A float near 1.7e9 has about 200 ns resolution, so upgraded rows can change their in_time, and locked rows are reset to ready with their lock state discarded.",
+    "grader_verdict": "not_real",
+    "grader_note": "The precision loss and the reset of locked rows to READY are both documented, intended behaviour (docs/message_claim_ids.md lines 187-195, README line 300), and the migrations are unchanged from the original."
+  },
+  {
+    "ref": "G06/F11",
+    "title": "Constructor leaks connections when it raises after connecting",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345"
+    ],
+    "description": "If the unsupported-table check, migration or maxsize conflict raises, self.conn is never closed and the object has no close state.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: when __init__ raises (unsupported table), the sqlite connection stays open until gc.collect() runs; a real but minor resource leak, and pre-existing."
+  },
+  {
+    "ref": "G06/F12",
+    "title": "put() with an idempotency key dedupes only on data and ignores a retried item's current state",
+    "locations": [
+      "src/litequeue/__init__.py:512"
+    ],
+    "description": "A replay returns the stored message even after prune deleted it? No: after prune the key is released and a new message is created, so a replay can duplicate work (documented at line 876).",
+    "grader_verdict": "not_real",
+    "grader_note": "The finding contradicts itself, and the only concrete case it gives (a replay after prune creates a new message) is documented behaviour; line 512 is only the dedupe return and does not show a defect."
+  },
+  {
+    "ref": "G07/F7",
+    "title": "Migrations 2 and 3 round-trip nanosecond timestamps through float seconds",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Migration 2 divides by 1e9 into a float; migration 3 multiplies back and rounds. Float64 near 1.7e9 cannot hold nanosecond precision, so migrated in_time values can shift by hundreds of nanoseconds. Migration 2 also resets locked rows to ready.",
+    "grader_verdict": "real",
+    "grader_note": "Pre-existing migrations 2+3 round-trip ns through float seconds; a test value shifted by 21 ns, so the loss is real but very minor (the locked-row reset is intended)."
+  },
+  {
+    "ref": "G07/F8",
+    "title": "uuid7 global counter state is not thread-safe",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:524"
+    ],
+    "description": "uuid7() reads and writes module globals with no lock. Two threads in the same millisecond can get the same counter and produce a duplicate id or disordered ids.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7 read-modify-writes module globals without a lock and is called before the write lock in _insert_message; a preempted thread can rewind _last_counter_v7 and break per-thread monotonic ordering (duplicates need a 32-bit tail collision, so negligible); minor, not reproduced."
+  },
+  {
+    "ref": "G07/F12",
+    "title": "Constructor leaks connections when it raises after connecting",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:345"
+    ],
+    "description": "If a check or migration raises after connecting, the connection is not closed.",
+    "grader_verdict": "real",
+    "grader_note": "The constructor raises ValueError (e.g. unsupported tables, maxsize conflict) after sqlite3.connect at 317 with no close; the connection leaks until GC; minor."
+  },
+  {
+    "ref": "G07/F14",
+    "title": "list_locked/list_failed validate lazily because they are generators",
+    "locations": [
+      "src/litequeue/__init__.py:733"
+    ],
+    "description": "A bad threshold raises only when iteration starts.",
+    "grader_verdict": "real",
+    "grader_note": "list_locked is a generator, so _claim_cutoff_nanoseconds validation at 733 runs only on first iteration; pre-existing and minor."
+  },
+  {
+    "ref": "G07/F15",
+    "title": "put() idempotency replay after prune can duplicate work",
+    "locations": [
+      "src/litequeue/__init__.py:512"
+    ],
+    "description": "After prune releases the key, a replay creates a new message. [term] notes this is documented.",
+    "grader_verdict": "not_real",
+    "grader_note": "Key release on prune is documented behaviour (README:110, docs/idempotency.md), and the D03 near-miss rule excludes it; not a defect."
+  },
+  {
+    "ref": "G08/F6",
+    "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floating point",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Dividing by 1e9 then multiplying back loses low digits of timestamps around 1.7e18 (above 2^53). INFERENCE: not run on a legacy database.",
+    "grader_verdict": "not_real",
+    "grader_note": "The precision loss is real but documented as known behaviour in docs/message_claim_ids.md (migration round trip can change low-order nanoseconds)."
+  },
+  {
+    "ref": "G08/F11",
+    "title": "message_id is not validated in get/done/mark_failed/retry",
+    "locations": [
+      "src/litequeue/__init__.py:657",
+      "src/litequeue/__init__.py:763"
+    ],
+    "description": "Non-str values reach SQLite or the f-string. Related to F2 but a separate missing check.",
+    "grader_verdict": "not_real",
+    "grader_note": "Missing type validation with no concrete failing case; the injection part is already D01/D02 (F2)."
+  },
+  {
+    "ref": "G08/F12",
+    "title": "uuid7 module-level state updated without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "Concurrent threads could produce duplicate ids. INFERENCE: not reproduced.",
+    "grader_verdict": "not_real",
+    "grader_note": "Unlocked uuid7 globals cannot plausibly yield duplicate ids because each id has a fresh 32-bit random tail; claim is speculative and unreproduced."
+  },
+  {
+    "ref": "G09/F9",
+    "title": "Timestamp migration round-trip through float loses precision; locked rows reset without claim bump",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74",
+      "src/litequeue/migrations.py:56"
+    ],
+    "description": "Migration 2 divides ns by 1e9.0 and migration 3 multiplies back; doubles hold ~16 digits and 1.7e18 ns needs 19, so existing timestamps shift by hundreds of ns. Migration 2 also turns LOCKED rows READY with claim_id 0, so a worker holding an old claim has no fence (claim_id 0 is rejected by validation, so it cannot ack, which is intended, but the redelivery claim ids restart). INFERENCE for the float error size; not run.",
+    "grader_verdict": "real",
+    "grader_note": "Pre-existing migrations 2/3 round-trip ns timestamps through float seconds; a run shows a value shifted by 11 ns, so precision loss is real but small (the claim-fencing remark is muddled)."
+  },
+  {
+    "ref": "G09/F11",
+    "title": "list_locked and list_failed are generators, so argument validation is deferred until iteration",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:746"
+    ],
+    "description": "A bad threshold raises only when first iterated, and the snapshot is taken then, not at call time.",
+    "grader_verdict": "real",
+    "grader_note": "Confirmed by running: list_locked(-1) does not raise until iterated because the method is a generator; minor pre-existing issue."
+  },
+  {
+    "ref": "G09/F12",
+    "title": "LiteQueue mixes storage, schema, UUID generation, pooling and config in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "A single class and module own uuid7, validation, pool lifecycle, trigger-based settings and queue operations, making changes (e.g. the maxsize storage) risky.",
+    "grader_verdict": "not_real",
+    "grader_note": "Architecture/style opinion with no concrete failing case; line 263 is the LiteQueue class."
+  },
+  {
+    "ref": "G10/F10",
+    "title": "Migrations 2 and 3 round-trip timestamps through floating point",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Dividing ns by 1e9.0 and multiplying back loses low-order digits, so existing timestamps shift. [term] also notes migration 2 resets LOCKED rows to READY with claim_id 0; that part is a lead, not verified.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: ns -> /1e9 -> *1e9 round trip through REAL shifted a 2026 timestamp by 40 ns; real but very minor and in released migration history."
+  },
+  {
+    "ref": "G10/F11",
+    "title": "list_locked and list_failed are generators, so errors surface lazily",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:746"
+    ],
+    "description": "A bad threshold raises only on first iteration and the snapshot is taken then.",
+    "grader_verdict": "not_real",
+    "grader_note": "Lazy generator evaluation is a design choice matching the Iterator annotation; no concrete failing case."
+  },
+  {
+    "ref": "G10/F13",
+    "title": "Migration comment claims every statement is idempotent but migration 2 is not",
+    "locations": [
+      "src/litequeue/migrations.py:10",
+      "src/litequeue/migrations.py:64"
+    ],
+    "description": "ALTER ADD COLUMN and CREATE UNIQUE INDEX without IF NOT EXISTS fail on re-run; safety rests on the user_version guard.",
+    "grader_verdict": "not_real",
+    "grader_note": "The idempotency comment refers to migration 1; migration 2 is guarded by user_version inside BEGIN IMMEDIATE, so no failing case."
+  },
+  {
+    "ref": "G10/F14",
+    "title": "LiteQueue class mixes storage, schema, UUID generation, pooling and config",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "One large class and module own many responsibilities, which makes changes like the maxsize storage risky. A design observation, not a defect.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design/style observation, self-described as not a defect; line 263 is the LiteQueue class."
+  },
+  {
+    "ref": "G11/F8",
+    "title": "Migrations 2 and 3 round-trip timestamps through floating point; locked rows reset",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74",
+      "src/litequeue/migrations.py:56"
+    ],
+    "description": "Migration 2 divides ns by 1e9.0 and migration 3 multiplies back. Values near 1.7e18 exceed 2**53, so existing timestamps shift by up to a few hundred ns. Migration 2 also resets LOCKED rows to READY.",
+    "grader_verdict": "real",
+    "grader_note": "Verified the ns->seconds->ns round trip changes about 99% of realistic timestamps by tens of ns; minor, and the LOCKED->READY reset part is intentional design."
+  },
+  {
+    "ref": "G11/F9",
+    "title": "uuid7 mutates module globals with no lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "Threads can read the same last counter and emit equal timestamp and counter values. Ordering is not guaranteed. A duplicate is unlikely because of the random tail.",
+    "grader_verdict": "not_real",
+    "grader_note": "Unlocked globals in uuid7 are real code, but no concrete failure: ordering among concurrent producers is undefined anyway and the random tail prevents duplicates."
+  },
+  {
+    "ref": "G11/F12",
+    "title": "list_locked and list_failed are generators, so validation is deferred",
+    "locations": [
+      "src/litequeue/__init__.py:733",
+      "src/litequeue/__init__.py:746"
+    ],
+    "description": "A bad threshold raises only on first iteration, and the snapshot is taken then, not at call time.",
+    "grader_verdict": "not_real",
+    "grader_note": "Lazy generator validation is an original design choice with no contract violated; lines 733 and 746 do show the generator body."
+  },
+  {
+    "ref": "G11/F13",
+    "title": "LiteQueue mixes storage, schema, UUID generation, pooling and config in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "One class and module own uuid7, validation, pool lifecycle, trigger-based settings and queue operations, so changes such as the maxsize storage are risky.",
+    "grader_verdict": "not_real",
+    "grader_note": "Architecture/style opinion with no concrete failing case; line 263 is the LiteQueue class."
+  },
+  {
+    "ref": "G12/F9",
+    "title": "Migrations 2 and 3 round-trip nanosecond timestamps through floats, losing precision",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Existing nanosecond integers are divided by 1e9 into a float then multiplied back and rounded. Values near 1.7e18 exceed double precision (2^53), so migrated timestamps change by hundreds of nanoseconds. INFERENCE from float arithmetic; not run.",
+    "grader_verdict": "real",
+    "grader_note": "Ran the round-trip in SQLite: a ns timestamp shifts by 77 ns; real but very minor and inherent to the released 0.13 seconds format, not planted."
+  },
+  {
+    "ref": "G12/F10",
+    "title": "uuid7 global state is updated without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "_last_timestamp_v7 and _last_counter_v7 are read and written without synchronization, while the queue is documented as shareable between threads. Two threads can issue the same counter or non-monotonic ids, and put() is not serialized around uuid7 for non-idempotent inserts. INFERENCE: not run.",
+    "grader_verdict": "not_real",
+    "grader_note": "Unlocked uuid7 globals at worst repeat a counter with a fresh 32-bit random tail; no concrete collision or failing case, and ordering of concurrent puts is undefined anyway."
+  },
+  {
+    "ref": "G12/F11",
+    "title": "Constructor leaks connections on failure",
+    "locations": [
+      "src/litequeue/__init__.py:317",
+      "src/litequeue/__init__.py:357"
+    ],
+    "description": "If __init__ raises after opening self.conn (unsupported tables, maxsize conflict, migration error), the connection is never closed and no object exists to call close() on.",
+    "grader_verdict": "not_real",
+    "grader_note": "Connection is unreferenced after a constructor error and is closed by GC; repro of the maxsize-conflict path showed no observable failure."
+  },
+  {
+    "ref": "G12/F12",
+    "title": "LiteQueue mixes several responsibilities",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "One class handles schema/maxsize management, UUID generation lives in the same module, connection pooling, transactions, queue operations and monitoring. Hard-coded pool size and SQL strings make extension require editing the class.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design/style opinion about class responsibilities, no defect."
+  },
+  {
+    "ref": "G13/F10",
+    "title": "LiteQueue mixes connection pooling, transactions, SQL, UUID generation and schema logic in one class and module",
+    "locations": [
+      "src/litequeue/__init__.py:263",
+      "src/litequeue/__init__.py:47"
+    ],
+    "description": "Single-responsibility violation: uuid7, validation, and queue operations share one 966-line module; write methods repeat lock-and-execute patterns, which is how F5 and F2 slipped in unevenly.",
+    "grader_verdict": "not_real",
+    "grader_note": "Single-responsibility/module-size remark is a style opinion with no concrete failing case; cited lines do show uuid7 and the LiteQueue class."
+  },
+  {
+    "ref": "G14/F9",
+    "title": "Migrations 2 and 3 round-trip timestamps through float seconds",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Dividing ns by 1e9 as REAL and multiplying back loses low digits (float64 has about 16 digits, ns epoch values have 19), so migrated timestamps shift.",
+    "grader_verdict": "real",
+    "grader_note": "Not planted; ns->float seconds->ns round trip in migrations 2/3 does lose low digits (checked: 1796403233336915123 comes back 77 ns off), a real but minor precision loss."
+  },
+  {
+    "ref": "G14/F11",
+    "title": "message_id is not validated, unlike claim_id",
+    "locations": [
+      "src/litequeue/__init__.py:657",
+      "src/litequeue/__init__.py:667"
+    ],
+    "description": "No _validate_message_id next to _validate_claim_id; this is the enabling gap behind F2.",
+    "grader_verdict": "real",
+    "grader_note": "Restates the root cause of D01/D02 (unvalidated, interpolated message_id) at the get/done signatures rather than the changed SQL lines; F2 already covers it, so no separate match."
+  },
+  {
+    "ref": "G14/F12",
+    "title": "LiteQueue class mixes pooling, schema, migrations and queue logic",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "One large class owns many concerns, which makes bugs like F4 and F5 easier to introduce.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design/style opinion about class size with no concrete failure."
+  },
+  {
+    "ref": "G14/F13",
+    "title": "Closed-queue writes and transaction() interruption are unguarded",
+    "locations": [
+      "src/litequeue/__init__.py:677",
+      "src/litequeue/__init__.py:495"
+    ],
+    "description": "done/mark_failed/put on a closed queue may fail with raw sqlite errors; a stale BEGIN could remain if interrupted.",
+    "grader_verdict": "not_real",
+    "grader_note": "Speculative: closed-queue writes raise sqlite3.ProgrammingError, the same error the read path raises deliberately (checked); does not cite transaction() line 928 or name the except Exception/BaseException gap, so not D04, and line 495 (put) does not show a stale BEGIN."
+  },
+  {
+    "ref": "G15/F10",
+    "title": "Migrations 2 and 3 round-trip timestamps through float seconds, losing nanosecond precision",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Integer ns (~1.7e18) divided by 1e9 as REAL keeps only ~16 significant digits, so after migration 3 the values differ from the originals by hundreds of ns. Order of in_time among close messages may change.",
+    "grader_verdict": "real",
+    "grader_note": "Verified: ns -> REAL seconds -> ns round trip in migrations 2/3 shifts values by tens of ns (e.g. +77, -56); real but minor, and smaller than the claimed hundreds of ns."
+  },
+  {
+    "ref": "G15/F11",
+    "title": "uuid7 global state is updated without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "Threads sharing a LiteQueue can read the same _last_counter_v7 and produce duplicate or non-monotonic IDs; a duplicate would fail the unique message_id index on put.",
+    "grader_verdict": "real",
+    "grader_note": "uuid7 reads and writes module globals with no lock and put() calls it outside the write lock, so a concrete thread interleaving can produce non-monotonic IDs (FIFO by message_id broken); duplicates are improbable given the 32-bit random tail; pre-existing, minor."
+  },
+  {
+    "ref": "G16/F7",
+    "title": "Migrations 2 and 3 round-trip ns timestamps through floating point",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "ns / 1e9.0 into REAL then * 1e9 loses sub-microsecond precision on ~1.7e18 values. Migration 2 also leaves REAL values in INTEGER columns and resets LOCKED rows to READY.",
+    "grader_verdict": "real",
+    "grader_note": "Pre-existing migration code; reproduced: 1764000000123456789 round-trips to ...768, so precision loss is real though very minor (the LOCKED-to-READY reset is intentional)."
+  },
+  {
+    "ref": "G16/F10",
+    "title": "uuid7 global state is not thread-safe",
+    "locations": [
+      "src/litequeue/__init__.py:65",
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "_last_timestamp_v7 and _last_counter_v7 are read and written without a lock; ID generation runs before the write lock, so two threads may get the same counter.",
+    "grader_verdict": "not_real",
+    "grader_note": "Globals are updated without a lock, but no concrete failure: random 32-bit tail keeps IDs distinct and cross-thread put order is undefined anyway; speculative."
+  },
+  {
+    "ref": "G16/F13",
+    "title": "message_id not validated in get/done/mark_failed/retry",
+    "locations": [
+      "src/litequeue/__init__.py:657",
+      "src/litequeue/__init__.py:763"
+    ],
+    "description": "Unlike data, key and claim_id, message_id has no type check; non-str values reach SQLite or the f-string.",
+    "grader_verdict": "not_real",
+    "grader_note": "Missing type validation is a hardening suggestion; parameterized methods just return False/None for non-str ids, and the injection part is already F2."
+  },
+  {
+    "ref": "G17/F9",
+    "title": "Migrations 2 and 3 round-trip timestamps through float seconds, losing precision",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Nanosecond values (~1.7e18) divided to float seconds keep ~microsecond precision; multiplying back and rounding does not restore the original digits. Existing databases lose ns precision and message ordering ties.",
+    "grader_verdict": "real",
+    "grader_note": "Original migration code; ns->float seconds->ns round trip is lossy (ran it: ...967123 became ...967040), a real but minor precision loss inherent to the migration chain."
+  },
+  {
+    "ref": "G17/F11",
+    "title": "LiteQueue mixes connection pooling, schema, migrations and queue logic in one class",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "One class owns validation, trigger management via regex on SQL text, pooling, locking and queue operations, which is how F4 and F6 arise.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design/style opinion about class size with no concrete failing case; line 263 is the class definition."
+  },
+  {
+    "ref": "G18/F8",
+    "title": "Migrations 2 and 3 round-trip nanosecond timestamps through float",
+    "locations": [
+      "src/litequeue/migrations.py:46",
+      "src/litequeue/migrations.py:74"
+    ],
+    "description": "Nanosecond integers near 1.7e18 are divided to float seconds and multiplied back, losing low-order digits. Not run (INFERENCE from float precision).",
+    "grader_verdict": "not_real",
+    "grader_note": "The float round-trip precision loss is real but is documented intended behaviour in docs/message_claim_ids.md, not a defect."
+  },
+  {
+    "ref": "G18/F9",
+    "title": "uuid7 module state updated without a lock",
+    "locations": [
+      "src/litequeue/__init__.py:97"
+    ],
+    "description": "_last_timestamp_v7 and _last_counter_v7 are mutated unsynchronised while the queue is documented as thread-shareable. Duplicate or non-monotonic ids possible. Not run (INFERENCE).",
+    "grader_verdict": "real",
+    "grader_note": "uuid7 reads and writes module globals without a lock while put() calls it before taking the write lock, so a thread preempted mid-call can write back stale counter state and later issue an id that sorts before an already-inserted message; minor, narrow race."
+  },
+  {
+    "ref": "G18/F12",
+    "title": "Constructor leaks the connection on failure",
+    "locations": [
+      "src/litequeue/__init__.py:317"
+    ],
+    "description": "If __init__ raises after opening self.conn, it is never closed. Not run (INFERENCE).",
+    "grader_verdict": "real",
+    "grader_note": "__init__ opens self.conn at line 318 and can raise ValueError (unsupported tables, maxsize conflict) with no close; the connection stays open until the object is collected. Minor."
+  },
+  {
+    "ref": "G18/F13",
+    "title": "Migration 2 sets claim_id=1 only for FAILED, not DONE",
+    "locations": [
+      "src/litequeue/migrations.py:52"
+    ],
+    "description": "Possible inconsistency between DONE and FAILED rows after migration. Intent unknown (INFERENCE).",
+    "grader_verdict": "not_real",
+    "grader_note": "Giving claim_id=1 only to FAILED rows is documented intent (lets retry() recover failed messages); DONE rows need no claim."
+  },
+  {
+    "ref": "G18/F14",
+    "title": "LiteQueue mixes several responsibilities",
+    "locations": [
+      "src/litequeue/__init__.py:263"
+    ],
+    "description": "One class covers schema, pooling, transactions, queue ops and monitoring. Design note, not a defect.",
+    "grader_verdict": "not_real",
+    "grader_note": "Design opinion, not a defect; line 263 is the LiteQueue class definition."
+  }
+]

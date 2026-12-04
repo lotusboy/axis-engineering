@@ -1,0 +1,15 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "Points at prune() line 885 and says READY and LOCKED rows are deleted, matching the rule."},
+{"id": "F2", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in get() (reproduced) and done(); matched to D02, which it argues most directly; it also describes D01 at line 683."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of time_ns(); cites 716, one line off from 715, within the same params statement."},
+{"id": "F4", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Single-digit regex at 436 truncates a multi-digit stored maxsize on reopen."},
+{"id": "F5", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() takes _close_state_lock instead of _write_connection_lock and can interleave with another thread's transaction."},
+{"id": "F6", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the documented int count."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "maxsize=0 is falsy, so the conflict check at 362 is bypassed on reopen."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction orders by rowid while _pop_returning uses message_id, so the pop order can differ from peek."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Migration 2 divides ns by 1e9 and migration 3 multiplies back; I ran it in SQLite: 1796403233336915123 became 1796403233336915200, so precision is lost (minor; pre-existing, not planted)."},
+{"id": "F10", "match": "D10", "unplanted": null, "citation_ok": true, "note": "list_locked uses <= at 741, which is inconsistent with retry_expired's strict < at 811."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "The connection is not closed explicitly on a constructor ValueError, but the transaction is rolled back and CPython closes the connection on GC; I ran it on Python 3.12 and saw no observable failure or warning."},
+{"id": "F12", "match": "D04", "unplanted": null, "citation_ok": true, "note": "Cites except Exception at 928 and says KeyboardInterrupt skips the rollback (which leaves the transaction open); the consequence is stated thinly; the re-entrancy remark is extra."},
+{"id": "F13", "match": null, "unplanted": "not_real", "citation_ok": false, "note": "The finding itself says this is documented behaviour; line 512 shows the idempotency replay return, not duplicate work after prune."}
+]}

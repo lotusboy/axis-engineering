@@ -1,0 +1,156 @@
+{
+ "summary": "Not ready to ship: prune(include_failed=False) deletes live messages, get/done are SQL-injectable, mark_failed writes the wrong timestamp unit, retry_expired returns the wrong value, and maxsize persistence parsing is broken for 2-digit values. Several lesser locking and consistency issues.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "Docstring says only DONE (optionally FAILED) are deleted, but with include_failed=False the query deletes every row except FAILED, destroying pending and in-flight messages.",
+   "evidence": "DELETE ... WHERE status != FAILED (should be status = DONE).",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string. A crafted id breaks the query or alters it (done() is an UPDATE, so it can modify other rows). Other methods use bound parameters.",
+   "evidence": "WHERE message_id = '{message_id}'",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores done_time in float seconds, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Every other timestamp is integer ns; Message docs promise integer Unix ns. Failed messages get a float seconds value (~1.7e9), inconsistent with done() and the migration-3 format.",
+   "evidence": "\"now\": time.time() instead of time_ns()",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "retry_expired returns a bool instead of the count of retried claims",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Documented to return the number of claims changed, but returns cursor.rowcount > 0, so 5 retried claims return True (1).",
+   "evidence": "return cursor.rowcount > 0",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "Stored maxsize parsed with single-digit regex",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Regex (-?\\d) captures only one digit. A queue created with maxsize=10..99 is reopened as maxsize 1 (or 2, etc.), tightening the limit or raising a false conflict when the same value is passed.",
+   "evidence": "re.search(r\"Max queue length reached: (-?\\d)\", trigger_sql)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "retry writes on the shared write connection without _write_connection_lock, so it is not serialized with other writers or with another thread's explicit transaction (it can execute inside that transaction and be rolled back or committed with it). It also holds the close lock needlessly and not the lock close() uses for the connection.",
+   "evidence": "with self._close_state_lock: cursor = self.conn.execute(UPDATE ...)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "maxsize=0 passed on reopen skips the conflict check",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) is falsy when maxsize is 0, so reopening a queue with stored maxsize 5 and maxsize=0 does not raise, contrary to the documented ValueError on conflict.",
+   "evidence": "maxsize_conflicts = validated_maxsize and (validated_maxsize != stored_maxsize)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Fallback pop orders by rowid while peek and the primary pop order by message_id",
+   "locations": [
+    "src/litequeue/__init__.py:585",
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:652"
+   ],
+   "description": "On SQLite < 3.35, pop returns a different message from peek() and a different order from the RETURNING path.",
+   "evidence": "ORDER BY rowid vs ORDER BY message_id",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "Inconsistent expiry boundary between list_locked and retry_expired",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "list_locked uses lock_time <= cutoff, retry_expired uses lock_time < cutoff, so a claim exactly at the cutoff is listed as expired but not retried. Docstring promises retry_expired recovers expired claims.",
+   "evidence": "<= :cutoff_nanoseconds vs < :cutoff_nanoseconds",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "medium",
+   "title": "Migrations 2 and 3 round-trip timestamps through float seconds, losing nanosecond precision",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Integer ns (~1.7e18) divided by 1e9 as REAL keeps only ~16 significant digits, so after migration 3 the values differ from the originals by hundreds of ns. Order of in_time among close messages may change.",
+   "evidence": "in_time / 1000000000.0 then ROUND(in_time * 1000000000.0)",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "uuid7 global state is updated without a lock",
+   "locations": [
+    "src/litequeue/__init__.py:65",
+    "src/litequeue/__init__.py:97"
+   ],
+   "description": "Threads sharing a LiteQueue can read the same _last_counter_v7 and produce duplicate or non-monotonic IDs; a duplicate would fail the unique message_id index on put.",
+   "evidence": "global _last_timestamp_v7/_last_counter_v7 read-modify-write with no lock",
+   "lens": "",
+   "flagged": false
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "transaction() does not roll back on BaseException",
+   "locations": [
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "Only Exception triggers rollback; KeyboardInterrupt or SystemExit leaves the transaction open on the shared connection, and later BEGIN calls fail.",
+   "evidence": "except Exception: self.conn.rollback()",
+   "lens": "",
+   "flagged": false
+  }
+ ],
+ "assumptions": []
+}

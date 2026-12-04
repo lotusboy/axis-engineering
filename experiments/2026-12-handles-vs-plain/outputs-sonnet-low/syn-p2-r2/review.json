@@ -1,0 +1,245 @@
+{
+ "summary": "Not safe to ship: prune(include_failed=False) destroys unprocessed messages and get/done are SQL-injectable (both critical), followed by three high bugs (mark_failed units, maxsize regex, retry lock) and several medium and low defects; 11 of 13 findings are confirmed by reading the code, and the rest are leads.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "Docstring says only DONE rows are deleted; the else branch deletes every row except FAILED, destroying unprocessed and in-flight messages.",
+   "evidence": "Read lines 870-890: DELETE ... WHERE status != FAILED. Review A reported a reproduction (3 stored -> 0); I confirmed the code by reading it, did not re-run it.",
+   "lens": "Assume it already failed",
+   "flagged": true,
+   "origin": "A",
+   "severity_change": ""
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection through message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string; a crafted id changes the query. get() can return arbitrary rows; done() can match other locked rows.",
+   "evidence": "Lines 662 and 683 use '{message_id}'. Both reviews reproduced get(\"x' OR '1'='1\"). I confirmed the code by reading it.",
+   "lens": "Go to the source",
+   "flagged": true,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores done_time as float seconds, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Uses time.time() while all other writers use integer ns.",
+   "evidence": "Line 715 'now': time.time(). Both reviews reproduced the wrong unit.",
+   "lens": "Go to the source",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "Stored maxsize regex reads only one digit",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Pattern (-?\\d) captures one digit; maxsize 12 or 25 reopens as 1 or 2. full() and the conflict check misbehave, though the trigger still enforces the real value.",
+   "evidence": "Line 436 regex confirmed by reading. Both reviews reproduced it.",
+   "lens": "Assume it already failed",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "retry() takes _close_state_lock instead of _write_connection_lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The write on the shared connection is not serialized with other writers or open transactions.",
+   "evidence": "Line 772 uses _close_state_lock. Both reviews say other writers use _write_connection_lock; prune (line 878) does. Interleaving with a transaction was not reproduced (INFERENCE).",
+   "lens": "Go to the source",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": "Review B gave high, Review A high; kept high. Race not reproduced."
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry_expired returns a bool, documented and annotated as a count",
+   "locations": [
+    "src/litequeue/__init__.py:816",
+    "src/litequeue/__init__.py:794"
+   ],
+   "description": "Returns cursor.rowcount > 0 where the docstring and -> int promise a count.",
+   "evidence": "Line 816 confirmed. Both reviews reproduced True.",
+   "lens": "Go to the source",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": "Review A said high, Review B medium; kept high would overstate it: a wrong return value that does not lose data. Set to medium."
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "maxsize=0 skips the conflict check on reopen",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "'validated_maxsize and (...)' is falsy for 0, so a conflicting maxsize=0 is silently accepted.",
+   "evidence": "Line 362 truthiness test confirmed by reading. Review A reproduced it.",
+   "lens": "Go to the source",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "list_locked uses <= and retry_expired uses < on the same cutoff",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+   "evidence": "Line 741 'lock_time <= :cutoff' vs line 811 'lock_time < :cutoff', confirmed.",
+   "lens": "Go to the source",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "Migrations 2 and 3 round-trip timestamps through float seconds",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Dividing ns by 1e9 as REAL and multiplying back loses low digits (float64 has about 16 digits, ns epoch values have 19), so migrated timestamps shift.",
+   "evidence": "Lines 46 and 74 confirmed by reading. Precision loss is INFERENCE; neither review ran it and I did not.",
+   "lens": "Assume it already failed",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": ""
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "pop implementations order differently (message_id vs rowid)",
+   "locations": [
+    "src/litequeue/__init__.py:567",
+    "src/litequeue/__init__.py:586"
+   ],
+   "description": "_pop_returning orders by message_id and _pop_transaction by rowid; delivery order may differ by SQLite version and from peek().",
+   "evidence": "Lines 566 and 585 confirmed. Whether the orders differ in practice depends on message_id generation (INFERENCE).",
+   "lens": "The Single Responsibility",
+   "flagged": false,
+   "origin": "A+B",
+   "severity_change": "Review B medium, Review A low; no order mismatch reproduced, so low."
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "message_id is not validated, unlike claim_id",
+   "locations": [
+    "src/litequeue/__init__.py:657",
+    "src/litequeue/__init__.py:667"
+   ],
+   "description": "No _validate_message_id next to _validate_claim_id; this is the enabling gap behind F2.",
+   "evidence": "Review B's claim; the injected f-strings confirm the gap.",
+   "lens": "Mistake-proof it",
+   "flagged": false,
+   "origin": "B",
+   "severity_change": ""
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "LiteQueue class mixes pooling, schema, migrations and queue logic",
+   "locations": [
+    "src/litequeue/__init__.py:263"
+   ],
+   "description": "One large class owns many concerns, which makes bugs like F4 and F5 easier to introduce.",
+   "evidence": "Review A's design opinion; not checked beyond line numbers.",
+   "lens": "The Single Responsibility",
+   "flagged": false,
+   "origin": "A",
+   "severity_change": ""
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "title": "Closed-queue writes and transaction() interruption are unguarded",
+   "locations": [
+    "src/litequeue/__init__.py:677",
+    "src/litequeue/__init__.py:495"
+   ],
+   "description": "done/mark_failed/put on a closed queue may fail with raw sqlite errors; a stale BEGIN could remain if interrupted.",
+   "evidence": "Review B's claim, marked INFERENCE by B and not checked by me. A lead only.",
+   "lens": "Deliberately inject failures",
+   "flagged": false,
+   "origin": "B",
+   "severity_change": "Review B medium; unverified lead, lowered to low."
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Docstrings accurately describe behaviour",
+   "status": "unknown",
+   "evidence": "Falsified for prune and retry_expired by reading lines 870-890 and 816"
+  },
+  {
+   "statement": "message_id values are trusted internal UUIDs",
+   "status": "unknown",
+   "evidence": "Public get/done accept arbitrary strings and interpolate them"
+  },
+  {
+   "statement": "Tests pass on the shipped code",
+   "status": "unknown",
+   "evidence": "Not run; my own repro script hung and was killed"
+  },
+  {
+   "statement": "Reproductions by the reviews are accurate",
+   "status": "unknown",
+   "evidence": "I confirmed the code at each cited line but did not re-run the reproductions"
+  }
+ ],
+ "patterns": [
+  {
+   "name": "Hand-built SQL and regex text instead of bound parameters and structured state",
+   "explains": [
+    "F2",
+    "F4",
+    "F11"
+   ]
+  },
+  {
+   "name": "Inconsistent conventions between sibling methods (locks, units, comparison, ordering, return types)",
+   "explains": [
+    "F3",
+    "F5",
+    "F6",
+    "F8",
+    "F10"
+   ]
+  },
+  {
+   "name": "Docstring and behaviour drift",
+   "explains": [
+    "F1",
+    "F6",
+    "F7"
+   ]
+  }
+ ],
+ "held_back": []
+}

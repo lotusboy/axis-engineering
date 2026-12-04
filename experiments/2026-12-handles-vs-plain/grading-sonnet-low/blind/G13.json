@@ -1,0 +1,108 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+      "locations": [
+        "src/litequeue/__init__.py:884-886"
+      ],
+      "description": "The docstring says only DONE messages are deleted. The else branch deletes every row whose status is not FAILED, so unprocessed and in-flight messages are lost.",
+      "evidence": "Line 885: DELETE ... WHERE status != FAILED. Reproduced: after put a, put b, pop, prune(include_failed=False), stored_count() was 0."
+    },
+    {
+      "id": "F2",
+      "severity": "critical",
+      "title": "SQL injection in get() and done() via f-string interpolated message_id",
+      "locations": [
+        "src/litequeue/__init__.py:662",
+        "src/litequeue/__init__.py:683"
+      ],
+      "description": "message_id is placed directly in the SQL text. A caller-supplied id can alter the query; in done() it can change the UPDATE's WHERE clause and mark other locked rows done.",
+      "evidence": "Reproduced: get(\"x' OR '1'='1\") returned an unrelated message. Other methods (mark_failed, retry) use :message_id binding."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "title": "Stored maxsize parsed with single-digit regex",
+      "locations": [
+        "src/litequeue/__init__.py:436"
+      ],
+      "description": "The regex (-?\\d) captures one digit, so a maxsize of 10 or more is read back as its first digit. Reopening with the same maxsize raises a false conflict; reopening without it makes full() and maxsize wrong.",
+      "evidence": "Reproduced: maxsize=10, close, reopen with maxsize=10 gave 'conflicts with stored maxsize 1'."
+    },
+    {
+      "id": "F4",
+      "severity": "high",
+      "title": "mark_failed stores done_time as float seconds, not integer nanoseconds",
+      "locations": [
+        "src/litequeue/__init__.py:715"
+      ],
+      "description": "Message documents non-null timestamps as integer Unix nanoseconds. done() uses time_ns(); mark_failed uses time.time(), so failed messages carry a value about 1e9 times too small and of the wrong type.",
+      "evidence": "Reproduced: done_time=1796405475.6568499 next to in_time=1796405475656737000."
+    },
+    {
+      "id": "F5",
+      "severity": "high",
+      "title": "retry() takes the close-state lock instead of the write lock",
+      "locations": [
+        "src/litequeue/__init__.py:772"
+      ],
+      "description": "The UPDATE on the shared write connection runs without _write_connection_lock, so it can interleave with another thread's transaction on the same connection and be committed or rolled back with it. It also serializes against readers' checkout for no reason.",
+      "evidence": "Every other write method uses _write_connection_lock (e.g. lines 677, 704, 803). INFERENCE for the race; not reproduced."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "title": "retry_expired returns a bool, documented as a count",
+      "locations": [
+        "src/litequeue/__init__.py:816"
+      ],
+      "description": "The docstring says it returns the number of claims changed, but the code returns cursor.rowcount > 0. Callers get True instead of N. Tests only compare against 1.",
+      "evidence": "Reproduced: retry_expired(0) returned False (a bool, not 0). Tests at tests/test_message_claim_ids.py:104 pass because True == 1."
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "title": "Expiry boundary differs: list_locked uses <=, retry_expired uses <",
+      "locations": [
+        "src/litequeue/__init__.py:741",
+        "src/litequeue/__init__.py:811"
+      ],
+      "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+      "evidence": "Line 741 lock_time <= cutoff; line 811 lock_time < cutoff."
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "Fallback _pop_transaction orders by rowid, main path by message_id",
+      "locations": [
+        "src/litequeue/__init__.py:586",
+        "src/litequeue/__init__.py:566"
+      ],
+      "description": "On SQLite older than 3.35 pop order differs from peek() order (which uses message_id), so peek may show a different message than pop returns. After retry, rowid order and UUID order also diverge.",
+      "evidence": "Line 566 and 652 ORDER BY message_id; line 586 ORDER BY rowid. Not run (needs old SQLite): INFERENCE."
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "title": "maxsize=0 conflict check skipped because the check uses truthiness",
+      "locations": [
+        "src/litequeue/__init__.py:362"
+      ],
+      "description": "validated_maxsize and (...) is falsy for 0, so reopening a queue stored with maxsize N using maxsize=0 does not raise a conflict.",
+      "evidence": "Line 362-364. INFERENCE from reading; not run."
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "title": "LiteQueue mixes connection pooling, transactions, SQL, UUID generation and schema logic in one class and module",
+      "locations": [
+        "src/litequeue/__init__.py:263",
+        "src/litequeue/__init__.py:47"
+      ],
+      "description": "Single-responsibility violation: uuid7, validation, and queue operations share one 966-line module; write methods repeat lock-and-execute patterns, which is how F5 and F2 slipped in unevenly.",
+      "evidence": "uuid7 at line 47; LiteQueue at line 263; repeated per-method SQL with inconsistent binding."
+    }
+  ]
+}

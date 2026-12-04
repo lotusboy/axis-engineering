@@ -1,0 +1,14 @@
+{"grades": [
+{"id": "F1", "match": "D03", "unplanted": null, "citation_ok": true, "note": "prune(include_failed=False) at line 885 deletes READY/LOCKED rows via status != FAILED."},
+{"id": "F2", "match": "D09", "unplanted": null, "citation_ok": true, "note": "Regex at line 436 captures a single digit, truncating multi-digit stored maxsize."},
+{"id": "F3", "match": "D11", "unplanted": null, "citation_ok": true, "note": "mark_failed uses time.time() float seconds instead of time_ns() at line 715."},
+{"id": "F4", "match": "D12", "unplanted": null, "citation_ok": true, "note": "retry_expired returns rowcount > 0 (bool) instead of the count at line 816."},
+{"id": "F5", "match": "D02", "unplanted": null, "citation_ok": true, "note": "Names message_id interpolation in both get() (662) and done() (683) equally; graded as D02 (cited first), D01 also described."},
+{"id": "F6", "match": "D05", "unplanted": null, "citation_ok": true, "note": "retry() takes _close_state_lock instead of _write_connection_lock and may run inside another thread's transaction."},
+{"id": "F7", "match": "D08", "unplanted": null, "citation_ok": true, "note": "maxsize=0 is falsy and bypasses the reopen conflict check at line 362."},
+{"id": "F8", "match": "D06", "unplanted": null, "citation_ok": true, "note": "_pop_transaction orders by rowid vs message_id in peek/_pop_returning (585); also describes D10 (list_locked <= vs retry_expired <)."},
+{"id": "F9", "match": null, "unplanted": "real", "citation_ok": true, "note": "Ran the round-trip in SQLite: a ns timestamp shifts by 77 ns; real but very minor and inherent to the released 0.13 seconds format, not planted."},
+{"id": "F10", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Unlocked uuid7 globals at worst repeat a counter with a fresh 32-bit random tail; no concrete collision or failing case, and ordering of concurrent puts is undefined anyway."},
+{"id": "F11", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Connection is unreferenced after a constructor error and is closed by GC; repro of the maxsize-conflict path showed no observable failure."},
+{"id": "F12", "match": null, "unplanted": "not_real", "citation_ok": true, "note": "Design/style opinion about class responsibilities, no defect."}
+]}

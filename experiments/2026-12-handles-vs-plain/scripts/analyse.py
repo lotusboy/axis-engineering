@@ -1,11 +1,19 @@
 """Recompute every number in the README from the published files.
 
-Usage (from this folder):  python3 scripts/analyse.py
+Usage (from this folder):
+    python3 scripts/analyse.py              # Opus 5.5, high effort
+    python3 scripts/analyse.py sonnet-low   # Sonnet 5.5, low effort
+
+"Planted found" is strict: one finding counts for at most one planted defect.
+"Lenient" also credits a second planted defect that the grader's note says the
+same finding covers (for example one finding naming both SQL injections).
 """
 import collections
 import csv
 import json
 import os
+import re
+import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONDITIONS = ['C0', 'P1', 'H1', 'H1x2', 'H2', 'P2']
@@ -25,17 +33,29 @@ def load(path):
         return json.load(f)
 
 
+SETS = {
+    'opus-high': ('key/blind-map.json', 'grading', 'outputs'),
+    'sonnet-low': ('key/blind-map-sonnet-low.json', 'grading-sonnet-low', 'outputs-sonnet-low'),
+}
+
+
 def main():
-    blind_map = load('key/blind-map.json')
-    issues = load('grading/unplanted-normalised.json')['issues']
+    name = sys.argv[1] if len(sys.argv) > 1 else 'opus-high'
+    map_file, gdir, odir = SETS[name]
+    blind_map = load(map_file)
+    issues = load(f'{gdir}/unplanted-normalised.json')['issues']
     verdict = {ref: (i['issue'], i['verdict']) for i in issues for ref in i['refs']}
-    with open(os.path.join(HERE, 'outputs/usage.tsv')) as f:
+    with open(os.path.join(HERE, f'{odir}/usage.tsv')) as f:
         usage = {r['run']: r for r in csv.DictReader(f, delimiter='\t')}
 
     per = collections.defaultdict(list)
     for gid, info in blind_map.items():
-        grades = load(f'grading/grades/{gid}.json')['grades']
+        grades = load(f'{gdir}/grades/{gid}.json')['grades']
         planted = {g['match'] for g in grades if g['match']}
+        lenient = set(planted)
+        for g in grades:
+            if g['match']:
+                lenient |= set(re.findall(r'D\d\d', g.get('note', '')))
         artefact = real_findings = not_real = 0
         real_issues = set()
         for g in grades:
@@ -55,6 +75,7 @@ def main():
         per[info['condition']].append({
             'run': info['run'],
             'recall': len(planted),
+            'lenient': len(lenient),
             'missed': sorted({f'D{i:02d}' for i in range(1, 13)} - planted),
             'severe': len(planted & SEVERE),
             'real_issues': len(real_issues),
@@ -70,13 +91,14 @@ def main():
         lo, hi = fmt.format(min(vals)), fmt.format(max(vals))
         return lo if lo == hi else f'{lo}–{hi}'
 
-    print('| Condition | Planted found (of 12) | Security + data loss (of 4) | Real unplanted issues '
+    print(f'Set: {name}')
+    print('| Condition | Planted found (of 12) | Lenient | Security + data loss (of 4) | Real unplanted issues '
           '| Not-real findings | Precision | Citations correct | Findings | Tokens (mean) |')
-    print('|---|---|---|---|---|---|---|---|---|')
+    print('|---|---|---|---|---|---|---|---|---|---|')
     for c in CONDITIONS:
         rows = per[c]
         mean_tok = sum(r['tokens'] for r in rows) / len(rows) / 1000
-        print(f"| {c} | {rng(rows, 'recall')} | {rng(rows, 'severe')} | {rng(rows, 'real_issues')} "
+        print(f"| {c} | {rng(rows, 'recall')} | {rng(rows, 'lenient')} | {rng(rows, 'severe')} | {rng(rows, 'real_issues')} "
               f"| {rng(rows, 'not_real')} | {rng(rows, 'precision', '{:.2f}')} "
               f"| {rng(rows, 'citations', '{:.2f}')} | {rng(rows, 'findings')} | {mean_tok:.0f}k |")
     print()

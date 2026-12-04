@@ -1,0 +1,181 @@
+{
+ "summary": "Not ready to ship. Two critical issues: prune(include_failed=False) deletes pending/in-flight messages, and message_id is SQL-injectable in get/done. Several high wrong-behaviour bugs (float done_time, bool count, wrong lock, maxsize regex, lossy migration). Findings F1-F4 reproduced; others are inference.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "Calling prune(include_failed=False) runs DELETE WHERE status != FAILED, so every pending and in-flight message is deleted along with DONE ones. Docstring says only DONE are deleted.",
+   "evidence": "Reproduced: put 2, pop 1, prune(include_failed=False) -> stored_count()==0.",
+   "lens": "Chaos Engineering",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string. A crafted id can alter the WHERE clause; in done() it can mark arbitrary locked messages DONE (data loss of work).",
+   "evidence": "Reproduced: get(\"zz' OR '1'='1\") returned an unrelated message. done() uses the same pattern at 683.",
+   "lens": "Poka-yoke",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores done_time in float seconds, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Uses time.time() while the rest of the code and the Message contract use integer ns. Failed messages carry a timestamp ~1e9 times too small and of the wrong type.",
+   "evidence": "Reproduced: done_time 1796405611.810248 versus in_time 1796405611809897000.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "retry_expired returns a bool, not the count of claims changed",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Annotated and documented as int count; returns cursor.rowcount > 0, so 2 expired claims return True.",
+   "evidence": "Reproduced: retry_expired(0) returned True.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The UPDATE on the shared write connection is not serialized with other writers or with transactions on other threads, and does not check closed state. Concurrent use of one connection can interleave with another thread's open transaction and be committed or rolled back with it.",
+   "evidence": "Other writers use _write_connection_lock (677, 704, 803). INFERENCE for the interleaving; not run.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "high",
+   "title": "Stored maxsize parsed with a single-digit regex",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "The pattern (-?\\d) captures one digit, so a stored maxsize of 10 reads back as 1, 100 as 1. Reopening with the same value raises a false conflict, or omitting it silently enforces the wrong limit.",
+   "evidence": "INFERENCE from regex; creation path (effective_maxsize) was run and returned 10, reopen not run.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "high",
+   "title": "Timestamp migrations 2 and 3 round-trip through floats and lose precision",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "ns / 1e9 stored as REAL then * 1e9 rounds loses ~100s of ns on ~1.7e18 values (double has 53 bits); original ns values are not recovered. Migration 2 also resets LOCKED rows to READY and sets claim_id=1 for FAILED, silently changing state.",
+   "evidence": "INFERENCE from float arithmetic; migration not run.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "list_locked uses <= but retry_expired uses < for the same cutoff",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried. Boundary disagreement.",
+   "evidence": "Compare the two WHERE clauses.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "The two pop implementations order differently",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "_pop_returning orders by message_id (matches peek); _pop_transaction orders by rowid. On old SQLite, pop can return a different message than peek showed.",
+   "evidence": "Compare ORDER BY clauses; fallback not run (SQLite >= 3.35 here).",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "medium",
+   "title": "uuid7 global state is not thread-safe",
+   "locations": [
+    "src/litequeue/__init__.py:65",
+    "src/litequeue/__init__.py:97"
+   ],
+   "description": "_last_timestamp_v7 and _last_counter_v7 are read and written without a lock; ID generation in _insert_message runs before taking the write lock (524), so two threads can produce duplicate counters and ordering races, though the random tail makes collisions unlikely.",
+   "evidence": "INFERENCE from code; not run.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "medium",
+   "title": "transaction() does not roll back on BaseException",
+   "locations": [
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "except Exception misses KeyboardInterrupt/SystemExit/GeneratorExit; the BEGIN stays open, _transaction_owner is cleared, and the connection is left mid-transaction for the next caller.",
+   "evidence": "INFERENCE from code.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "maxsize=0 on reopen is not checked against the stored value",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) is falsy for 0, so a conflicting 0 passes silently.",
+   "evidence": "Code at 362-364.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Docstring claims match behaviour (prune, retry_expired, mark_failed)",
+   "status": "unknown",
+   "evidence": "Author docs treated as unverified; F1, F3, F4 show they do not."
+  },
+  {
+   "statement": "Python/SQLite in this environment supports RETURNING (>=3.35)",
+   "status": "verified",
+   "evidence": "_pop_returning path ran; fallback path not exercised."
+  },
+  {
+   "statement": "Migrations preserve timestamps (comments say 'restore')",
+   "status": "unknown",
+   "evidence": "Not run; float math suggests loss (F7)."
+  },
+  {
+   "statement": "A single LiteQueue is safe across threads as documented",
+   "status": "unknown",
+   "evidence": "Not stress-tested; F5, F10 suggest gaps."
+  },
+  {
+   "statement": "Existing tests cover the defects found",
+   "status": "unknown",
+   "evidence": "Tests not run in this review."
+  }
+ ]
+}

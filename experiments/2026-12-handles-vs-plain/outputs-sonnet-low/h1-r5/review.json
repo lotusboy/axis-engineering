@@ -1,0 +1,194 @@
+{
+ "summary": "Not ready to ship. Two critical defects: prune(include_failed=False) deletes ready and locked messages, and get()/done() build SQL from message_id (injection). High: mark_failed writes the wrong timestamp unit, retry_expired returns a bool instead of a count, stored maxsize is parsed from one digit, retry() uses the wrong lock. The rest are consistency and robustness issues.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:885"
+   ],
+   "description": "The docstring says only DONE is deleted, but the SQL deletes every row whose status is not FAILED. Unprocessed and in-flight messages are lost permanently.",
+   "evidence": "Reproduced: 2 ready + 1 locked messages, prune(include_failed=False), stored_count() == 0. Code: DELETE ... WHERE status != FAILED.",
+   "lens": "Genba / Pre-mortem",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "critical",
+   "title": "SQL injection through message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string. A crafted id returns arbitrary rows from get(), and in done() widens the UPDATE to other rows (marking other locked messages done with a matching claim_id).",
+   "evidence": "Reproduced: get(\"zz' OR '1'='1\") returned a stored message. Other methods use bound parameters.",
+   "lens": "Genba / Pre-mortem",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "mark_failed stores time.time() float seconds, not integer nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "done_time for failed messages is in the wrong unit and type, contradicting the Message contract (integer Unix nanoseconds). Consumers computing ages from done_time get wrong results.",
+   "evidence": "Reproduced: done_time=1796405482.4630988 beside in_time=1796405482462710000.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "retry_expired returns a bool, documented as a count",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring says the return is the number of claims changed; code returns rowcount > 0, so 5 retried claims return True.",
+   "evidence": "Reproduced: returned True for one row; return annotation is int. Line 816: return cursor.rowcount > 0.",
+   "lens": "Genba / SOLID (contract)",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "high",
+   "title": "Stored maxsize parsed with a single-digit regex",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "The pattern (-?\\d) captures one digit, so a stored maxsize of 25 is read back as 2. On reopen the queue silently uses the wrong capacity (the trigger still says 25, but self.maxsize and full() use 2), and passing 25 raises a false conflict.",
+   "evidence": "Reproduced: created with maxsize=25, reopened with no argument, maxsize == 2.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "high",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "The UPDATE runs on the shared write connection without _write_connection_lock, so it can interleave with another thread's transaction on the same connection (and it executes inside or outside a caller's transaction unguarded). All other writers use _write_connection_lock.",
+   "evidence": "Line 772 uses _close_state_lock; lines 677, 704, 803, 878 use _write_connection_lock. INFERENCE for the interleaving effect; the lock mismatch is visible.",
+   "lens": "SOLID / Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "Reopen with maxsize=0 never conflicts with a stored non-zero maxsize",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) treats 0 as falsy, so an explicit 0 is accepted silently and the stored value is used. The docs say conflicting values raise ValueError.",
+   "evidence": "Line 362. Reverse case (stored 0, pass 5) does raise, so behaviour is asymmetric.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Pop order differs between implementations",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "_pop_returning orders by message_id, _pop_transaction by rowid, while peek orders by message_id. On SQLite < 3.35 pop may not return what peek showed. rowid order also differs after pruning and reuse.",
+   "evidence": "Lines 566, 585, 652. INFERENCE for the old-SQLite path, not runnable here.",
+   "lens": "SOLID (substitutability)",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "medium",
+   "title": "list_locked uses <= while retry_expired uses < for the same cutoff",
+   "locations": [
+    "src/litequeue/__init__.py:741",
+    "src/litequeue/__init__.py:811"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried. Small window, but the two APIs disagree on what expired means.",
+   "evidence": "Lines 741 and 811.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "medium",
+   "title": "Migration 2 and 3 round-trip timestamps through floating point",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Dividing nanosecond integers by 1e9 gives a double with about 53 bits of precision, so multiplying back loses the lowest hundreds of nanoseconds. Existing timestamps are altered, which can change ordering or expiry comparisons by sub-microsecond amounts.",
+   "evidence": "migrations.py:46 divides, :74 rounds back. INFERENCE on size of error; not run.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "transaction() rolls back only on Exception, not BaseException",
+   "locations": [
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "KeyboardInterrupt or SystemExit inside the block skips rollback; the lock is released while BEGIN is still open on the shared connection, so later writers hit an open transaction.",
+   "evidence": "Line 928 except Exception. INFERENCE.",
+   "lens": "Pre-mortem",
+   "flagged": false
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "list_locked and list_failed are generators, so errors surface lazily",
+   "locations": [
+    "src/litequeue/__init__.py:733",
+    "src/litequeue/__init__.py:746"
+   ],
+   "description": "Invalid threshold_seconds raises on first iteration, not at call, and the snapshot is taken only when iteration starts. Callers who do not iterate never see the error.",
+   "evidence": "Lines 733-747 contain yield, making the function a generator.",
+   "lens": "SOLID (contract)",
+   "flagged": false
+  },
+  {
+   "id": "F13",
+   "severity": "info",
+   "title": "Migration comment says every statement is idempotent but migration 2 is not",
+   "locations": [
+    "src/litequeue/migrations.py:10",
+    "src/litequeue/migrations.py:64"
+   ],
+   "description": "ALTER ADD COLUMN and CREATE UNIQUE INDEX (without IF NOT EXISTS) fail if re-run. Safety comes from the user_version guard, not idempotency, so a partially applied manual change would break startup.",
+   "evidence": "migrations.py:10 vs :37, :64.",
+   "lens": "Genba",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Docstrings and comments in the code describe actual behaviour",
+   "status": "unknown",
+   "evidence": "Findings 1, 4, 5 show the docs diverge from the code, so they were not trusted."
+  },
+  {
+   "statement": "SQLite in this environment is >= 3.35, so _pop_returning is used",
+   "status": "verified",
+   "evidence": "pop selection at line 463; runs here used RETURNING path without error. The < 3.35 path was not run."
+  },
+  {
+   "statement": "message_id values reach get()/done() only from trusted internal code",
+   "status": "unknown",
+   "evidence": "Public API takes a str with no validation; callers' provenance is not visible in this repo."
+  },
+  {
+   "statement": "The historical (pre-migration) timestamp unit is seconds in nanosecond columns as migration 2 implies",
+   "status": "unknown",
+   "evidence": "No pre-0.12 database was available to inspect."
+  },
+  {
+   "statement": "Test suite passes",
+   "status": "unknown",
+   "evidence": "Not run."
+  }
+ ]
+}

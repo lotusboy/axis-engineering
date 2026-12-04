@@ -1,0 +1,198 @@
+{
+ "summary": "Not safe to ship: prune(include_failed=False) deletes live messages (data loss), message_id is SQL-injectable, maxsize is mis-parsed above 9, and mark_failed writes the wrong time unit. Remaining items are lock, return-type and consistency defects.",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "critical",
+   "title": "prune(include_failed=False) deletes READY and LOCKED messages",
+   "locations": [
+    "src/litequeue/__init__.py:884"
+   ],
+   "description": "Docstring says prune deletes DONE (and optionally FAILED). With include_failed=False the SQL is status != FAILED, which deletes ready and in-flight messages and keeps failed ones. Data loss.",
+   "evidence": "Reproduced: put two messages, pop one, prune(include_failed=False): stored_count() == 0.",
+   "lens": "Genba",
+   "flagged": true
+  },
+  {
+   "id": "F2",
+   "severity": "high",
+   "title": "SQL injection via message_id in get() and done()",
+   "locations": [
+    "src/litequeue/__init__.py:662",
+    "src/litequeue/__init__.py:683"
+   ],
+   "description": "message_id is interpolated into SQL with an f-string. A crafted id changes the query. In done() it is in an UPDATE, so it can alter other rows' state. Other methods use bound parameters.",
+   "evidence": "Reproduced: q.get(\"x' OR '1'='1\") returned an unrelated message.",
+   "lens": "Poka-yoke",
+   "flagged": true
+  },
+  {
+   "id": "F3",
+   "severity": "high",
+   "title": "Stored maxsize parsed with a single-digit regex",
+   "locations": [
+    "src/litequeue/__init__.py:436"
+   ],
+   "description": "Regex (-?\\d) captures one digit. A queue created with maxsize=25 reopens as maxsize 2, so full() and the capacity setting are wrong, and a correct maxsize=25 argument raises a conflict.",
+   "evidence": "Reproduced: maxsize=25, reopened with none gives 2; passing 7 reports conflict with 2.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F4",
+   "severity": "high",
+   "title": "mark_failed stores done_time in seconds, not nanoseconds",
+   "locations": [
+    "src/litequeue/__init__.py:715"
+   ],
+   "description": "Every other timestamp is integer Unix nanoseconds (Message docstring). mark_failed writes time.time() (float seconds), so failed messages carry a wrong-unit timestamp.",
+   "evidence": "Reproduced: done_time=1796405485.18006 beside in_time=1796405485179973000.",
+   "lens": "Genba",
+   "flagged": false
+  },
+  {
+   "id": "F5",
+   "severity": "medium",
+   "title": "retry_expired returns bool, documented to return a count",
+   "locations": [
+    "src/litequeue/__init__.py:816"
+   ],
+   "description": "Docstring says the return is the number of claims changed; code returns rowcount > 0, a bool. Callers cannot tell how many were retried.",
+   "evidence": "Reproduced: return type is bool.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F6",
+   "severity": "medium",
+   "title": "retry() takes _close_state_lock instead of the write lock",
+   "locations": [
+    "src/litequeue/__init__.py:772"
+   ],
+   "description": "Every other write uses _write_connection_lock. retry() does not exclude a transaction held by another thread, so it runs on the shared connection inside that thread's transaction and may be rolled back with it. It also runs on a closed connection without the closed check.",
+   "evidence": "Code inspection of lock use; concurrent behaviour not run.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F7",
+   "severity": "medium",
+   "title": "uuid7 global counter state is not thread-safe",
+   "locations": [
+    "src/litequeue/__init__.py:65",
+    "src/litequeue/__init__.py:524"
+   ],
+   "description": "uuid7() reads and updates module globals with no lock, and _insert_message calls it before taking the write lock. Two threads in the same millisecond can produce the same counter, hence a duplicate message_id and an IntegrityError on the unique index, or out-of-order ids.",
+   "evidence": "INFERENCE: not reproduced.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F8",
+   "severity": "medium",
+   "title": "Migration 2/3 round-trips nanosecond timestamps through float seconds",
+   "locations": [
+    "src/litequeue/migrations.py:46",
+    "src/litequeue/migrations.py:74"
+   ],
+   "description": "Dividing ~1.7e18 ns by 1e9 into a float keeps about 53 bits, so migration 3 restores values off by up to a few hundred nanoseconds. Lock-age and ordering checks on migrated rows shift slightly.",
+   "evidence": "INFERENCE from float64 precision; not run.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F9",
+   "severity": "low",
+   "title": "pop implementations order differently",
+   "locations": [
+    "src/litequeue/__init__.py:566",
+    "src/litequeue/__init__.py:585"
+   ],
+   "description": "_pop_returning orders by message_id (matches peek); _pop_transaction orders by rowid. On old SQLite, pop may not return what peek showed.",
+   "evidence": "Code inspection.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "title": "retry_expired uses < but list_locked uses <= on the same cutoff",
+   "locations": [
+    "src/litequeue/__init__.py:811",
+    "src/litequeue/__init__.py:741"
+   ],
+   "description": "A claim exactly at the cutoff is listed as expired but not retried.",
+   "evidence": "Code inspection.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "title": "maxsize conflict check skipped when caller passes 0",
+   "locations": [
+    "src/litequeue/__init__.py:362"
+   ],
+   "description": "validated_maxsize and (...) is falsy for 0, so reopening a queue with stored maxsize 5 and maxsize=0 raises nothing, unlike every other differing value.",
+   "evidence": "Code inspection.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "title": "transaction() only rolls back on Exception",
+   "locations": [
+    "src/litequeue/__init__.py:928"
+   ],
+   "description": "KeyboardInterrupt or other BaseException skips rollback and commit, leaves the transaction open on the shared connection, and clears the owner, so later calls join it.",
+   "evidence": "INFERENCE: not reproduced.",
+   "lens": "Chaos Engineering",
+   "flagged": false
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "title": "list_locked/list_failed validate lazily because they are generators",
+   "locations": [
+    "src/litequeue/__init__.py:733"
+   ],
+   "description": "A bad threshold raises only when iteration begins, not at the call.",
+   "evidence": "Code inspection.",
+   "lens": "Poka-yoke",
+   "flagged": false
+  }
+ ],
+ "assumptions": [
+  {
+   "statement": "Test suite passes",
+   "status": "verified",
+   "evidence": "pytest: 185 passed"
+  },
+  {
+   "statement": "Docstring for prune matches behaviour",
+   "status": "unknown",
+   "evidence": "Contradicted by repro (F1)"
+  },
+  {
+   "statement": "Message ids are always library-generated UUIDs",
+   "status": "unknown",
+   "evidence": "get/done accept caller strings; injection reproduced"
+  },
+  {
+   "statement": "Comment 'Disable cached statements due to a bug in CPython' is accurate",
+   "status": "unknown",
+   "evidence": "Not checked, no network"
+  },
+  {
+   "statement": "Shared connection is safe across threads (serialized SQLite)",
+   "status": "unknown",
+   "evidence": "Not tested under real concurrency"
+  },
+  {
+   "statement": "Production SQLite is >= 3.35 so _pop_returning is used",
+   "status": "unknown",
+   "evidence": "Local version only; fallback path unreviewed in tests"
+  }
+ ]
+}
