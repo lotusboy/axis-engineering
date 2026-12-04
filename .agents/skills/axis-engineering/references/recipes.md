@@ -23,7 +23,7 @@ AXES: Seven Factors of Awakening + Genba + SOLID + Pre-mortem
 TARGET: [specific files]
 STRUCTURE: Pyramid Principle
 EVIDENCE: Every finding cites file:line; reproduce it where it can be run, else label it INFERENCE
-ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption; author comments, notes and earlier-session claims start as Unknown
 STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
 
@@ -32,8 +32,8 @@ Pass 2 (Adversarial). Run it in a new conversation or a separate subagent. Pass 
 AXES: Genba + Chaos Engineering + Poka-yoke
 TARGET: [same files as Pass 1]
 STRUCTURE: BLUF with severity-ordered risks
-EVIDENCE: Failure scenarios with triggering conditions; every finding cites file:line
-ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+EVIDENCE: Failure scenarios with triggering conditions; every finding cites file:line; reproduce it where it can be run, else label it INFERENCE
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption; author comments, notes and earlier-session claims start as Unknown
 STOP: Andon — flag a critical or high finding of data loss or a security hole at the top and keep reviewing
 ```
 
@@ -54,7 +54,9 @@ ORIGIN: Cite which pass originated each finding (Pass 1, Pass 2, or both).
         Include a finding from only one pass as-is. Hold back any finding traceable
         to neither pass and list it separately for the human.
 PATTERNS: Name at most 3 systemic patterns (one cause behind several findings).
-          List the findings each one explains.
+          List the findings each one explains. In a later round, report each
+          earlier pattern as closed, still open, or new instance found. A pattern
+          is closed only after its sibling sites are checked.
 STRUCTURE: BLUF, then findings by severity, then patterns, then held-back items
 ```
 
@@ -88,7 +90,7 @@ AXES: Cynefin + First Principles + MECE + Pre-mortem
 TARGET: [requirements document]
 STRUCTURE: Pyramid Principle
 EVIDENCE: Every design decision traces to requirement
-ASSUMPTIONS: Ledger with Verified/Unknown for each assumption
+ASSUMPTIONS: Ledger with Verified/Unknown for each assumption; author comments, notes and earlier-session claims start as Unknown
 ```
 
 ## Security Review
