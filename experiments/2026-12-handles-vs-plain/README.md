@@ -5,10 +5,8 @@ their answer key, every prompt, every review, every grade, and the script that c
 
 ## Context
 
-Axis was written in early 2026, when AI models needed more steering to review thoroughly and to report findings in
-a form you could fix from. This experiment asks whether that steering still adds anything on current models. On
-code review it no longer adds measurable findings: our view is that today's models do most of what Axis spells out
-without being asked. Axis still gives a review a consistent shape that is easy to act on.
+Axis was written in early 2026. This experiment asks whether its prompts find more defects than plain prompts
+on current Claude models.
 
 ## Result in one paragraph
 
