@@ -30,6 +30,8 @@ Axis Engineering is a vocabulary of 36 terms — drawn from Toyota, McKinsey, Ne
 
 ### Before and After
 
+This example is illustrative. It is not output from a recorded run. In the recorded experiment, the control prompt with no handles also produced specific findings with line numbers (see `experiment-results.md`, Experiment 1).
+
 **Without Axis** — you ask for a code review:
 
 ```
@@ -143,7 +145,7 @@ OUTPUT (four artefacts):
 4) Mermaid diagram — spatial view of model with risk markers at imbalance points
 ```
 
-See `prism-protocol.md` for full mechanics. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions; broad-rate convergence consistently 62-65%.
+See `prism-protocol.md` for full mechanics. Empirical basis: ten multi-agent calibration runs across two industries (`insurance.mga`, `dev-tools`) and four substrate compositions. Four of those runs were measured with the broad convergence rate and recorded 62.5-64.5%. That is an observation from four runs, not a control limit.
 
 #### Triangle Protocol — Iron Triangle exploration (architecture decisions)
 
@@ -198,12 +200,12 @@ OUTPUT CONTRACT:
 5) Rubric:
    - P0 / P1 count
    - Model used
-   - Estimated elapsed time
-   - Estimated cost/tokens
 
 EVIDENCE RULE:
 - Cite specific artifacts (`file:line`, requirement IDs, or explicit inputs) for every critical claim.
 ```
+
+Elapsed time and token cost are recorded by the orchestrator (you, or the tool that launches the agents). The agents are not asked for them: an agent's own report of a quantity is not trusted.
 
 See `triangle-protocol.md` for full implementation details and cross-platform experimental results.
 
@@ -216,7 +218,7 @@ See `triangle-protocol.md` for full implementation details and cross-platform ex
 
 Two-Pass runs Pass 1 (analytical/constructive — Seven Factors of Awakening + Genba + SOLID + Pre-mortem) and Pass 2 (adversarial — Genba + Chaos Engineering + Poka-yoke). Both passes carry the Axis Contract. Pass 2 runs in a **fresh, isolated context**. Isolation must be structural: a new conversation or a separate subagent. The instruction "do not read Pass 1" alone is not isolation. Independent rediscovery is what confirms genuine signal.
 
-Empirical: ~30 deduplicated findings per two-pass run vs ~12 single-pass; ~75% overlap of critical findings across separate runs (highest reproducibility of any strategy).
+Measured (one corpus, one run per configuration): the first two-pass run found 19 findings. The best single pass was the control with no handles, at ~17. The Axis single-pass cocktail found 12. Two later two-pass runs with the contract recorded ~30 and ~26 deduplicated findings. About two-thirds of their combined findings appeared in both runs (about 20 of 30). One of the two runs missed two critical-tier findings that the other caught. Run twice when it matters.
 
 **Two-Pass prompt template (compact):**
 
@@ -314,8 +316,6 @@ Cite file:line for findings.
 Use Pyramid Principle.
 Maintain an Assumption Ledger (Verified/Unknown).
 ```
-
-That alone gives ~70% of the benefit.
 
 ### Embed in your project (5 minutes)
 
@@ -470,28 +470,28 @@ This gives the AI everything it needs per-session. The full vocabulary and exper
 
 Tested across 9 controlled reviews, 5 experiments, and two dozen-plus real-world applications across six languages and three artifact types (see `experiment-results.md`). Results are suggestive and internally reproducible on one primary corpus — not externally validated.
 
-| Strategy | When to use | Passes | Contract? | Session | Findings* |
+| Strategy | When to use | Passes | Contract? | Session | Findings recorded* |
 |----------|-------------|--------|-----------|---------|-----------|
-| **Single pass, no contract** | Routine code review, small PR | 1 | No | Any | ~12 |
-| **Single pass, with contract** | Feature review, medium risk | 1 | Yes | Any | ~14-19 |
-| **Two-pass, fresh sessions** | Pre-production audit, integration review | 2 | Yes | Fresh session per pass | **~30** |
-| **Two-pass, continued session** | Deep-dive on known-problematic area | 2 | Yes | Same session, Pass 2 as subagent | ~25 (deeper) |
-| **Four-pass (2x two-pass)** | Critical security review, pre-launch | 4 | Yes | Fresh sessions | ~35 (highest coverage) |
+| **Single pass, no contract** | Routine code review, small PR | 1 | No | Any | 12 with 8 handles (one run); ~17 with no handles (the control, one run) |
+| **Single pass, with contract** | Feature review, medium risk | 1 | Yes | Any | 14-19 (four passes) |
+| **Two-pass, fresh sessions** | Pre-production audit, integration review | 2 | Yes | Fresh session per pass | ~30 (one run) |
+| **Two-pass, continued session** | Deep-dive on known-problematic area | 2 | Yes | Same session, Pass 2 as subagent | ~26 (one run; not distinguishable from the fresh-session run) |
+| **Four-pass (2x two-pass)** | Critical security review, pre-launch | 4 | Yes | Fresh sessions | Not run |
 | **Triangle Protocol** | Architecture with genuine tradeoffs (3 experiments written up; 7 runs recorded) | 3+1 | Yes (per agent) | Fresh, isolated contexts | 3 designs + synthesis |
 
-*\*Findings counts are calibrated against a ~7-class Apex subsystem (~2,000 lines of code + docs). Scale down proportionally for smaller or non-code artefacts (e.g., a 200-line plan → 8–12 findings of signal). Forcing a high count on small files manufactures noise.*
+*\*These are recorded outcomes on one corpus: a ~7-class Apex subsystem (~2,000 lines of code + docs). They are not targets. Do not aim for a count. Forcing a high count manufactures noise.*
 
 **Key findings from experiments:**
 
-1. **The Axis Contract is the single biggest improvement.** Adding it increased evidence density by 70% and surfaced 9 findings that no uncontracted review caught. Always use it for anything above routine.
+1. **The Axis Contract raised citations per finding (one run each).** With the contract, citations per finding rose from 1.5 to about 2.6. The contract prompt required a `file:line` citation for every finding, so this measures compliance with that instruction. The contracted run also surfaced 9 findings that the uncontracted run did not. The handle set changed in the same run, so those 9 cannot be attributed to the contract alone. Use the contract for anything above routine.
 
 2. **Two passes > one bigger pass.** Cognitive separation (analytical then adversarial) outperformed one pass with 8 handles stacked in it (the one stacked prompt tested; 5 to 7 handles were not tested). The two passes find complementary bugs — Pass 1 catches design/convention issues, Pass 2 catches runtime edge cases and missing guards.
 
-3. **Fresh sessions produce broader coverage; continued sessions produce deeper analysis.** Fresh sessions (v2) caught more total findings including critical omission bugs. Continued sessions (v3) went deeper on individual findings, producing the best cascade trace. For maximum coverage, prefer fresh sessions.
+3. **Fresh versus continued sessions: no measured difference yet.** One fresh-session run (v2) recorded ~30 deduplicated findings. One continued-session run (v3) recorded ~26. That gap is within the run-to-run variation in finding 5. The continued session had also been through context compaction. The continued run missed two critical-tier findings and traced one cascade bug further. One run each cannot separate session type from chance. The decision tree below keeps fresh sessions as the default.
 
 4. **Pass 2 must be isolated.** Run it in a new conversation or as a separate subagent with no access to Pass 1 output. Isolation must be structural. The instruction "Do NOT read Pass 1" alone is not isolation: if Pass 1 is in the context, the model may anchor on it. Independent rediscovery confirms genuine signal.
 
-5. **Core findings are highly reproducible (~75% overlap across runs).** The same critical bugs are independently rediscovered every time. Medium-severity findings vary by ~25% across runs. For maximum coverage, run twice and deduplicate.
+5. **Two contracted runs shared about two-thirds of their combined findings (one comparison of two runs).** About 20 findings appeared in both runs, out of about 30 found by either. That is about 77% of one run's findings and about 83% of the other's. The overlap is for all findings, not only critical ones. Five core findings appeared in all three two-pass versions. One run missed two critical-tier findings that the other caught. Medium-severity findings vary by ~25% across runs. Run twice when it matters, and deduplicate.
 
 6. **The Triangle Protocol surfaces requirements ambiguities that single-agent approaches cannot.** Three experiments are written up in detail (N=3) across two platforms (Salesforce/Apex and Azure/Node.js). Four later runs are recorded in `experiment-results.md`, which makes seven Triangle runs in all. The three written-up experiments produced structurally consistent output (6-7 convergence, 5-6 divergence, 8-9 blind spots, 4 hybrids) and independently surfaced ambiguities through agent disagreement. Cross-platform validated — the protocol's value is not tied to Salesforce-specific constraints. See `triangle-protocol.md`.
 
@@ -866,7 +866,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Counterfactual:** Genba applied to doc 06 (Integration Architecture) would have caught this constraint by reading the actual `PKG_Rate` IP source code before designing around it. Estimated savings: ~3 days of investigation + 2 throwaway tickets. The design quality would have been identical — just reached faster.
 
-**Insight:** This is the strongest evidence that Axis Engineering works beyond code review. The methodology doesn't produce a *different* design — it produces the *same* design faster by catching framework constraints before they become implementation blockers. The value is in the time saved, not the quality difference.
+**Insight:** This is a counterfactual estimate made after the fact. It is not an observed result: the design phase was not re-run with Genba applied. The suggested value is that the methodology doesn't produce a *different* design — it would reach the *same* design faster by catching framework constraints before they become implementation blockers. The value would be in the time saved, not the quality difference.
 
 ### Application 4: Solution Design Generation (ExampleVision Integration)
 
@@ -877,7 +877,7 @@ Beyond controlled experiments, Axis Engineering has been applied to multiple rea
 
 **Results:** ~90% architectural match. 9 of 10 Apex classes matched exactly (same names, same responsibilities, same execution patterns). Data model was identical. Configuration strategy (CMDT + Custom Setting split) was identical. 4 gaps: missing a dedicated output processor batch, missing Named Credential indirection, missing separate scheduler classes, missing Case-to-submission date sync trigger. All gaps are reasonable design choices, not architectural flaws.
 
-**Insight:** This is the most demanding test — not reviewing or finding bugs, but *generating* a complete solution from requirements alone. The ~90% match demonstrates that Cynefin (domain sizing) + First Principles (decomposition) + MECE (completeness) guide the LLM toward the same architectural decisions a human engineer reaches independently. The methodology doesn't just catch bugs faster — it can produce comparable designs from scratch.
+**Insight:** This is the most demanding test — not reviewing or finding bugs, but *generating* a complete solution from requirements alone. The ~90% match is one run with no control run. The same task was not run without handles, so the match cannot be attributed to the handles. The requirements were produced by stripping the real design docs, and long class names matched exactly. So naming or structure may have leaked into the input. This has not been checked. What the run shows: in one uncontrolled run, the output was close to the design a human engineer had built.
 
 **Follow-up — Triangle Protocol:** The 4 gaps from this experiment became the test case for the Triangle Protocol. Three agents (TQ, TC, CQ) ran against the same requirements with different constraint pairings. All 4 gaps surfaced as explicit divergence points in the synthesis, plus a requirements contradiction that no single-agent run had detected. See `triangle-protocol.md` for the full protocol and experiment results.
 
@@ -929,7 +929,9 @@ See `experiment-results.md` Applications 17-26 for the complete Prism evidence b
 
 LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning, and anti-assumption framing — because those tokens are statistically correlated in training data.
 
-You're leveraging the model's latent structure, not teaching it something new. That's why compressed terms work better than verbose instructions: the model already holds the expanded knowledge.
+You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions: the model already holds the expanded knowledge.
+
+This reasoning is untested. No run has compared a handle name with the same instruction written out in plain words.
 
 Terms that fail as behavior handles:
 - Too obscure (insufficient training signal — "Jugaad" is not well-represented)

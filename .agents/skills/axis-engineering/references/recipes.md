@@ -239,7 +239,7 @@ STOP: Flag any case where two agents interpret the same requirement
       differently (requirements-level ambiguity, must be resolved).
 ```
 
-**Empirical baseline:** under v1.0 dual reporting the broad convergence rate lands around 62–65% (see the tuning diagnostic in [prism-protocol.md](https://github.com/lotusboy/axis-engineering/blob/main/prism-protocol.md), not bundled in the installed skill); the first N=2 blind runs on insurance.mga regulatory integration measured ~70% under the earlier v0.2 method, with 3 architectural divergences and 4 unique edge-case catches per agent. The rate is sensitive to how findings are counted, so read it as a rough band. If your synthesis reports >90% convergence, the requirement was overdetermined — default to single-agent next time.
+**Observed so far:** four N=2 runs recorded a broad convergence rate of 62.5–64.5% under v1.0 dual reporting (see the tuning diagnostic in [prism-protocol.md](https://github.com/lotusboy/axis-engineering/blob/main/prism-protocol.md), not bundled in the installed skill). That is an observation from four runs. It is not a pass mark or a threshold. The first N=2 blind runs on insurance.mga regulatory integration measured ~70% under the earlier v0.2 method, with 3 architectural divergences and 4 unique edge-case catches per agent. The rate is sensitive to how findings are counted. If your synthesis reports >90% convergence, treat the requirement as overdetermined and default to single-agent next time. That is a rule of thumb.
 
 ## Seesaw Triggers (cross-cutting)
 
@@ -278,7 +278,7 @@ Use these recipes when reviewing non-code artefacts (strategy docs, mentoring pl
 **Strategy / planning doc review:**
 ```
 AXES: Genba + MECE + Pre-mortem
-NOTE: Pattern-oriented axis does not apply. Scale findings to artefact size (10-15 for a <300-line doc).
+NOTE: Pattern-oriented axis does not apply. Do not aim for a finding count; report what the evidence supports.
 EVIDENCE: file:line for every factual claim. Forward-looking intentions are exempt from citation but must be flagged as unverified.
 STOP: Pre-mortem findings about people should target the plan, not the person.
 ```

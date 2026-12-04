@@ -97,7 +97,7 @@ STOP:         Andon — halt and surface if a requirement is genuinely contradic
 
 ### Phase 1b: Multi-agent refraction (for high-stakes requirements)
 
-For requirements where the model shape will persist for years, run the refraction in parallel under context isolation. N=2 is the recommended minimum (cost-effective; broad convergence rate ~62–65% under v1.0 dual reporting — earlier v0.2 runs measured ~70% by a different method; see the tuning diagnostic below). N=3 increases coverage of edge cases but at proportional cost.
+For requirements where the model shape will persist for years, run the refraction in parallel under context isolation. N=2 is the recommended minimum (cost-effective; four N=2 runs recorded a broad convergence rate of 62.5–64.5% under v1.0 dual reporting — earlier v0.2 runs measured 67–71% by a different method; see the tuning diagnostic below). N=3 increases coverage of edge cases but at proportional cost.
 
 Each agent receives:
 - The Prism Protocol description (this document)
@@ -163,17 +163,19 @@ Empirical anchors so far: intake-vendor ~21kB substrate → ~22 citations per ag
 - **Strict rate** = `convergence / (convergence + divergence + unique-catches-total)`. This is the v0.2 measurement, retained for backwards compatibility.
 - **Broad rate** = `convergence / (convergence + divergence)` — where "divergence" includes both explicit and hidden-divergence subtypes. Broad measures *agreement that survives commitment to shape*, excluding complementary-coverage uniques (which are real signal but not model disagreement).
 
-**Empirical band (v1.0):** the **broad rate** lands in a **62-65% band** across multi-agent runs spanning two industries, four substrate compositions, and Phase 1, Phase 4, and mermaid-augmented variants. The strict rate is materials-richness-dependent and ranges more widely (40-71%); read the strict rate as a tuning diagnostic for materials richness rather than a model-shape convergence measure. **Both rates are sensitive to how findings are counted:** in one field run the broad rate moved from 71% to 78% just by merging three small forks into their neighbours. Read the band as rough, not as a pass mark.
+**Observed rates (v1.0):** four Phase 1b N=2 runs have been measured with the **broad rate**. They recorded 62.5%, 63.6%, 64.5% and 63.3% (Applications 22, 23, 24 and 26 in `experiment-results.md`). They span two industries and three stack compositions. Application 26 reused Application 24's project, with the mermaid output added. Treat 62-65% as an observation from four runs, not as a control limit. The recorded denominators are 22 to 31 items. Moving one item from convergence to divergence changes the rate by 3 to 5 points. That is wider than the 2-point spread of the four runs. The strict rate is materials-richness-dependent and ranges more widely (40-71%); read the strict rate as a tuning diagnostic for materials richness rather than a model-shape convergence measure. **Both rates are sensitive to how findings are counted:** in one field run the broad rate moved from 71% to 78% just by merging three small forks into their neighbours. Read the band as rough, not as a pass mark.
 
-Practical corollaries (apply to broad rate):
+Reading the broad rate (none of these is a validated threshold):
 
-- **Substantially higher than ~65%** suggests the requirement was overdetermined. Single-agent next time may be fine.
-- **Substantially lower than ~62%** suggests requirements-level ambiguity (Andon-class) or substrate-confounded inputs (operator should re-check substrate sanitisation).
-- **Within band:** healthy multi-agent run; expected character of divergence is *real architectural choices the human gate must resolve*, not contradictory readings.
+- **Above 90%:** treat the requirement as overdetermined. Single-agent next time may be fine. This is a rule of thumb (see "Multi-agent over-reach" below). No recorded Prism run has reached it.
+- **Well below the observed rates:** re-read the divergence list and re-check substrate sanitisation. A low rate alone is not an Andon trigger.
+- **Near the observed rates:** the expected character of divergence is *real architectural choices the human gate must resolve*, not contradictory readings.
+
+Earlier versions of this doc read a rate above ~65% as overdetermined and a rate below ~62% as Andon-class ambiguity. Four runs cannot support thresholds that fine. Both readings are withdrawn.
 
 **Tuning diagnostic — materials richness affects strict rate.** Materials with explicit empty zones (e.g., "Follow-Up Questions" columns, TBD lists, open issue trackers) inflate complementary-uniques volume without indicating model-shape divergence. Strict rate will be deflated proportionally. Broad rate is the right comparator across runs with different materials shapes. Operator-side mitigation: aim for substrates and materials that pull both blind agents to similar reading depth; asymmetric reading depth produces asymmetric catch character.
 
-**Phase 4 has its own band.** Phase 4 (Maintenance Loop) outputs amendment-shape choices that have more granular ways to disagree than Phase 1 model-shape claims. Phase 4 broad rate sits provisionally at **40-50%** (N=1 datapoint with anti-anchoring guard applied). Don't compare Phase 4 numbers to Phase 1 numbers.
+**Phase 4 measures differently.** Phase 4 (Maintenance Loop) outputs amendment-shape choices that have more granular ways to disagree than Phase 1 model-shape claims. The one Phase 4 run measured with the broad rate recorded 46.7% (Application 25, anti-anchoring guard applied). One run is not a band. Don't compare Phase 4 numbers to Phase 1 numbers.
 
 **Historical note — dev-tools-wider-band hypothesis revised.** An earlier conjecture that dev-tools utility runs have wider effective convergence bands than insurance.mga runs was a v0.2 strict-measurement artifact. Under v0.3+ broad-rate measurement, dev-tools and insurance.mga produce similar convergence (~62-65%). Retained as historical note.
 
@@ -200,11 +202,11 @@ The model fragment is the long-running artefact. As new requirements arrive:
 
 When customer materials change (SOW amendment, regulatory change, integration vendor change), the affected model fragments are re-refracted. The Prism doesn't fork the model; it amends it.
 
-**Anti-anchoring guard (v1.0 — required for Phase 4 agent prompts).** Phase 4 has a known failure mode: agents anchor on the existing model's named primitives instead of refracting the new requirement freshly. This produces architectural-choice misses where the new requirement should suggest a different shape than the existing model used. Empirical evidence shows the failure mode is **prompt-mitigable**, not model-fundamental — the guard below has held across the Phase 4 datapoints where it was applied. **Include this instruction verbatim in every Phase 4 agent prompt:**
+**Anti-anchoring guard (v1.0 — recommended for Phase 4 agent prompts; one datapoint).** Phase 4 has a known failure mode: agents anchor on the existing model's named primitives instead of refracting the new requirement freshly. This produces architectural-choice misses where the new requirement should suggest a different shape than the existing model used. In one run without the guard, agents anchored (Application 21). In one later run with the guard, on a different requirement, they did not (Application 25). That suggests the failure mode is prompt-mitigable. It is one datapoint each way. **Recommended: include this instruction verbatim in Phase 4 agent prompts:**
 
 > Treat the existing model's named primitives as candidates, not commitments. If the new requirement suggests a different shape, propose the different shape with rationale rather than forcing the new requirement into the existing names. Weight new-requirement materials over existing-model materials when they conflict.
 
-The guard is mandatory, not optional. Omitting it returns Phase 4 to its pre-v1.0 anchoring failure mode.
+The guard is recommended (one datapoint). It is not proven necessary: no run has repeated one Phase 4 requirement with and without it.
 
 ## Substrate and Industry as Inputs
 
@@ -252,7 +254,7 @@ Before launching agents, the operator MUST produce or identify a **sanitised sub
 - **Rater integration Run 1** (synchronous request/response, v0.2 discipline applied to the vendor-API substrate with mga-overlay declared empty). Convergence at 68%, and **the protocol-attributable gap pattern reproduced** — same shape of misses (mga-overlay-shaped Salesforce-side normalisation choices), different specific items. See `testing/corpus/prism-example-broker-rater-calibration.md`.
 - **Rater integration Run 2** (paired with Run 1; mga-overlay substrate now curated). Tested v0.2's implicit closure claim: are the gap-pattern misses *closable* by overlay substrate, or fundamentally customer-extension? Result: **3 of 4 protocol-attributable gaps closed, 1 partially closed appropriately. Character of findings shifted from invention to wiring** — agents now ask "how does customer-extension wire up against substrate-shipped primitives?" not "what primitives must we invent?" See `testing/corpus/prism-example-broker-rater-r2-calibration.md`.
 
-The combined evidence — gap-pattern *reproduction* across two requirements (Intake R1, Rater R1) and gap-pattern *closure* when overlay is curated (Rater R2) — establishes the substrate-curation discipline as a protocol-level property, not a one-off artefact. Convergence band held at 68-70% across all five paired multi-agent runs (NIPR ~70%, Intake R1 68%, Intake R2 68%, Rater R1 68%, Rater R2 70.6%). v0.2 is empirically sufficient.
+The combined evidence — gap-pattern *reproduction* across two requirements (Intake R1, Rater R1) and gap-pattern *closure* when overlay is curated (Rater R2) — establishes the substrate-curation discipline as a protocol-level property, not a one-off artefact. Convergence measured 68-70% across these five multi-agent runs (NIPR ~70%, Intake R1 68%, Intake R2 68%, Rater R1 68%, Rater R2 70.6%). These figures use the v0.2 strict method and are as of 2026-05-05. On that evidence v0.2 was judged sufficient at the time. v1.0 has since changed the measurement method.
 
 **Sanitisation checklist (per non-empty stack layer):**
 
@@ -358,7 +360,7 @@ Is this a review of existing artefacts?
 2. **Substrate cost legibility** — the empty overlay lens explicitly costs the absence of platform overlays. ExampleMGA's NIPR sync run produced "~6 months of avoidable build" as a quantifiable cost statement, not a vague "we'd save time on the mga-overlay." Lands with non-engineering audiences.
 3. **Requirements ambiguity surfacing** — when actor lenses produce mutually contradictory needs from the same requirement, that's a customer-side ambiguity the materials missed.
 4. **Year-5 imbalance detection** — schema-shift lens routinely surfaces "Day-1 model breaks under realistic future" signals that single-pass modelling misses.
-5. **Reproducibility** — N=2 blind agent runs converge in a 67-71% band across six multi-agent calibrations (two industries, three substrate configurations, two requirement shapes). Strong evidence the protocol's mechanism is reproducible across agents and across domains. See `experiment-results.md` for catalogue.
+5. **Reproducibility (observed so far)** — under the v0.2 strict method, six N=2 multi-agent calibrations converged at 67-71% (as of 2026-05-05; two industries, three substrate configurations, two requirement shapes). Under the v1.0 broad method, four later runs recorded 62.5-64.5%. The two methods are not comparable. All runs used one model family. See `experiment-results.md` for catalogue.
 
 ## Expected Costs
 
@@ -404,9 +406,9 @@ Phase 1 instructs agents to say "this lens didn't fire" when honest. There's a r
 The Prism Protocol's empirical evidence base is catalogued in [`experiment-results.md`](experiment-results.md). At v1.0, the evidence base spans:
 
 - **Ten multi-agent calibration runs** (Phase 1b, Phase 4, and mermaid-augmented variants) across two industries (insurance.mga, dev-tools), four substrate compositions (salesforce + mga-overlay; python + salesforce; bash + azure.cli + bicep + bitbucket-pipelines; salesforce + mga-overlay + mermaid), and multiple requirement shapes (system-build, utility-tool, infrastructure, maintenance-loop).
-- **Broad convergence-rate band 62-65%** under v1.0 dual-rate measurement (strict + broad). The strict rate ranges 40-71% depending on materials richness; the broad rate is the model-shape convergence measure and is materially more stable across domains.
+- **Broad convergence rate of 62.5-64.5% in four runs** (Applications 22, 23, 24 and 26) under v1.0 dual-rate measurement (strict + broad). This is an observation from four runs, not a control limit. The earlier runs (Applications 17-21) were measured by the older strict method only (67-71%). Application 25 is a Phase 4 run and recorded 46.7%. The strict rate ranges 40-71% depending on materials richness. Across the four runs the broad rate varied less than the strict rate.
 - **Substrate-curation discipline validated** by paired calibrations (Intake R1/R2, Rater R1/R2). Curating overlay substrate shifts agent character predictably from *invention* (making up plausible-but-wrong primitives) to *wiring* (asking how customer-extension wires up against substrate-shipped primitives).
-- **Phase 4 anchoring bias is prompt-mitigable.** The verbatim anti-anchoring guard (see Phase 4 above) held the failure mode at bay across the Phase 4 datapoints where it was applied. Operating without the guard returns Phase 4 to the original anchoring failure mode.
+- **Phase 4 anchoring bias looks prompt-mitigable (one datapoint).** The verbatim anti-anchoring guard (see Phase 4 above) was applied in one run, and neither agent anchored. One earlier run without it, on a different requirement, did anchor. No run has repeated one requirement with and without the guard.
 - **Mermaid as Phase 2 output is additive.** The mermaid ask exposes architectural commitments that text-only runs leave soft (forced spatial commitment surfaces silent disagreement) without disrupting strict or broad convergence rates beyond noise. Two diagrams from blind agents agree on shape (~18 shared entities) when they agree on text.
 - **Hidden-divergence subtype is doing real classification work.** Across runs, ~25% of unique catches classify as hidden divergences — model disagreements where one agent's framing presupposes the opposite of what the other agent committed to, without saying so. v0.2 strict measurement collapsed these into "non-convergence" undifferentiated; v1.0 broad measurement promotes them to the divergence list for human-gate visibility.
 - **Fluke / noise subtype empty across N=10 runs.** Retained as safety category through N=15; reconsider for v1.x if still empty.

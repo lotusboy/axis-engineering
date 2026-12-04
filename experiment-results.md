@@ -188,7 +188,7 @@ Found 15 findings. Strengths: runtime risk discovery (null paths, cascade traces
 
 ### Key takeaway
 
-**The two-pass strategy found 19 findings — 58% more than any single pass (12) and caught every critical finding.** The adversarial pass (E) is the highest-value single pass, discovering 7 findings no other approach found, including the #1 priority fix (missing API logging). But it missed structural/architectural findings (SOLID, waste, D24) that the structured pass caught.
+**The two-pass strategy found 19 findings in one run. The best single pass was the control with no handles (B), at ~17. That is 2 more findings, about 12% more. The Axis single-pass cocktail (C) found 12.** Each figure comes from one run. The combined review caught every critical finding in that run. No run compares two passes with handles against two passes without handles. So the gain from handles is not separated from the gain from running two reviews and merging them. The adversarial pass (E) is the highest-value single pass, discovering 7 findings no other approach found, including the #1 priority fix (missing API logging). But it missed structural/architectural findings (SOLID, waste, D24) that the structured pass caught.
 
 No single axis cocktail is optimal. The cognitive separation — analytical first, adversarial second — produces deeper analysis than either mindset alone or both combined in one pass.
 
@@ -276,7 +276,7 @@ v2 findings would survive a "show me" challenge. v1 findings require the reader 
 
 ### Conclusion
 
-The Axis Contract produced **+70% evidence density**, **27 tracked assumptions** (vs 0), and **9 genuinely new findings**. The cost was slightly longer agent runtime (~350s vs ~310s). The ROI is clearly positive for pre-production audits.
+In one run of each pass, citations per finding rose from 1.5 to 2.7 (Pass 1) and from 1.5 to 2.5 (Pass 2). That is 1.5 → about 2.6. The v2 prompt required a `file:line` citation for every finding, so this figure measures compliance with that instruction. The v2 run also recorded **27 tracked assumptions** (vs 0) and **9 new findings**. v2 changed the handle set as well as adding the Contract (see the run table at the top of this file). So the 9 new findings cannot be attributed to the Contract alone. The cost was slightly longer agent runtime (~350s vs ~310s). The ROI is clearly positive for pre-production audits.
 
 **Recommended defaults:**
 - Routine reviews: v1 prompts (axis cocktail, no contract)
@@ -425,7 +425,7 @@ These findings are **highly reproducible** -- the same root causes are independe
 
 **Interpretation:** Context compaction may have reduced the agent's working memory for the comprehensive "what's missing from the payload" analysis that catches omission bugs like D24. Meanwhile, the agent compensated by going deeper on individual findings it did discover (e.g., the cascade step-state bug). This is a breadth-vs-depth tradeoff.
 
-#### 3. Contract stability: v2 and v3 converge on ~75% of findings
+#### 3. Contract stability: v2 and v3 share about two-thirds of their combined findings (one comparison of two runs)
 
 Counting deduplicated findings across both passes:
 
@@ -435,7 +435,7 @@ Counting deduplicated findings across both passes:
 
 The 6 v2-only findings are mostly medium-severity (LocationTriggerHandler, BuildingTriggerHandler, zero buildings, D-column saved on failure) plus two critical-tier misses (D24, D137/D138/D140 overwrite). The 4 v3-only findings are all low-to-medium severity. The core high-value findings converge.
 
-This ~75% overlap rate across independent runs with the same Contract suggests the Contract provides strong guidance for reproducibility but does not guarantee completeness. Two runs with the same Contract will find the same important bugs but may differ on edge-case and medium-severity findings.
+This is one comparison of two runs. By the table, v2 has about 26 findings (6 + ~20) and v3 has about 24 (4 + ~20). The union is about 30. The shared ~20 are about 67% of the union, about 77% of v2's findings and about 83% of v3's. This section used to give the overlap as "~75%" without saying of what. The overlap is for all findings, not for critical findings only. The Contract did not guarantee completeness: v3 missed two critical-tier findings that v2 caught. The two runs found most of the same findings and differed on the rest, including those two.
 
 #### 4. Pass 2 isolation worked correctly
 
@@ -453,6 +453,8 @@ v3 Pass 2 produced genuinely independent findings. It did not simply echo Pass 1
 | 6 | **Dispositional only (A)** | 2 unique | ~16 | Process compliance, verification |
 | 7 | **Standard / no framing (B)** | 2 unique | ~17 | Direct bugs, fix proposals |
 
+Note on the counts: the overlap table in Key Observations 3 gives about 26 deduplicated findings for v2 (6 + ~20) and about 24 for v3 (4 + ~20). This table records ~30 and ~26. The two sets of figures do not agree. The raw outputs have not been re-counted, so both are left as recorded. Each row is one run.
+
 ---
 
 ## Updated Conclusions
@@ -469,7 +471,7 @@ v3 Pass 2 produced genuinely independent findings. It did not simply echo Pass 1
 
 6. **The Axis Contract improves evidence quality and assumption tracking but does not guarantee finding completeness.** v2 and v3 both used identical Contracts. v2 caught D24 and D137/D138/D140 overwrite; v3 missed both but found the cascade step-state bug and fragile success check. The Contract provides strong guardrails for *how* findings are reported but does not fully control *which* findings are discovered.
 
-7. **Reproducibility is high for critical findings, moderate for medium-severity findings.** The "big 5" findings appeared in all three versions. Medium-severity and edge-case findings varied by ~25% across runs. For maximum coverage, running the two-pass strategy twice (4 total passes) and deduplicating would catch nearly everything.
+7. **Some findings recur across runs; coverage of critical findings is not guaranteed.** The "big 5" findings appeared in all three versions. v3 missed two critical-tier findings that v2 caught (D24 and the D137/D138/D140 overwrite). Medium-severity and edge-case findings varied by ~25% across runs. Running the two-pass strategy twice (4 total passes) and deduplicating should raise coverage. That four-pass run has not been done.
 
 8. **Session continuation introduces a breadth-vs-depth tradeoff.** v3's continued session context may have caused the agent to go deeper on individual findings at the expense of comprehensive payload/omission analysis. For maximum breadth, fresh sessions (v2 approach) may be preferable. For maximum depth on known-problematic areas, continued sessions (v3 approach) may be preferable.
 
@@ -571,7 +573,7 @@ These are not controlled experiments — they are production uses of the methodo
 
 **The design itself would have been identical.** The same classes, the same field mappings, the same test strategy. The only difference: `APP_RaterService` would have been in the original design (doc 08) instead of being an "emergency bypass" discovered during implementation.
 
-**Insight:** This is the strongest evidence that Axis Engineering works beyond code review. The methodology doesn't produce a *different* design — it produces the *same* design faster by catching framework constraints before they become implementation blockers.
+**Insight:** This is a counterfactual estimate made after the fact. It is not an observed result: the design phase was not re-run with Genba applied. The suggested value is that the methodology doesn't produce a *different* design — it would reach the *same* design faster by catching framework constraints before they become implementation blockers.
 
 ### Application 4: Solution Design Generation (ExampleVision Integration)
 
@@ -620,6 +622,8 @@ These are not controlled experiments — they are production uses of the methodo
 - A3 (IP rollback safety) and A10 (RUN_OUTPUTTERS job structure) were correctly flagged as Unknown with proposed verification steps
 
 **Insight:** This is the most demanding test of Axis Engineering to date. The methodology was not reviewing existing work or finding bugs — it was *generating* a complete solution design from scratch. The ~90% match with a human-designed, implemented, and tested architecture demonstrates that the handles (particularly Cynefin for domain categorisation, First Principles for decomposition, and MECE for completeness) guide the LLM toward the same architectural decisions a human engineer reaches. The 4 gaps are all reasonable design choices that a code review would catch — the core architecture (the hard part) was correct.
+
+**Caveats (added 2026-12-04):** This was one run with no control. The same task was not run without handles, so the match cannot be attributed to the handles. The requirements file was produced by stripping the real solution docs. Nine generated class names matched the real design exactly, including long names such as `APP_ExampleVisionApiInceptionDateRetriever`. Exact matches on names like these suggest that naming or structure may have leaked through the stripped file or the surrounding project. This has not been checked. Read the ~90% as one uncontrolled result.
 
 **Follow-up:** The 4 gaps from this experiment became the hypothesis test case for the Triangle Protocol (Application 5 below).
 
@@ -1283,7 +1287,7 @@ Axis Engineering transferred seamlessly to Full-Stack Web and LLM Application ar
 
 ## Prism Protocol Calibrations
 
-The Prism Protocol (modelling discipline; see `prism-protocol.md`) was validated through six N=2 multi-agent calibration runs across two industries, three substrate configurations, and two requirement shapes (system-build vs utility-tool). The runs are catalogued below as Applications 17-20. Detailed calibration writeups for the latest four runs live in `testing/` and are linked per-application; they are gitignored to keep customer-specific evidence local while the public catalogue summarises the structural findings.
+The Prism Protocol (modelling discipline; see `prism-protocol.md`) calibration runs are catalogued below as Applications 17-27. The first six N=2 multi-agent runs (Applications 17-20) spanned two industries, three substrate configurations, and two requirement shapes (system-build vs utility-tool). Detailed calibration writeups for the latest four runs live in `testing/` and are linked per-application; they are gitignored to keep customer-specific evidence local while the public catalogue summarises the structural findings.
 
 ### Application 17: Prism Protocol — ExampleMGA NIPR Sync (v0.1 validation)
 
@@ -1396,7 +1400,7 @@ First non-insurance datapoint, first non-Salesforce-app datapoint, first sparse-
 
 #### Results
 
-- **Convergence rate:** 24/35 (~68.2%) on the delta denominator — within the 67-71% Phase 1b band.
+- **Convergence rate:** 24/35 (~68.6%) on the delta denominator — within the 67-71% Phase 1b band.
 - **Model-shape verdict:** Both agents independently reached **PARTIALLY ABSORBS** — convergent, matches the team's actual experience (the amendment was a clean addition, not a re-architecture).
 - **Calculation-locus prediction:** Both agents predicted Apex-side multiplication via `MGA_Rate_After` — the canonical extension surface for custom rater hooks. **The team initially chose this same path but was forced into AOP-rater-internal cross-API value injection as a workaround due to a DML-before-callout constraint in the platform.** The constraint is being fixed in the platform; once fixed, the team would have used the path Prism predicted. **Prism's architectural prediction was correct; the deviation was forced by a platform bug, not by Prism missing a better option.** The anchoring-bias finding still holds (agents did anchor on the named primitive) but the *outcome* — prediction accuracy — is positive once the platform-constraint context is included. See Application 27 for the consolidated output-accuracy picture.
 - **Field-level prediction:** 3 of 5 functional changes predicted with right shape (varying naming). Both missed the bundled wildfire-deductible field addition and the technical-wildfire-premium repurposing-as-intermediate that signals cross-API injection.
@@ -1454,7 +1458,7 @@ The model-core mechanism reproduced cleanly on a non-Salesforce-substrate dev-to
 #### Results
 
 - **Strict convergence rate:** 14 / 34 = **41.2%** — well below the 67-71% v0.2 band, but consistent with Application 22's strict rate (~40.5%) and PDF Butler's lower-edge 67.3%.
-- **Broad convergence rate:** 14 / (14+4) = **63.6%** (excludes 16 complementary uniques and zero fluke; counts 4 hidden divergences alongside 4 explicit divergences in the broad denominator).
+- **Broad convergence rate:** 14 / (14+4+4) = 14 / 22 = **63.6%** (excludes 16 complementary uniques and zero fluke; counts 4 hidden divergences alongside 4 explicit divergences in the broad denominator).
 - **Convergence by content:** both agents converged on the same `{app-name}-{instance-guid}-{resource-type}` resource model, the same run-from-package mechanism, the same two-class identity story (service-principal-with-secret for the pipeline → Azure; system-assigned managed identity + Graph-via-curl for function → Graph), the same four lifecycle modes (full deploy / code-only upgrade / cleanup / generate-secret), and the same set-e-vs-set-euo-pipefail gap.
 - **Citation distribution:** A 32% substrate / 68% materials; B 40% substrate / 60% materials. **Smaller skew than Application 22 (~8pp gap vs ~22pp), yet a sharper directional split in unique catches** (A 8/9 materials-shape; B 5/7 substrate-shape).
 
@@ -1518,7 +1522,7 @@ Verdict: **Confirms** the v0.3 candidate (taxonomy refinement + dual-rate report
 
 **Phase 4 has its own convergence band, distinct from Phase 1.** Phase 4 outputs amendment-shape choices that have more granular ways to disagree than Phase 1 model-shape claims. The strict 30.4% / broad 46.7% rates are markedly lower than Phase 1's 62-65% broad band, and that's structural — Phase 4's denominator is finer-grained. Expect a Phase 4 broad band of ~40-50% (provisional, N=1 with the anti-anchoring guard applied). Don't compare Phase 4 to Phase 1.
 
-**Recommendation landed in protocol v1.0:** the anti-anchoring guard is now mandatory in Phase 4 agent prompts (verbatim) — not optional. Omitting it returns Phase 4 to the Application 21 anchoring failure mode.
+**Recommendation landed in protocol v1.0:** include the anti-anchoring guard verbatim in Phase 4 agent prompts. The protocol now words this as recommended, not mandatory. The basis is one run with the guard (this one: no anchoring) and one earlier run without it on a different requirement (Application 21: anchoring). No run has repeated one requirement with and without the guard.
 
 Verdict: **Confirms** the Phase 4 anti-anchoring guard works as a prompt-level mitigation. Recommends one more replication-without-guard datapoint to lift the prompt-mitigability claim from N=1 to N=2.
 
@@ -1598,11 +1602,13 @@ This is the strongest output-accuracy datapoint in the Prism corpus to date — 
 
 | Application | Test shape | Accuracy result |
 |---|---|---|
-| **App 4** (ExampleVision) | Forward-looking, requirements-only → solution design | ~90% architectural match (9/10 Apex classes, identical data model + configuration strategy; 4 gaps were reasonable design choices, not architectural flaws) |
+| **App 4** (ExampleVision; not a Prism run) | Forward-looking, requirements-only → solution design | ~90% architectural match (9/10 Apex classes, identical data model + configuration strategy; 4 gaps were reasonable design choices, not architectural flaws) |
 | **App 21** (Phase 4 rater) | Phase 4 amendment prediction | Architecturally correct (team would have used Prism's predicted path; deviation was forced by a platform DML-before-callout bug being fixed) |
 | **App 27** (example-product-mover) | Documentation-driven model reproduction | 100% documented-architecture match; 3 unpredicted implementation refactorings |
 
-**Honest framing:** Prism is **well-validated as a model-reproduction tool** when comprehensive documentation exists; **promising as a forward-looking prediction tool** (N=1 strong at ~90%, N=1 architecturally-correct prediction); and **the previously-reported Phase 4 "miss" is reframed as a correct prediction blocked by an unrelated platform constraint**, not a Prism failure.
+Application 4 was a single-pass handle run made before Prism existed. It is listed for comparison only. It is not a Prism datapoint. It had no control run, and its inputs may have leaked naming (see the caveats under Application 4).
+
+**Honest framing:** Prism is **well-validated as a model-reproduction tool** when comprehensive documentation exists; **promising as a forward-looking prediction tool** (N=1 architecturally-correct prediction; the ~90% result belongs to Application 4, which was not a Prism run); and **the previously-reported Phase 4 "miss" is reframed as a correct prediction blocked by an unrelated platform constraint**, not a Prism failure.
 
 #### v1.x candidates surfaced by this comparison
 
@@ -1621,6 +1627,8 @@ This is the strongest output-accuracy datapoint in the Prism corpus to date — 
 
 ### Convergence-rate band: 67-71% across seven runs (six Phase 1b + one Phase 4)
 
+*As of 2026-05-06. These seven runs were measured with the v0.2 strict method. Applications 22-26 came later. Under the same strict method they measured 30-47%. Under the v1.0 broad method, four of them (Applications 22, 23, 24 and 26) recorded 62.5-64.5%. The two methods give different figures. Do not compare across them.*
+
 Seven N=2 multi-agent runs, all in band:
 
 | Run | Convergence | Industry | Stack | Corpus | Phase |
@@ -1631,7 +1639,7 @@ Seven N=2 multi-agent runs, all in band:
 | Application 19 — Rater R1 | 68% | insurance.mga | `salesforce + (empty mga-overlay) + rater-api` | rich | 1b |
 | Application 19 — Rater R2 | 70.6% | insurance.mga | `salesforce + mga-overlay + rater-api` | rich | 1b |
 | Application 20 — PDF Butler | 67.3% | dev-tools | `python.cli + salesforce-cli + pdf-butler-cli-plugin` | sparse | 1b |
-| Application 21 — Phase 4 | 68.2% | insurance.mga | `salesforce + mga-overlay + rater-api + wildfire-api` | n/a (delta-scoped) | **4** |
+| Application 21 — Phase 4 | 68.6% | insurance.mga | `salesforce + mga-overlay + rater-api + wildfire-api` | n/a (delta-scoped) | **4** |
 
 Treated as an empirical regularity (not yet a fixed point of the protocol's mechanism — seven observations of N=2 each, larger N untested). Phase 4 (Application 21) lands centre-band on a *delta denominator*, suggestive evidence that the convergence regularity is a property of the protocol mechanism rather than specific to Phase 1b. Practical corollaries are formalised in `prism-protocol.md` Phase 2 tuning notes.
 
@@ -1672,6 +1680,8 @@ Application 21 is the protocol's first empirical Phase 4 datapoint. The "amends 
 ---
 
 ## Honest Caveats (Prism Evidence Base)
+
+*This section is as of 2026-05-06. It was written before Applications 22-27 and before Prism v1.0. Two items are out of date. A second Phase 4 run now exists (Application 25). The "v0.3 candidates" list was written before v1.0 landed; `prism-protocol.md` is the current statement.*
 
 The evidence base is the strongest the protocol has had, but it has known limits worth surfacing:
 

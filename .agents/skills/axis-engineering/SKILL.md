@@ -72,19 +72,19 @@ This block is a copy of the template in `assets/contract-template.md`. That file
 
 ## Execution Strategies
 
-| Strategy | When to use | Findings* |
-|----------|-------------|----------|
-| Single pass, no contract | Routine code review | ~12 |
-| Single pass, with contract | Feature review | ~14-19 |
-| Two-pass, fresh sessions | Pre-production audit | **~30** |
+| Strategy | When to use | Output |
+|----------|-------------|--------|
+| Single pass, no contract | Routine code review | Findings |
+| Single pass, with contract | Feature review | Findings + assumptions list |
+| Two-pass, fresh sessions | Pre-production audit | Deduplicated findings from two isolated passes |
 | Triangle Protocol | Architecture tradeoffs | 3 designs + synthesis |
 | Prism Protocol | Modelling: raw materials → system shape | 3 lens-sets (+ optional N=2 synthesis) |
 
-*\*Findings counts are calibrated against a ~7-class Apex subsystem (~2,000 lines of code + docs). Scale down proportionally for smaller or non-code artefacts (e.g., a 200-line plan → 8–12 findings of signal). Forcing a high count on small files manufactures noise.*
+Do not aim for a finding count. Report what the evidence supports. Forcing a count manufactures noise.
 
 **Cross-cutting diagnostic:** the **Seesaw Principle** fires *inside* any of the strategies above when a 3-pole tension (e.g. Test↔Design↔Implementation, Actor↔Model↔Framework) surfaces an imbalance. Log a ticket and fix upstream — don't paper over downstream.
 
-**Key finding:** The Axis Contract increases evidence density by 70%. Always use it for anything above routine.
+**Measured (one run each):** with the Axis Contract, citations per finding rose from 1.5 to about 2.6. The contract prompt required citations, so this measures compliance with that instruction. Use the contract for anything above routine.
 
 See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/main/experiment-results.md) for full data from 9 controlled reviews and 20 real-world applications.
 
@@ -92,7 +92,7 @@ See [experiment-results.md](https://github.com/lotusboy/axis-engineering/blob/ma
 
 LLMs don't "understand" Genba. They activate **co-occurrence clusters**. When you say "Genba mindset", the model activates verification language, ground-truth checking, artifact-first reasoning — because those tokens are statistically correlated in training data.
 
-You're leveraging the model's latent structure, not teaching it something new. That's why compressed terms work better than verbose instructions.
+You're leveraging the model's latent structure, not teaching it something new. That is the reasoning for using compressed terms instead of verbose instructions. This reasoning is untested: no run has compared a handle name with the same instruction written out in plain words.
 
 ## Anti-patterns
 

@@ -181,7 +181,7 @@ Applied to the ExampleVision integration. Requirements were extracted from 5 int
 
 **Key insight:** This is the strongest test of MECE — when generating (not reviewing), it forces the agent to ask "what's missing?" at every level. Cynefin correctly categorised the complexity domains (Simple: config/permissions, Complicated: .eml construction/IP mapping, Complex: polling timing/error recovery). First Principles drove the class decomposition. Pre-mortem caught the IP rollback risk that was also discovered during the real rater implementation.
 
-**Two-pass variant not tested** — the single pass achieved ~90% match, suggesting the handles are sufficient for design generation without adversarial verification. A two-pass approach (analytical design then adversarial review of own design) might close the remaining 10% gap but has not been tested.
+**Two-pass variant not tested** — the single pass achieved a ~90% match in one run. There was no control run without handles. The requirements were stripped from the real design docs and long class names matched exactly, so naming may have leaked. The run does not show that the handles caused the match. A two-pass approach (analytical design then adversarial review of own design) might close the remaining 10% gap but has not been tested.
 
 ## When to Use
 
