@@ -19,10 +19,9 @@ jobs:
       - name: Run markdownlint
         uses: DavidAnson/markdownlint-cli2-action@v18
         with:
-          globs: |
-            README.md
-            CONTRIBUTING.md
-            experiment-results.md
+          # Every Markdown file in the checkout, including the skill folder
+          # under .agents/. Rules come from .markdownlint-cli2.yaml.
+          globs: '**/*.md'
 
   link-check:
     name: Link Check
@@ -50,17 +49,43 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Fail on proprietary public terms
+      - name: Fail on protected terms
+        env:
+          REDACTION_TERMS: ${{ secrets.REDACTION_TERMS }}
         run: |
           set -euo pipefail
+          # The protected terms are held in the repository secret REDACTION_TERMS:
+          # one term per line, or terms separated by "|". This file names none of them.
+          # The script never prints the terms or the pattern built from them.
+
+          # Join the terms into one alternation and drop empty entries.
+          TERMS=$(printf '%s' "${REDACTION_TERMS:-}" | tr '\r\n' '||' \
+            | sed -E 's/[[:space:]]*\|[[:space:]]*/|/g; s/\|+/|/g; s/^[[:space:]|]+//; s/[[:space:]|]+$//')
+          if [ -z "$TERMS" ]; then
+            echo "::notice::REDACTION_TERMS is empty or not available to this run. Pull requests from forks cannot read secrets. Redaction scan skipped."
+            exit 0
+          fi
+
           FILES=$(git ls-files '*.md' ':!:testing/**' ':!:temp-projects/**')
           if [ -z "$FILES" ]; then
             echo "No markdown files to scan"
             exit 0
           fi
 
-          if grep -nE -i "(^|[^[:alnum:]_])(ping|ping vision)([^[:alnum:]_]|$)" $FILES; then
-            echo "Proprietary term(s) found in public markdown files"
+          # Whole-word match, case-insensitive. The pattern is read from a pipe,
+          # so it does not appear on a command line.
+          STATUS=0
+          HITS=$(printf '%s\n' "(^|[^[:alnum:]_])(${TERMS})([^[:alnum:]_]|\$)" \
+            | grep -H -n -i -E -f /dev/stdin -- $FILES 2>/dev/null) || STATUS=$?
+
+          if [ "$STATUS" -gt 1 ]; then
+            echo "Redaction scan could not run. Check that REDACTION_TERMS holds valid terms."
+            exit 1
+          fi
+          if [ "$STATUS" -eq 0 ]; then
+            # Print file:line only. The matched text is not printed.
+            printf '%s\n' "$HITS" | cut -d: -f1,2 | sed 's/$/: [protected term]/'
+            echo "Protected term(s) found in public markdown files"
             exit 1
           fi
 
@@ -114,6 +139,7 @@ jobs:
           mkdir -p "$SCRATCH" && cd "$SCRATCH"
           REPO_URL="http://127.0.0.1:8791" bash "${GITHUB_WORKSPACE}/install-skill.sh"
           test -s .agents/skills/axis-engineering/SKILL.md
+          test -s .agents/skills/axis-engineering/LICENSE
           test -s .agents/skills/axis-engineering/scripts/axis-validate.py
           test -s .agents/skills/axis-engineering/scripts/requirements.txt
           test -s .agents/skills/axis-engineering/assets/review-schema.json
@@ -136,6 +162,24 @@ jobs:
           mkdir -p "$SCRATCH" && cd "$SCRATCH"
           CLAUDECODE=1 REPO_URL="http://127.0.0.1:8791" bash "${GITHUB_WORKSPACE}/install-skill.sh"
           test -s .claude/skills/axis-engineering/SKILL.md
+
+      - name: Failed re-install exits non-zero and leaves the skill unchanged
+        shell: bash
+        run: |
+          set -e
+          cd "${RUNNER_TEMP}/install-open"
+          BEFORE=$(cksum < .agents/skills/axis-engineering/SKILL.md)
+          # A REPO_URL that serves nothing: every download fails.
+          if REPO_URL="http://127.0.0.1:8791/does-not-exist" bash "${GITHUB_WORKSPACE}/install-skill.sh"; then
+            echo "Installer exited 0 on a failed download"
+            exit 1
+          fi
+          AFTER=$(cksum < .agents/skills/axis-engineering/SKILL.md)
+          if [ "$BEFORE" != "$AFTER" ]; then
+            echo "SKILL.md changed after a failed re-install"
+            exit 1
+          fi
+          echo "Failed re-install left SKILL.md unchanged"
 
       - name: Stop local server
         if: always()
